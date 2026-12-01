@@ -1409,6 +1409,32 @@ function createPopupLayer<
         })
       )
     }
+    if (behavior.movesFocus) {
+      // A focused element that leaves the page drops focus on the body, outside
+      // the open popup. A task later, so a list that recovers focus to an item
+      // of its own goes first.
+      let focused: Element | null = null
+      const lost = new MutationObserver(() => {
+        if (!focused || focused.isConnected) {
+          return
+        }
+        focused = null
+        setTimeout(() => {
+          const active = activeElement()
+          if (
+            store.get().open &&
+            (!active || active === el.ownerDocument.body)
+          ) {
+            moveFocus(el)
+          }
+        })
+      })
+      lost.observe(el, { childList: true, subtree: true })
+      cleanups.push(
+        on(el, "focusin", (event) => (focused = event.target as Element)),
+        () => lost.disconnect()
+      )
+    }
     cleanups.push(guardFrames(el, () => tabMode() === "trap"))
     if (behavior.closeWatcher) {
       const stop = watchClose((event) =>

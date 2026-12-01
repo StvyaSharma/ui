@@ -1169,3 +1169,22 @@ test("inline content and its backdrop stay where they render", async ({
   await expect(dialog(page)).toBeHidden()
   await expect(trigger(page)).toBeFocused()
 })
+
+test("focus stays in the dialog when the focused element leaves the page", async ({
+  page,
+}) => {
+  await trigger(page).click()
+  await expect(field(page)).toBeFocused()
+  await dialog(page).evaluate((el) => {
+    const button = el.appendChild(document.createElement("button"))
+    button.textContent = "Remove me"
+    button.focus()
+    button.remove()
+  })
+  await expect
+    .poll(() =>
+      dialog(page).evaluate((el) => el.contains(document.activeElement))
+    )
+    .toBe(true)
+  await expect(dialog(page)).toBeVisible()
+})

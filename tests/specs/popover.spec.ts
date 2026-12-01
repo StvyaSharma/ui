@@ -1051,3 +1051,21 @@ test("inline content stays where it renders, and the page places it", async ({
   await expect(dialog(page)).toBeHidden()
   await expect(trigger(page)).toBeFocused()
 })
+
+test("focus stays in the popover when the focused element leaves the page", async ({
+  page,
+}) => {
+  await openWithKeyboard(page)
+  await dialog(page).evaluate((el) => {
+    const button = el.appendChild(document.createElement("button"))
+    button.textContent = "Remove me"
+    button.focus()
+    button.remove()
+  })
+  await expect
+    .poll(() =>
+      dialog(page).evaluate((el) => el.contains(document.activeElement))
+    )
+    .toBe(true)
+  await expect(dialog(page)).toBeVisible()
+})
