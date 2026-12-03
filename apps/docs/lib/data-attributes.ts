@@ -2557,6 +2557,7 @@ const components: Record<
       region: { react: "ToastRegion", web: "<ui-toast-region>" },
       root: { react: "Toast", web: "<ui-toast>" },
     },
+    extra: { root: ["data-paused"] },
     descriptions: {
       "data-side": {
         text: "The edge of the viewport the region sits on.",
@@ -2575,6 +2576,9 @@ const components: Record<
       },
       "data-front": {
         text: "Present on the newest toast, in front of a collapsed stack. A closing toast keeps it while it animates out.",
+      },
+      "data-paused": {
+        text: "Present on a toast while its timer is paused: the pointer or focus is in the region, the page or its window is away, it's being swiped, or one of its actions is pending. Pause a progress animation with it.",
       },
       "data-swiping": { text: "Present while the toast is being swiped." },
       "data-swipe-direction": {

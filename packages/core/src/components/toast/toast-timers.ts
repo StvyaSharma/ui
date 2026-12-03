@@ -38,7 +38,8 @@ type TimedToast = {
 
 function createToastTimers(
   expire: (id: string) => unknown,
-  now = () => Date.now()
+  now = () => Date.now(),
+  restarted: (id: string) => void = () => {}
 ) {
   const countdowns = new Map<string, Countdown>()
   const reasons = new Set<string>()
@@ -70,6 +71,7 @@ function createToastTimers(
         // An `onDismiss` that cancels the close starts a new countdown, so the toast tries again later.
         if (expire(id) === false && countdowns.get(id) === countdown) {
           countdown.remaining = countdown.duration
+          restarted(id)
           apply()
         }
       },
@@ -97,6 +99,7 @@ function createToastTimers(
           remaining: toast.duration,
         }
         countdowns.set(toast.id, countdown)
+        restarted(toast.id)
       }
       if (reasons.size || toast.held) {
         stop(countdown)

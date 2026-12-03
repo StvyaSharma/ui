@@ -100,6 +100,8 @@ type ToastState = {
   front: boolean
   /** Whether the stack is expanded. */
   expanded: boolean
+  /** Whether its timer is paused: the pointer or focus is in the region, the page or its window is away, it's being swiped, or one of its actions is pending. Never for a toast that stays until it's dismissed. */
+  paused: boolean
   /** Whether it's animating out. */
   leaving: boolean
 }

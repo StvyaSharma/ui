@@ -13,6 +13,7 @@ import {
   findItem,
   hasToasts,
   isExpanded,
+  isPaused,
   type ToastRegionApi,
   type ToastRegionStoreState,
 } from "./toast-api"
@@ -64,6 +65,7 @@ const toastSlots = (
         // A closing toast keeps it, so it leaves from where it was.
         "data-front": item.index === 0 ? "" : undefined,
         "data-expanded": isExpanded(state) ? "" : undefined,
+        "data-paused": isPaused(state, item) ? "" : undefined,
         // Swipes are the toast's, not the page's.
         style:
           item.toast.dismissible === false ? undefined : "touch-action:none",
@@ -76,6 +78,7 @@ const toastSlots = (
         index: item?.index ?? 0,
         front: !!item && item.index === 0,
         expanded: isExpanded(state),
+        paused: !!item && isPaused(state, item),
         // A part can render once more after its toast left the region.
         leaving: !item || item.leaving,
       }

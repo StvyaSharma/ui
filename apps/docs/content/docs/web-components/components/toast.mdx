@@ -133,6 +133,13 @@ Set `duration` in milliseconds, on the toaster or on one toast, or `Infinity` fo
   caption="Press each button. Hover a toast to pause its timer. The session toast stays until you press Got It."
 />
 
+Each toast carries `--toast-duration`, the time it had left when it showed or was last updated, and `data-paused` while its timer is paused, so a progress bar can time itself with CSS. A toast that stays has neither. An update restarts the timer, so render the bar again to restart its animation, for example with a key of the toast's `version`.
+
+<ComponentExample
+  name="toast/progress"
+  caption="Press Save Changes and watch the bar run out with the toast. Hover the toast to pause both."
+/>
+
 ## Update and Dismiss
 
 Keep the id `toast()` returns to update or dismiss that toast, or pass your own `id`. `toast.update()` returns whether the toast was still there, and `toast.dismiss()` without an id closes every toast.

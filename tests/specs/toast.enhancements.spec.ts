@@ -109,6 +109,55 @@ test.describe("enhancements", { tag: "@enhancement" }, () => {
 })
 
 test.describe("pausing", { tag: "@enhancement" }, () => {
+  const duration = (page: Page, name: string) =>
+    toastNamed(page, name).evaluate((toast) =>
+      parseFloat(
+        (toast as HTMLElement).style.getPropertyValue("--toast-duration")
+      )
+    )
+
+  test("--toast-duration on a toast is how long it shows, and one that stays has none", async ({
+    page,
+    open,
+  }) => {
+    await open("toast")
+    await show(page, { title: "Timed", duration: 8000 })
+    await show(page, { title: "Kept", duration: forever })
+    await expect(toastNamed(page, "Kept")).toBeVisible()
+    const timed = await duration(page, "Timed")
+    expect(timed).toBeGreaterThan(7000)
+    expect(timed).toBeLessThanOrEqual(8000)
+    expect(await duration(page, "Kept")).toBeNaN()
+  })
+
+  test("an update gives a toast its new --toast-duration", async ({
+    page,
+    open,
+  }) => {
+    await open("toast")
+    await show(page, { id: "upload", title: "Uploading", duration: forever })
+    await expect(toastNamed(page, "Uploading")).toBeVisible()
+    expect(await duration(page, "Uploading")).toBeNaN()
+    await show(page, { id: "upload", title: "Uploaded", duration: 6000 })
+    await expect(toastNamed(page, "Uploaded")).toBeVisible()
+    expect(await duration(page, "Uploaded")).toBe(6000)
+  })
+
+  test("a toast has data-paused while focus is in the region, and one that stays never has", async ({
+    page,
+    open,
+  }) => {
+    await open("toast")
+    await show(page, { title: "Timed", duration: 8000 })
+    await show(page, { title: "Kept", duration: forever })
+    await expect(toastNamed(page, "Timed")).not.toHaveAttribute("data-paused")
+    await toastNamed(page, "Timed").focus()
+    await expect(toastNamed(page, "Timed")).toHaveAttribute("data-paused", "")
+    await expect(toastNamed(page, "Kept")).not.toHaveAttribute("data-paused")
+    await page.getByRole("button", { name: "After" }).focus()
+    await expect(toastNamed(page, "Timed")).not.toHaveAttribute("data-paused")
+  })
+
   test("a hidden page pauses timers", async ({ page, open }) => {
     await open("toast", { duration: "500" })
     await page.getByRole("button", { name: success.trigger }).click()
