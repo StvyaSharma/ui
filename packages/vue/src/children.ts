@@ -5,11 +5,11 @@ import {
   inject,
   isVNode,
   onBeforeUnmount,
-  onMounted,
   provide,
   shallowRef,
   type Component,
   type InjectionKey,
+  type PropType,
   type Slots,
   type VNode,
   type VNodeArrayChildren,
@@ -29,14 +29,13 @@ function notLabel<Part extends object>(part: Part) {
 
 // Where a root's content part says it's there. `hasChild` can't see a part
 // inside a component of the app's own, like a styled `SelectContent`, so the
-// part tells its root when it mounts.
+// part tells its root as it sets up.
 const placedKey: InjectionKey<(() => () => void) | null> =
   Symbol("ui-sdk.placed")
 
 /**
  * For a root that renders its own content part when the app places none:
- * whether one is placed. Render the root's own part inside `NotPlaced`, so it
- * doesn't count.
+ * whether one is placed. Pass it to `NotPlaced`, which holds the root's own part.
  */
 function usePlacedContent() {
   const count = shallowRef(0)
@@ -50,20 +49,24 @@ function usePlacedContent() {
 /** Called by a content part, so its root doesn't render one of its own as well. */
 function usePlaceContent() {
   const register = inject(placedKey, null)
-  if (!register) {
-    return
+  if (register) {
+    onBeforeUnmount(register())
   }
-  let unregister: (() => void) | undefined
-  onMounted(() => (unregister = register()))
-  onBeforeUnmount(() => unregister?.())
 }
 
-/** Renders a root's own content part without counting it as placed. */
+/**
+ * Renders a root's own content part while the app places none, without
+ * counting it as placed. It goes after the root's children: they set up
+ * first, so the first render and the server never show both parts.
+ */
 const NotPlaced = defineComponent({
   name: "NotPlaced",
-  setup(_, { slots }) {
+  props: {
+    placed: { type: Function as PropType<() => boolean>, required: true },
+  },
+  setup(props, { slots }) {
     provide(placedKey, null)
-    return () => slots.default?.()
+    return () => (props.placed() ? null : slots.default?.())
   },
 })
 
