@@ -249,6 +249,48 @@ function scopeKey(primitive: Primitive) {
   return key
 }
 
+/**
+ * The attributes a part renders with, from its slot and the attributes it was
+ * given. What it returns replaces them, so spread `attributes` to keep them.
+ * @experimental
+ */
+type PartAttributes<P extends Primitive> = (
+  slot: SlotName<P>,
+  attributes: Record<string, unknown>
+) => Record<string, unknown>
+const partAttributes = new WeakMap<
+  Primitive,
+  InjectionKey<PartAttributes<Primitive>>
+>()
+function partAttributesKey(primitive: Primitive) {
+  let key = partAttributes.get(primitive)
+  if (!key) {
+    partAttributes.set(
+      primitive,
+      (key = Symbol(`${primitive.name}-attributes`))
+    )
+  }
+  return key
+}
+
+/**
+ * Gives every part of a primitive below the calling component its attributes,
+ * like the classes of a theme, without a component around each part. The
+ * nearest call wins, and other primitives' parts are left alone.
+ * @example
+ * providePartAttributes(tabs, (slot, attributes) => ({
+ *   ...attributes,
+ *   class: [theme[slot], attributes.class],
+ * }))
+ * @experimental
+ */
+function providePartAttributes<P extends Primitive>(
+  primitive: P,
+  attributes: PartAttributes<P>
+) {
+  provide(partAttributesKey(primitive), attributes as PartAttributes<Primitive>)
+}
+
 // "tab-icon" is "TabIcon".
 const pascal = (name: string) =>
   name.replace(/(^|-)(\w)/g, (_, _dash, char: string) => char.toUpperCase())
@@ -965,6 +1007,7 @@ function usePart<P extends Primitive, S extends SlotName<P>>(
   }
   const attrs = useAttrs()
   const slots = useSlots()
+  const around = inject(partAttributesKey(owner.primitive), null)
   const options = typeof element === "string" ? { tag: element } : element
   const fastRender = partRenders.get(owner)
   let state: StateOf<P, S> | undefined
@@ -977,7 +1020,8 @@ function usePart<P extends Primitive, S extends SlotName<P>>(
     ) as StateOf<P, S>)
   const render = () => {
     const current = slotProps()
-    const userAttrs = props ? props() : attrs
+    const given = props ? props() : attrs
+    const userAttrs = around ? around(slot, given) : given
     let merged: Record<string, any> | null
     if (fastRender) {
       merged = fastRender(slot, current, userAttrs)
@@ -1016,10 +1060,12 @@ export {
   partListeners,
   partRenders,
   pascal,
+  type PartAttributes,
   type PartElement,
   type PartSlots,
   type PrimitiveHandle,
   provideHandle,
+  providePartAttributes,
   provideProps,
   renderElement,
   type StateSlotFunctions,

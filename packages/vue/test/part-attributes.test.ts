@@ -1,0 +1,125 @@
+// @vitest-environment jsdom
+import { button } from "@ui-sdk/core/button"
+import { tabs } from "@ui-sdk/core/tabs"
+import { afterEach, expect, test } from "vitest"
+import {
+  createApp,
+  defineComponent,
+  h,
+  nextTick,
+  ref,
+  type App,
+  type VNodeChild,
+} from "vue"
+import { Button } from "../src/button"
+import { providePartAttributes } from "../src/primitive"
+import { Tabs, TabsList, TabsPanel, TabsTab } from "../src/tabs"
+
+const theme: Record<string, string> = {
+  root: "tabs",
+  list: "tabs-list",
+  tab: "tabs-tab",
+  panel: "tabs-panel",
+}
+
+let app: App | undefined
+let root: HTMLElement | undefined
+
+function mount(view: () => VNodeChild, setup: () => void) {
+  root = document.createElement("div")
+  document.body.append(root)
+  app = createApp(
+    defineComponent({
+      setup() {
+        setup()
+        return view
+      },
+    })
+  )
+  app.mount(root)
+  return root
+}
+
+afterEach(() => {
+  app?.unmount()
+  root?.remove()
+})
+
+const classOf = (slot: string) =>
+  root!.querySelector(`[data-slot="${slot}"]`)!.getAttribute("class")
+
+const view = (inside?: () => VNodeChild) => () =>
+  h(Tabs, { defaultValue: "one" }, () => [
+    h(TabsList, null, () => [
+      h(TabsTab, { value: "one", class: "mine" }, () => "One"),
+    ]),
+    h(TabsPanel, { value: "one" }, inside ?? (() => "Panel")),
+  ])
+
+test("every part of the primitive gets the attributes of its slot, the root too", async () => {
+  mount(view(), () =>
+    providePartAttributes(tabs, (slot, attributes) => ({
+      ...attributes,
+      class: theme[slot],
+    }))
+  )
+  await nextTick()
+  expect(classOf("tabs")).toBe("tabs")
+  expect(classOf("tabs-list")).toBe("tabs-list")
+  expect(classOf("tabs-panel")).toBe("tabs-panel")
+})
+
+test("the function gets the attributes a part was given, to merge them", async () => {
+  mount(view(), () =>
+    providePartAttributes(tabs, (slot, attributes) => ({
+      ...attributes,
+      class: [theme[slot], attributes.class],
+    }))
+  )
+  await nextTick()
+  expect(classOf("tabs-tab")).toBe("tabs-tab mine")
+})
+
+test("the parts of another primitive are left alone", async () => {
+  mount(
+    view(() => h(Button, null, () => "Save")),
+    () => providePartAttributes(tabs, () => ({ class: "themed" }))
+  )
+  await nextTick()
+  expect(classOf("button")).toBeNull()
+})
+
+test("the nearest call wins", async () => {
+  const Inner = defineComponent({
+    setup() {
+      providePartAttributes(tabs, () => ({ class: "inner" }))
+      return view()
+    },
+  })
+  mount(
+    () => h("div", null, [h(Inner), h(Button, null, () => "Save")]),
+    () => {
+      providePartAttributes(tabs, () => ({ class: "outer" }))
+      providePartAttributes(button, () => ({ class: "outer-button" }))
+    }
+  )
+  await nextTick()
+  expect(classOf("tabs-list")).toBe("inner")
+  expect(classOf("button")).toBe("outer-button")
+})
+
+test("a part renders again when what the function reads changes", async () => {
+  const size = ref("sm")
+  mount(view(), () =>
+    providePartAttributes(tabs, (_slot, attributes) => ({
+      ...attributes,
+      "data-size": size.value,
+    }))
+  )
+  await nextTick()
+  const list = root!.querySelector('[data-slot="tabs-list"]')!
+  expect(list.getAttribute("data-size")).toBe("sm")
+  size.value = "lg"
+  await nextTick()
+  expect(list.getAttribute("data-size")).toBe("lg")
+})
