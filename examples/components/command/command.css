@@ -174,7 +174,11 @@
     }
   }
 
-  /* In a popover, the popover is the surface and the command fills it. */
+  :scope[data-example="command/popover"] {
+    justify-content: flex-start;
+    min-height: 24rem;
+  }
+
   [data-slot="popover-content"]:has(> [data-slot="command"]) {
     width: 16rem;
     padding: 0;

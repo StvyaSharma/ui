@@ -44,7 +44,7 @@ function Example() {
     <div data-slot="stack">
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger>Actions</PopoverTrigger>
-        <PopoverContent aria-label="Actions">
+        <PopoverContent>
           <Command
             onAction={(value) => {
               log(`Ran ${value}`)

@@ -46,7 +46,7 @@ import {
     <div data-slot="stack">
       <ng-container uiPopover [(open)]="open">
         <button uiPopoverTrigger>Actions</button>
-        <div *uiPopoverContent aria-label="Actions">
+        <div *uiPopoverContent>
           <div uiCommand (action)="onAction($event.value)">
             <div data-slot="row">
               <svg lucideSearch></svg>

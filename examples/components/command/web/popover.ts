@@ -33,7 +33,7 @@ function mount(root: HTMLElement) {
         <ui-popover-trigger>
           <button>Actions</button>
         </ui-popover-trigger>
-        <ui-popover-content aria-label="Actions" hidden>
+        <ui-popover-content hidden>
           <ui-command>
             <div data-slot="row">
               ${createElement(Search, { "aria-hidden": "true" }).outerHTML}
@@ -63,8 +63,10 @@ function mount(root: HTMLElement) {
     </div>
   `
   const popover = root.querySelector("ui-popover")!
-  root.querySelector("ui-command")!.addEventListener("action", (event) => {
+  const command = root.querySelector("ui-command")!
+  command.addEventListener("action", (event) => {
     log(root, `Ran ${event.detail.value}`)
+    command.query = ""
     popover.open = false
   })
 }

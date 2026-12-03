@@ -51,7 +51,7 @@
 <div data-slot="stack">
   <Popover bind:open>
     <PopoverTrigger>Actions</PopoverTrigger>
-    <PopoverContent aria-label="Actions">
+    <PopoverContent>
       <Command {onAction}>
         <div data-slot="row">
           <SearchIcon aria-hidden="true" />

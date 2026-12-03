@@ -49,7 +49,7 @@ function onAction(value: string) {
   <div data-slot="stack">
     <Popover v-model:open="open">
       <PopoverTrigger>Actions</PopoverTrigger>
-      <PopoverContent aria-label="Actions">
+      <PopoverContent>
         <Command @action="onAction">
           <div data-slot="row">
             <SearchIcon aria-hidden="true" />
