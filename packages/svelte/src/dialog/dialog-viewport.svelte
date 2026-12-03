@@ -1,7 +1,7 @@
 <!--
 @component
 A full-screen element around the content, which goes into the top layer in its stead. It's optional: give it
-`overflow: auto` to scroll a dialog taller than the screen with its backdrop. A press on it is an outside press.
+`overflow-y: auto` to scroll a dialog taller than the screen with its backdrop. A press on it is an outside press.
 @experimental
 -->
 <script lang="ts">

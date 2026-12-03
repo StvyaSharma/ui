@@ -111,14 +111,15 @@ test("with closeOnOutsidePress false, a press on the viewport keeps it open", as
 test("Tab stays inside the dialog, and Escape closes it", async ({
   page,
   open,
+  tab,
 }) => {
   await open("dialog-viewport")
   await trigger(page).click()
   const inside = dialog(page).getByRole("button")
   await expect(inside.first()).toBeFocused()
-  await page.keyboard.press("Tab")
+  await tab()
   await expect(inside.last()).toBeFocused()
-  await page.keyboard.press("Tab")
+  await tab()
   await expect(inside.first()).toBeFocused()
   await page.keyboard.press("Escape")
   await expect(dialog(page)).toBeHidden()
@@ -166,6 +167,23 @@ test("a dialog open from the start shows in its viewport", async ({
   expect(await inTopLayer(page, '[data-slot="dialog-viewport"]')).toBe(true)
 })
 
+test("a dialog open in server HTML hydrates in its viewport without mismatches", async ({
+  page,
+  open,
+  framework,
+}) => {
+  test.skip(!framework.endsWith("-ssr"), "Only for server-rendered fixtures.")
+  await open("dialog-viewport", { open: "" })
+  await expect(dialog(page)).toBeVisible()
+  expect(await inTopLayer(page, '[data-slot="dialog-viewport"]')).toBe(true)
+  expect(
+    await page.evaluate(
+      () =>
+        (window as unknown as { __hydrationErrors: string[] }).__hydrationErrors
+    )
+  ).toEqual([])
+})
+
 test("presented as a sheet, the dialog rises in the viewport the app placed", async ({
   page,
   open,
@@ -179,4 +197,24 @@ test("presented as a sheet, the dialog rises in the viewport the app placed", as
   await expect(
     viewport(page).locator("> [data-slot=dialog-content]")
   ).toBeVisible()
+})
+
+test("a sheet in a container, which makes its own viewport there, warns about nothing", async ({
+  page,
+  open,
+  framework,
+}) => {
+  test.skip(framework.endsWith("-ssr"), "A server has no container to find.")
+  const warnings: string[] = []
+  page.on("console", (message) => {
+    if (message.type() === "warning") {
+      warnings.push(message.text())
+    }
+  })
+  await open("dialog", { presentation: "sheet", container: "portal-root" })
+  await page.getByRole("button", { name: "Edit profile" }).click()
+  await expect(
+    page.getByRole("dialog", { name: "Profile settings" })
+  ).toBeVisible()
+  expect(warnings.filter((text) => text.includes("viewport"))).toEqual([])
 })

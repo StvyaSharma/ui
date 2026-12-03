@@ -15,11 +15,13 @@ import type {
 } from "../../foundation/kernel/details"
 import type {
   Named,
+  Part,
   PrimitiveOptions,
   SlotFactory,
 } from "../../foundation/kernel/primitive-types"
 import type { ActionDetails } from "../../foundation/kernel/action"
 import { openAttrs } from "../../foundation/kernel/attrs"
+import { partsOf } from "../../foundation/kernel/part"
 import type { DialogApi, DialogRules, DialogState } from "./dialog-api"
 import { defineDialog } from "./dialog-primitive"
 import type { createAlertDialogController } from "./alert-dialog"
@@ -527,11 +529,16 @@ type AlertDialogCloseState = DialogCloseState
  */
 type AlertDialogShortcutState = DialogShortcutState
 
-// A viewport is always the content's parent, so a dialog nested in the
-// content of one with a viewport never takes that one's.
-function placedViewport(el: HTMLElement) {
-  const parent = el.parentElement
-  return parent?.matches('[data-slot$="-viewport"]') ? parent : undefined
+// The viewport the app placed around the content, when the dialog renders
+// one. A dialog that renders none never takes another's, like one nested in
+// the content of a dialog with a viewport.
+function placedViewport(el: HTMLElement, part: Part) {
+  for (const other of partsOf(part)) {
+    if (other.slot === "viewport" && other.props.placed) {
+      const slot = el.getAttribute("data-slot")?.replace(/content$/, "viewport")
+      return el.parentElement?.closest<HTMLElement>(`[data-slot="${slot}"]`)
+    }
+  }
 }
 
 // A dialog's presentation, which an alert dialog and a drawer don't carry. A
@@ -541,9 +548,9 @@ const presentable = {
     let sheet: Sheet | undefined
     return {
       preset: dialogPreset,
-      bind: (el) => ({
+      bind: (el, part) => ({
         onSheet: (next: Sheet | undefined) => (sheet = next),
-        host: () => placedViewport(el),
+        host: () => (part && placedViewport(el, part)) ?? undefined,
       }),
       onRefuse: () => sheet?.nudge(),
     } satisfies DialogRules

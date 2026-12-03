@@ -1,6 +1,7 @@
 import { dialog } from "@ui-sdk/core/dialog"
 // From its own module, so an app with only alert dialogs doesn't carry Dialog's presentation.
 import { alertDialog } from "@ui-sdk/core/alert-dialog"
+import { warn } from "@ui-sdk/core/renderer"
 import { actionOf } from "./action"
 import {
   definePart,
@@ -111,6 +112,12 @@ function defineDialogElements() {
     tag: "ui-dialog-viewport",
     kinds: { placed: null },
     context: (el) => ({ placed: !isSheetViewport(el) }),
+    // A sheet's own viewport may sit in a container, away from its dialog.
+    alone(_, viewport) {
+      if (!isSheetViewport(viewport)) {
+        warn("<ui-dialog-viewport> must be inside ui-dialog.")
+      }
+    },
   })
   // In the top layer the content is a block. In a viewport it's a plain element.
   if (typeof document !== "undefined") {

@@ -56,6 +56,22 @@ test("a placed viewport goes into the top layer in the content's place", () => {
   expect(content.hasAttribute("popover")).toBe(false)
 })
 
+test("an element between the viewport and the content changes nothing", () => {
+  const { viewport, content } = open(
+    `<div><trigger>Open</trigger><viewport placed><div><content><button>Inside</button></content></div></viewport></div>`
+  )
+  expect(viewport.getAttribute("popover")).toBe("manual")
+  expect(content.hasAttribute("popover")).toBe(false)
+})
+
+test("a dialog that renders no viewport never takes one it sits in, like another dialog's", () => {
+  const { viewport, content } = open(
+    `<div><trigger>Open</trigger><div data-slot="dialog-viewport"><content><button>Inside</button></content></div></div>`
+  )
+  expect(viewport.hasAttribute("popover")).toBe(false)
+  expect(content.getAttribute("popover")).toBe("manual")
+})
+
 test("content with no viewport around it goes into the top layer itself", () => {
   const { content } = open(
     `<div><trigger>Open</trigger><content><button>Inside</button></content></div>`

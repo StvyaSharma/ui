@@ -185,7 +185,8 @@ function dialogSlots(
           }
         },
       },
-      bind(el, { api, store, id, key }) {
+      bind(el, part) {
+        const { api, store, id, key } = part
         // How many dialogs are open above this one, for stacked styles.
         const stack = () =>
           el.style.setProperty("--dialog-stack", String(store.get().stack))
@@ -198,7 +199,7 @@ function dialogSlots(
           )
         }
         contents.add(el)
-        const unbind = bindPopupContent(el, api.internal, key)
+        const unbind = bindPopupContent(el, api.internal, key, part)
         settleFlag(store, "titled")
         // How much the on-screen keyboard covers, so the dialog can move above it. A sheet follows it itself.
         const offKeyboard =

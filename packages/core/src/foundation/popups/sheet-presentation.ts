@@ -78,7 +78,7 @@ function presentSheet(el: HTMLElement, popup: Popup, config: SheetConfig) {
   if (config.drillIn) {
     return drillIn(el, popup, config)
   }
-  const host = el.parentElement
+  const host = config.host?.() ?? el.parentElement
   if (!host) {
     return
   }
