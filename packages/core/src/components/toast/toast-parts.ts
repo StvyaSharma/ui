@@ -138,6 +138,7 @@ const toastSlots = (
       const item = findItem(state.items, key)
       return { paused: !!item && isPaused(state, item) }
     },
+    bind: (el, { key, api }) => api.internal.bindProgress(el, key),
   }),
   action: slot<ToastPart & ToastActionProps, ToastButtonState>({
     props: {

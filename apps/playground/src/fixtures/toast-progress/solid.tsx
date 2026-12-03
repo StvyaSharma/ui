@@ -6,10 +6,12 @@ import {
   createToaster,
 } from "@ui-sdk/solid/toast"
 import { render } from "@solidjs/web"
+import { createSignal, Show } from "solid-js"
 import { toastProgressFixture as f } from "tests/fixtures/toast-progress.ts"
 
 function Fixture() {
   const toast = createToaster()
+  const [bar, setBar] = createSignal(true)
   return (
     <div class="fixture">
       <button>Before</button>
@@ -24,11 +26,14 @@ function Fixture() {
       <button onClick={() => toast.update(f.id, { title: f.updated })}>
         {f.update}
       </button>
+      <button onClick={() => setBar(!bar())}>{f.bar}</button>
       <ToastRegion toaster={toast} class="toast-region">
         {() => (
           <Toast class="toast">
             <ToastTitle />
-            <ToastProgress class="toast-progress" />
+            <Show when={bar()}>
+              <ToastProgress class="toast-progress" />
+            </Show>
           </Toast>
         )}
       </ToastRegion>

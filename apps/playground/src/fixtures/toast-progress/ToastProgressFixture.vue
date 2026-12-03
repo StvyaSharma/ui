@@ -6,9 +6,11 @@ import {
   ToastTitle,
   createToaster,
 } from "@ui-sdk/vue/toast"
+import { ref } from "vue"
 import { toastProgressFixture as f } from "tests/fixtures/toast-progress.ts"
 
 const toast = createToaster()
+const bar = ref(true)
 </script>
 
 <template>
@@ -23,10 +25,11 @@ const toast = createToaster()
     <button @click="toast.update(f.id, { title: f.updated })">
       {{ f.update }}
     </button>
+    <button @click="bar = !bar">{{ f.bar }}</button>
     <ToastRegion :toaster="toast" class="toast-region">
       <Toast class="toast">
         <ToastTitle />
-        <ToastProgress class="toast-progress" />
+        <ToastProgress v-if="bar" class="toast-progress" />
       </Toast>
     </ToastRegion>
   </div>

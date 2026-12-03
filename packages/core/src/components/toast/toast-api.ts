@@ -139,7 +139,7 @@ function toastRegionApiBody(
     undefined,
     (toastId) => {
       writeDuration(toastId)
-      rewind(toastId)
+      placeProgress(toastId)
     }
   )
   // Which update of each toast was announced, and toasts waiting to be.
@@ -424,12 +424,19 @@ function toastRegionApiBody(
     }
   }
 
-  // A CSS animation runs once, so a timer that starts over takes the bar back.
-  function rewind(toastId: string) {
-    const bar = element("progress", toastId)
-    for (const animation of bar?.getAnimations?.({ subtree: true }) ?? []) {
+  // Puts a progress bar where its toast's timer is: its CSS animation runs
+  // for the whole duration, from the time already gone. So a timer that starts
+  // over takes the bar back, and a bar that mounts late picks up midway.
+  function placeProgress(toastId: string, bar = element("progress", toastId)) {
+    const duration = timers.duration(toastId) ?? Infinity
+    if (!bar || !Number.isFinite(duration)) {
+      return
+    }
+    const gone = duration - (timers.remaining(toastId) ?? duration)
+    bar.style.setProperty("--toast-duration", `${duration}ms`)
+    for (const animation of bar.getAnimations?.({ subtree: true }) ?? []) {
       if ("animationName" in animation) {
-        animation.currentTime = 0
+        animation.currentTime = gone
       }
     }
   }
@@ -847,6 +854,8 @@ function toastRegionApiBody(
     internal: {
       bindRegion,
       bindToast,
+      bindProgress: (el: HTMLElement, toastId: string) =>
+        placeProgress(toastId, el),
       regionKeydown,
       label,
       press,

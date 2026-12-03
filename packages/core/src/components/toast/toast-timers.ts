@@ -151,6 +151,8 @@ function createToastTimers(
         ? countdown.remaining
         : countdown.remaining - (now() - countdown.startedAt)
     },
+    /** The time a toast's countdown runs for, in ms. */
+    duration: (id: string) => countdowns.get(id)?.duration,
     /** Stops every countdown, for when the region leaves the page. */
     destroy() {
       for (const countdown of countdowns.values()) {

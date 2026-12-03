@@ -59,3 +59,17 @@ test("an update takes the progress bar back to its start", async ({ page }) => {
   await expect(updated).toBeVisible()
   expect(await elapsed(updated)).toBeLessThan(400)
 })
+
+test("a progress bar that mounts late starts from the time already gone", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: f.bar }).click()
+  await page.getByRole("button", { name: f.show }).click()
+  const toast = page.getByRole("listitem", { name: f.title })
+  await expect(toast).toBeVisible()
+  await page.waitForTimeout(1200)
+  await page.getByRole("button", { name: f.bar }).click()
+  const bar = toast.locator('[data-slot="toast-progress"]')
+  await expect(bar).toBeVisible()
+  expect(await elapsed(bar)).toBeGreaterThan(1000)
+})

@@ -27,16 +27,30 @@ function mountRegion() {
   const toaster = createToaster({ overlays: createOverlays() })
   const region = toastRegion({ id: "r", toaster })
   cleanups.push(region.api.internal.connect(), () => region.destroy())
-  // A toast with a bar whose CSS animation and transition are 1.5s in.
+  // A toast with a bar, whose CSS animation and transition follow the clock
+  // from the moment the bar binds, as a browser's would.
   const show = (id: string) => {
     const root = document.body.appendChild(document.createElement("li"))
     const bar = root.appendChild(document.createElement("div"))
-    const animation = { animationName: "toast-progress", currentTime: 1500 }
-    const transition = { transitionProperty: "opacity", currentTime: 1500 }
+    const animation = { animationName: "toast-progress", currentTime: 0 }
+    const transition = { transitionProperty: "opacity", currentTime: 0 }
     bar.getAnimations = () => [animation, transition] as unknown as Animation[]
     const progress = region.part("progress", { id })
-    cleanups.push(bind(region.part("root", { id }), root), bind(progress, bar))
-    return { progress, animation, transition }
+    const unbind = bind(region.part("root", { id }), root)
+    cleanups.push(unbind, bind(progress, bar))
+    const run = (ms: number) => {
+      animation.currentTime += ms
+      transition.currentTime += ms
+      vi.advanceTimersByTime(ms)
+    }
+    return {
+      progress,
+      animation,
+      transition,
+      run,
+      unbind,
+      duration: () => bar.style.getPropertyValue("--toast-duration"),
+    }
   }
   return { toaster, region, show }
 }
@@ -63,11 +77,12 @@ test("a toast's progress is paused with its timer", () => {
 test("an update takes the progress back to its start, and leaves a transition alone", () => {
   const { toaster, show } = mountRegion()
   const id = toaster("Saving", { duration: 4000 })
-  const { animation, transition } = show(id)
-  vi.advanceTimersByTime(1500)
-  toaster.update(id, { title: "Saved" })
+  const { animation, transition, run, duration } = show(id)
+  run(1500)
+  toaster.update(id, { title: "Saved", duration: 2000 })
   expect(animation.currentTime).toBe(0)
   expect(transition.currentTime).toBe(1500)
+  expect(duration()).toBe("2000ms")
 })
 
 test("a timeout that onDismiss cancels takes the progress back to its start", () => {
@@ -76,16 +91,25 @@ test("a timeout that onDismiss cancels takes the progress back to its start", ()
     duration: 4000,
     onDismiss: (details) => details.cancel(),
   })
-  const { animation } = show(id)
-  vi.advanceTimersByTime(4000)
+  const { animation, run } = show(id)
+  run(4000)
   expect(animation.currentTime).toBe(0)
 })
 
 test("a pause leaves the progress where it is", () => {
   const { toaster, region, show } = mountRegion()
-  const { animation } = show(toaster("Saved", { duration: 4000 }))
-  vi.advanceTimersByTime(1500)
+  const { animation, run } = show(toaster("Saved", { duration: 4000 }))
+  run(1500)
   region.api.pause("reading")
   region.api.resume("reading")
   expect(animation.currentTime).toBe(1500)
+})
+
+test("a progress that mounts late starts from the time already gone", () => {
+  const { toaster, show } = mountRegion()
+  const id = toaster("Saved", { duration: 4000 })
+  vi.advanceTimersByTime(1500)
+  const { animation, duration } = show(id)
+  expect(animation.currentTime).toBe(1500)
+  expect(duration()).toBe("4000ms")
 })

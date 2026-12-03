@@ -9,6 +9,7 @@
   import { toastProgressFixture as f } from "tests/fixtures/toast-progress.ts"
 
   const toast = createToaster()
+  let bar = $state(true)
 </script>
 
 <div class="fixture">
@@ -22,10 +23,13 @@
   <button onclick={() => toast.update(f.id, { title: f.updated })}>
     {f.update}
   </button>
+  <button onclick={() => (bar = !bar)}>{f.bar}</button>
   <ToastRegion toaster={toast} class="toast-region">
     <Toast class="toast">
       <ToastTitle />
-      <ToastProgress class="toast-progress" />
+      {#if bar}
+        <ToastProgress class="toast-progress" />
+      {/if}
     </Toast>
   </ToastRegion>
 </div>

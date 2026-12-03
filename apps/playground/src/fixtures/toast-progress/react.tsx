@@ -5,12 +5,14 @@ import {
   ToastTitle,
   createToaster,
 } from "@ui-sdk/react/toast"
+import * as React from "react"
 import { createRoot } from "react-dom/client"
 import { toastProgressFixture as f } from "tests/fixtures/toast-progress.ts"
 
 const toast = createToaster()
 
 function Fixture() {
+  const [bar, setBar] = React.useState(true)
   return (
     <div className="fixture">
       <button>Before</button>
@@ -25,11 +27,12 @@ function Fixture() {
       <button onClick={() => toast.update(f.id, { title: f.updated })}>
         {f.update}
       </button>
+      <button onClick={() => setBar(!bar)}>{f.bar}</button>
       <ToastRegion toaster={toast} className="toast-region">
         {() => (
           <Toast className="toast">
             <ToastTitle />
-            <ToastProgress className="toast-progress" />
+            {bar && <ToastProgress className="toast-progress" />}
           </Toast>
         )}
       </ToastRegion>

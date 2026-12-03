@@ -117,18 +117,18 @@ class ToastDescription {
 
 /**
  * A bar that runs out with the toast's timer. Style its animation with
- * `--toast-duration`: it starts over when the timer does, and it isn't
- * rendered for a toast that stays until it's dismissed.
+ * `--toast-duration`: it starts over when the timer does, and it's hidden
+ * for a toast that stays until it's dismissed.
  * @experimental
  */
 @Directive({ selector: "[uiToastProgress]", exportAs: "uiToastProgress" })
 class ToastProgress {
-  constructor() {
-    const { uiToast } = inject(Toast)
-    usePart(inject(ToastRegionContext), "progress", () => ({
-      id: uiToast().id,
-    }))
-  }
+  readonly #toast = inject(Toast).uiToast
+
+  /** The bar's state, as a signal. */
+  readonly state = usePart(inject(ToastRegionContext), "progress", () => ({
+    id: this.#toast().id,
+  })).state
 }
 
 // A toast's buttons never submit a form the region sits in, as in the other adapters.

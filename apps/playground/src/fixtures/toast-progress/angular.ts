@@ -1,4 +1,4 @@
-import { Component } from "@angular/core"
+import { Component, signal } from "@angular/core"
 import {
   Toast,
   ToastProgress,
@@ -23,6 +23,7 @@ import { mountAngular } from "../../angular-mount"
       <button (click)="toast.update(f.id, { title: f.updated })">
         {{ f.update }}
       </button>
+      <button (click)="bar.set(!bar())">{{ f.bar }}</button>
       <section
         uiToastRegion
         #region="uiToastRegion"
@@ -32,7 +33,9 @@ import { mountAngular } from "../../angular-mount"
         @for (item of region.state().toasts; track item.toast.id) {
           <li [uiToast]="item.toast" class="toast">
             <div uiToastTitle></div>
-            <div uiToastProgress class="toast-progress"></div>
+            @if (bar()) {
+              <div uiToastProgress class="toast-progress"></div>
+            }
           </li>
         }
       </section>
@@ -43,6 +46,7 @@ class Fixture {
   readonly f = toastProgressFixture
   readonly toast = createToaster()
   readonly forever = Infinity
+  readonly bar = signal(true)
 }
 
 function mount(root: HTMLElement) {
