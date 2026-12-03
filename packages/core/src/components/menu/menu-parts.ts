@@ -1011,7 +1011,11 @@ const menuItemIcons = /* @__PURE__ */ (() => ({
  */
 const menuArrow = /* @__PURE__ */ (() => ({
   slots: {
-    arrow: menuSlot<{}, MenuArrowState>(arrowPart<MenuState, MenuApi>()),
+    arrow: menuSlot<{}, MenuArrowState>({
+      ...arrowPart<MenuState, MenuApi>(),
+      // A sheet isn't placed against the trigger, so there's nothing to point at.
+      present: (state) => state.presentation !== "sheet",
+    }),
   },
 }))()
 

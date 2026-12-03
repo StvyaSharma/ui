@@ -811,6 +811,7 @@ const MenuItems = /* @__PURE__ */ renderless(
 export { createMenuController } from "@ui-sdk/core/menu"
 export type {
   MenuApi,
+  MenuArrowState,
   MenuCheckboxItemProps,
   MenuCheckboxItemState,
   MenuActionDetails,
@@ -826,7 +827,6 @@ export type {
   MenuDismissReason,
   MenuFinalFocus,
   MenuItemIconProps,
-  MenuArrowState,
   MenuItemIconState,
   MenuItemIndicatorProps,
   MenuItemIndicatorState,

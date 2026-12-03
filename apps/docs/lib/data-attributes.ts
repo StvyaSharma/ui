@@ -309,6 +309,10 @@ const components: Record<
       "data-arrow-clamped": {
         text: "Present on the arrow when it stops short of the middle of the trigger, held back by `arrowPadding`.",
       },
+      "arrow:data-open": { text: "Present while the menu is open." },
+      "arrow:data-closed": {
+        text: "Present while the menu is closed, including while it animates out.",
+      },
       "data-mirror": {
         text: "Present on an icon that flips in right-to-left text, with `mirror`.",
       },

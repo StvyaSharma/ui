@@ -1,6 +1,7 @@
 import { formatShortcut } from "@ui-sdk/core"
 import {
   menu as menuPrimitive,
+  type MenuArrowState,
   type MenuCheckboxItemProps,
   type MenuCheckboxItemState,
   type MenuContentProps,
@@ -10,7 +11,6 @@ import {
   type MenuData,
   type MenuDataItem,
   type MenuItemIconProps,
-  type MenuArrowState,
   type MenuItemIconState,
   type MenuItemIndicatorProps,
   type MenuItemIndicatorState,
@@ -638,6 +638,7 @@ function MenuItems({ items }: { items: MenuData }) {
 export { createMenuController } from "@ui-sdk/core/menu"
 export type {
   MenuApi,
+  MenuArrowState,
   MenuCheckboxItemProps,
   MenuCheckboxItemState,
   MenuActionDetails,
@@ -653,7 +654,6 @@ export type {
   MenuDismissReason,
   MenuFinalFocus,
   MenuItemIconProps,
-  MenuArrowState,
   MenuItemIconState,
   MenuItemIndicatorProps,
   MenuItemIndicatorState,

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest"
-import { attrs } from "../src/foundation/kernel/part"
+import { attrs, present } from "../src/foundation/kernel/part"
 import { menu } from "./menu-parts"
 
 test("menu arrow: hidden from assistive technology, and not an item", () => {
@@ -17,4 +17,13 @@ test("menu arrow: marks whether the menu is open", () => {
   instance.api.open()
   expect(attrs(arrow)["data-open"]).toBe("")
   expect(attrs(arrow)["data-closed"]).toBeUndefined()
+})
+
+test("menu arrow: not rendered in a sheet, which points at nothing", () => {
+  const popover = menu({ id: "p" })
+  popover.api.open()
+  expect(present(popover.part("arrow"))).toBe(true)
+  const sheet = menu({ id: "s", presentation: "sheet" })
+  sheet.api.open()
+  expect(present(sheet.part("arrow"))).toBe(false)
 })
