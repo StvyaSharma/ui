@@ -23,6 +23,10 @@ const popupPortal = {
 
 const viewports = new WeakMap<HTMLElement, HTMLElement>()
 
+// The viewports sheets made for themselves, which an author's own aren't.
+const sheetViewports = new WeakSet<Element>()
+const isSheetViewport = (el: Element) => sheetViewports.has(el)
+
 // A popup presented as a sheet sits in a full-screen viewport, so its content
 // moves into one as it opens, and back in place once it's closed. The
 // viewport goes where the content would have: into its container, or in place
@@ -35,10 +39,16 @@ function sheetPortal(viewportTag: string, slots = popupPortal.slots) {
       el: HTMLElement,
       part: { slot: string; el?: HTMLElement; props: Record<string, unknown> }
     ) {
+      // Content in a viewport the author wrote stays in it, which moves in its stead.
+      const around = part.slot === "content" ? part.el?.parentElement : null
+      if (around?.localName === viewportTag && !isSheetViewport(around)) {
+        return around
+      }
       const target = popupPortal.container(el, part)
       const instance = instanceOf(el)
       if (
         !instance ||
+        part.slot === "viewport" ||
         attrs(instance.part(part.slot, part.props))["data-presentation"] !==
           "sheet"
       ) {
@@ -59,6 +69,7 @@ function sheetPortal(viewportTag: string, slots = popupPortal.slots) {
           childList: true,
         })
         viewports.set(el, created)
+        sheetViewports.add(created)
         viewport = created
       }
       const container = portalTarget(target)
@@ -157,6 +168,7 @@ function renderPopupTitle(el: HTMLElement) {
 
 export {
   closesOnOutsidePress,
+  isSheetViewport,
   popupApi,
   popupKinds,
   popupPortal,

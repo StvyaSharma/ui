@@ -2504,6 +2504,7 @@ const components: Record<
     samples: {
       trigger: [{}, { disabled: true }],
       backdrop: [{}],
+      viewport: [{ placed: true }],
       content: [{}],
       title: [{}],
       description: [{}],

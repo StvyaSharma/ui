@@ -77,6 +77,8 @@ function defineDialogParts(
     `${name}-container`
   )
   const parts = createParts(primitive, { title: "h2", description: "p" })
+  // The dialog of the viewport the app placed, whose content renders inside as it is.
+  const ViewportKey: InjectionKey<DialogContext> = Symbol(`${name}-viewport`)
 
   // The root's props. Dialog adds the ones an alert dialog doesn't take: it's
   // always modal and has no presentation.
@@ -233,6 +235,29 @@ function defineDialogParts(
     })
   )
 
+  const Viewport = withElement(
+    "div",
+    defineComponent({
+      name: `${name}Viewport`,
+      inheritAttrs: false,
+      props: { keepMounted: optionalBoolean },
+      slots: Object as PartSlots<typeof primitive, "viewport">,
+      setup(props) {
+        const dialog = useHandle(primitive)
+        provide(ViewportKey, dialog)
+        const target = usePopupContainer(inject(ContainerKey, () => undefined))
+        const part = usePart(dialog, "viewport", () => ({
+          placed: true,
+          keepMounted: props.keepMounted,
+        }))
+        return () => {
+          const element = part()
+          return element && renderPopup(element, target())
+        }
+      },
+    })
+  )
+
   const Content = withPayload(
     withElement(
       "div",
@@ -263,10 +288,11 @@ function defineDialogParts(
             inline: props.inline,
           })
           const part = usePart(dialog, "content", content)
+          const placed = inject(ViewportKey, null) === dialog
           return () => {
             const element = part()
-            if (!element) {
-              return null
+            if (!element || placed) {
+              return element
             }
             const shown = viewport ? viewport(dialog, element) : element
             return props.inline ? shown : renderPopup(shown, target())
@@ -371,6 +397,7 @@ function defineDialogParts(
     AlertRoot,
     Trigger,
     Backdrop,
+    Viewport,
     Content,
     Title: parts.Title,
     Description: parts.Description,

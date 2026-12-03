@@ -2307,6 +2307,11 @@ declare global {
     >
     "ui-dialog-shortcut": UiPartElement<typeof dialog, "shortcut", "shortcut">
     "ui-dialog-backdrop": UiPartElement<typeof dialog, "backdrop">
+    "ui-dialog-viewport": UiPartElement<
+      typeof dialog,
+      "viewport",
+      "keepMounted"
+    >
     "ui-dialog-content": UiPartElement<
       typeof dialog,
       "content",

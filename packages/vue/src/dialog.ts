@@ -21,6 +21,12 @@ const DialogTrigger = dialogParts.Trigger
  */
 const DialogBackdrop = dialogParts.Backdrop
 /**
+ * A full-screen element around the content, which goes into the top layer in its stead. It's optional: give it
+ * `overflow: auto` to scroll a dialog taller than the screen with its backdrop. A press on it is an outside press.
+ * @experimental
+ */
+const DialogViewport = dialogParts.Viewport
+/**
  * The dialog itself, named by its title and described by its description.
  * @stable
  */
@@ -89,6 +95,8 @@ export type {
   DialogShortcutState,
   DialogTriggerProps,
   DialogTriggerState,
+  DialogViewportProps,
+  DialogViewportState,
 } from "@ui-sdk/core/dialog"
 // Alert Dialog has its own module, so an app with only alert dialogs doesn't
 // carry Dialog's presentation. `@ui-sdk/vue/dialog` still exports it.
@@ -102,4 +110,5 @@ export {
   DialogShortcut,
   DialogTitle,
   DialogTrigger,
+  DialogViewport,
 }

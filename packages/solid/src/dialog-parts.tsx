@@ -10,6 +10,8 @@ import type {
   DialogShortcutState,
   DialogTriggerProps,
   DialogTriggerState,
+  DialogViewportProps,
+  DialogViewportState,
 } from "@ui-sdk/core/dialog"
 import type { JSX } from "@solidjs/web"
 import {
@@ -81,6 +83,8 @@ function createDialogParts(
   const Context = createContext<DialogContextValue | null>(null)
   // Where the popup renders. Set on the root or the content.
   const ContainerContext = createContext<() => PopupContainer>(noContainer)
+  // The dialog of the viewport the app placed, whose content renders inside as it is.
+  const ViewportContext = createContext<DialogContextValue | null>(null)
 
   function useDialog() {
     const context = useContext(Context)
@@ -191,7 +195,23 @@ function createDialogParts(
     return popupPart(useDialog(), "backdrop", () => ({}), props, target)
   }
 
+  function Viewport(
+    props: PartProps<"div", DialogViewportState> & DialogViewportProps
+  ) {
+    const dialog = useDialog()
+    const target = usePopupContainer(useContext(ContainerContext))
+    const viewport = () => ({ placed: true, keepMounted: props.keepMounted })
+    const rest = omit(props, "keepMounted")
+    return (
+      <ViewportContext value={dialog}>
+        {popupPart(dialog, "viewport", viewport, rest, target)}
+      </ViewportContext>
+    )
+  }
+
   function Content<Payload = unknown>(props: ContentPartProps<Payload>) {
+    const dialog = useDialog()
+    const placed = useContext(ViewportContext) === dialog
     const target = resolvePopupContainer(props, useContext(ContainerContext))
     const content = () => ({
       initialFocus: props.initialFocus,
@@ -208,13 +228,13 @@ function createDialogParts(
       "container"
     )
     return popupPart(
-      useDialog(),
+      dialog,
       "content",
       content,
       rest,
       target,
-      viewport,
-      () => props.inline
+      placed ? undefined : viewport,
+      () => placed || props.inline
     )
   }
 
@@ -245,6 +265,7 @@ function createDialogParts(
     Root,
     Trigger,
     Backdrop,
+    Viewport,
     Content,
     Title: parts.Title,
     Description: parts.Description,
