@@ -9,6 +9,7 @@ import {
 import {
   menuArrowContentOptions,
   menuArrowFixture,
+  menuArrowOptions,
 } from "../../../../../tests/fixtures/menu-arrow"
 import { mountAngular } from "../../angular-mount"
 
@@ -17,7 +18,7 @@ import { mountAngular } from "../../angular-mount"
   template: `
     <div class="fixture">
       <button>Before</button>
-      <ng-container uiMenu>
+      <ng-container uiMenu [presentation]="options.presentation">
         <button uiMenuTrigger>{{ f.trigger }}</button>
         <div *uiMenuContent="content" class="popup">
           <div uiMenuArrow class="arrow"></div>
@@ -33,6 +34,7 @@ import { mountAngular } from "../../angular-mount"
 class Fixture {
   readonly f = menuArrowFixture
   readonly content = menuArrowContentOptions()
+  readonly options: { presentation?: "sheet" } = menuArrowOptions()
 }
 
 function mount(root: HTMLElement) {

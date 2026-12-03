@@ -9,15 +9,17 @@ import {
 import {
   menuArrowContentOptions,
   menuArrowFixture,
+  menuArrowOptions,
 } from "tests/fixtures/menu-arrow.ts"
 
 const content = menuArrowContentOptions()
+const options = menuArrowOptions()
 </script>
 
 <template>
   <div class="fixture">
     <button>Before</button>
-    <Menu>
+    <Menu v-bind="options">
       <MenuTrigger>{{ menuArrowFixture.trigger }}</MenuTrigger>
       <MenuContent class="popup" v-bind="content">
         <MenuArrow class="arrow" />

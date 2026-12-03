@@ -10,13 +10,14 @@ import { createRoot } from "react-dom/client"
 import {
   menuArrowContentOptions,
   menuArrowFixture,
+  menuArrowOptions,
 } from "tests/fixtures/menu-arrow.ts"
 
 function Fixture() {
   return (
     <div className="fixture">
       <button>Before</button>
-      <Menu>
+      <Menu {...menuArrowOptions()}>
         <MenuTrigger>{menuArrowFixture.trigger}</MenuTrigger>
         <MenuContent className="popup" {...menuArrowContentOptions()}>
           <MenuArrow className="arrow" />

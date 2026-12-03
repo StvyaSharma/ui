@@ -10,13 +10,14 @@ import { For } from "solid-js"
 import {
   menuArrowContentOptions,
   menuArrowFixture,
+  menuArrowOptions,
 } from "tests/fixtures/menu-arrow.ts"
 
 function Fixture() {
   return (
     <div class="fixture">
       <button>Before</button>
-      <Menu>
+      <Menu {...menuArrowOptions()}>
         <MenuTrigger>{menuArrowFixture.trigger}</MenuTrigger>
         <MenuContent class="popup" {...menuArrowContentOptions()}>
           <MenuArrow class="arrow" />

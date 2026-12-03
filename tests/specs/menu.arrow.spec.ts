@@ -64,3 +64,11 @@ test("screen readers skip the arrow, and arrow keys still move through the items
   await page.keyboard.press("ArrowDown")
   await expect(page.getByRole("menuitem", { name: second })).toBeFocused()
 })
+
+test("a menu shown as a sheet renders no arrow", async ({ page, open }) => {
+  await open("menu-arrow", { presentation: "sheet" })
+  await trigger(page).click()
+  await expect(menu(page)).toHaveAttribute("data-presentation", "sheet")
+  await expect(menu(page).getByRole("menuitem").first()).toBeVisible()
+  await expect(arrow(page)).toBeHidden()
+})
