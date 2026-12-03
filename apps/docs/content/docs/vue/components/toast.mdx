@@ -132,7 +132,7 @@ Set `duration` in milliseconds, on the toaster or on one toast, or `Infinity` fo
   caption="Press each button. Hover a toast to pause its timer. The session toast stays until you press Got It."
 />
 
-Each toast carries `--toast-duration`, the time it had left when it showed or was last updated, and `data-paused` while its timer is paused, so a progress bar can time itself with CSS. A toast that stays has neither. An update restarts the timer, so render the bar again to restart its animation, for example with `:key="toast.version"`, with the toast from the region's default slot.
+`ToastProgress` is a bar that runs out with the toast's timer. Animate it over `--toast-duration`, the time the toast had left when it showed or was last updated, and pause it under `data-paused`. It goes back to its start when an update restarts the timer, and a toast that stays shows none. The toast itself carries `--toast-duration` and `data-paused` too, for a bar of your own.
 
 <ComponentExample
   name="toast/progress"
@@ -284,6 +284,10 @@ Each part has a `data-slot`, such as `toast`, and its state attributes are liste
 
 <DataAttributes component="toast" part="action" />
 
+### ToastProgress [#data-attributes-toastprogress]
+
+<DataAttributes component="toast" part="progress" />
+
 ## API Reference
 
 ### Toast
@@ -331,6 +335,10 @@ Each part has a `data-slot`, such as `toast`, and its state attributes are liste
   name="ToastCloseProps"
 />
 
+### ToastProgress
+
+Runs out with the toast's timer. Renders a `div`, and nothing for a toast that stays until it's dismissed.
+
 ### Confirm
 
 <TypeTable
@@ -359,6 +367,13 @@ Each part has a `data-slot`, such as `toast`, and its state attributes are liste
 <StateTable
   path="../../packages/core/src/components/toast/toast.ts"
   name="ToastButtonState"
+/>
+
+`ToastProgress`:
+
+<StateTable
+  path="../../packages/core/src/components/toast/toast.ts"
+  name="ToastProgressState"
 />
 
 ### Reasons

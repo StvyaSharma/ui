@@ -1,6 +1,7 @@
 import * as React from "react"
 import {
   Toast,
+  ToastProgress,
   ToastRegion,
   ToastTitle,
   createToaster,
@@ -22,7 +23,7 @@ function Example() {
         {() => (
           <Toast>
             <ToastTitle />
-            <div data-slot="toast-timer" />
+            <ToastProgress />
           </Toast>
         )}
       </ToastRegion>

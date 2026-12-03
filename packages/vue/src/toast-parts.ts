@@ -265,6 +265,25 @@ const ToastTitle = contentPart("ToastTitle", "title")
 const ToastDescription = contentPart("ToastDescription", "description")
 
 /**
+ * A bar that runs out with the toast's timer. Style its animation with
+ * `--toast-duration`: it starts over when the timer does, and it isn't
+ * rendered for a toast that stays until it's dismissed.
+ * @experimental
+ */
+const ToastProgress = withElement(
+  "div",
+  defineComponent({
+    name: "ToastProgress",
+    inheritAttrs: false,
+    slots: Object as PartSlots<typeof toastRegion, "progress">,
+    setup() {
+      const { region, toast } = useToast("ToastProgress")
+      return usePart(region, "progress", () => ({ id: toast().id }))
+    },
+  })
+)
+
+/**
  * The toast's action, like Undo. Renders the toast's `action` label without
  * content of its own, as a link when the action has an `href`. A Promise from
  * its handler keeps the toast open and the button pending.
@@ -368,6 +387,7 @@ export {
   ToastClose,
   type ToastContent,
   ToastDescription,
+  ToastProgress,
   ToastRegion,
   ToastTitle,
 }

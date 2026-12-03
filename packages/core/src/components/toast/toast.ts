@@ -107,6 +107,15 @@ type ToastState = {
 }
 
 /**
+ * The state the `progress` slot hands `render` functions and state-based class names.
+ * @experimental
+ */
+type ToastProgressState = {
+  /** Whether the toast's timer is paused, as in the toast's own state. */
+  paused: boolean
+}
+
+/**
  * An action or close button's state.
  * @stable
  */
@@ -156,7 +165,7 @@ interface ToastRegionPrimitive extends Named<typeof toastRegionPrimitive> {}
 
 /**
  * The toast region primitive, with the slots `region`, `list`, `root`,
- * `title`, `description`, `action`, `close`.
+ * `title`, `description`, `progress`, `action`, `close`.
  * Render it with an adapter's `usePrimitive`, or compose it inside your own
  * primitive.
  * @stable
@@ -197,6 +206,7 @@ export {
   type ToastButtonState,
   type ToastCloseProps,
   type ToastItem,
+  type ToastProgressState,
   toastRegion,
   type ToastRegionOptions,
   type ToastRegionPrimitive,

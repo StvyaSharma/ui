@@ -2,6 +2,7 @@
   import { onDestroy } from "svelte"
   import {
     Toast,
+    ToastProgress,
     ToastRegion,
     ToastTitle,
     createToaster,
@@ -17,6 +18,6 @@
 <ToastRegion toaster={toast}>
   <Toast>
     <ToastTitle />
-    <div data-slot="toast-timer"></div>
+    <ToastProgress />
   </Toast>
 </ToastRegion>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   Toast,
+  ToastProgress,
   ToastRegion,
   ToastTitle,
   createToaster,
@@ -18,7 +19,7 @@ onUnmounted(() => {
   <ToastRegion :toaster="toast">
     <Toast>
       <ToastTitle />
-      <div data-slot="toast-timer" />
+      <ToastProgress />
     </Toast>
   </ToastRegion>
 </template>

@@ -209,16 +209,16 @@
   }
 
   /* Runs out with the toast's timer, and stops while the timer is paused. */
-  [data-slot="toast-timer"] {
+  [data-slot="toast-progress"] {
     position: absolute;
     inset-block-end: 0;
     inset-inline-start: 0;
     inline-size: 100%;
     block-size: 2px;
     background: var(--muted);
-    animation: toast-timer var(--toast-duration) linear forwards;
+    animation: toast-progress var(--toast-duration) linear forwards;
 
-    [data-paused] > & {
+    &[data-paused] {
       animation-play-state: paused;
     }
   }
@@ -257,7 +257,7 @@
   }
 }
 
-@keyframes toast-timer {
+@keyframes toast-progress {
   to {
     inline-size: 0;
   }

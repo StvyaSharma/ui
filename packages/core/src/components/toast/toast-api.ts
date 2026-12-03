@@ -137,7 +137,10 @@ function toastRegionApiBody(
   const timers = createToastTimers(
     (toastId) => close(toastId, "timeout"),
     undefined,
-    (toastId) => writeDuration(toastId)
+    (toastId) => {
+      writeDuration(toastId)
+      rewind(toastId)
+    }
   )
   // Which update of each toast was announced, and toasts waiting to be.
   const announced = new Map<string, number>()
@@ -418,6 +421,16 @@ function toastRegionApiBody(
       el?.style.setProperty("--toast-duration", `${Math.max(0, remaining)}ms`)
     } else {
       el?.style.removeProperty("--toast-duration")
+    }
+  }
+
+  // A CSS animation runs once, so a timer that starts over takes the bar back.
+  function rewind(toastId: string) {
+    const bar = element("progress", toastId)
+    for (const animation of bar?.getAnimations?.({ subtree: true }) ?? []) {
+      if ("animationName" in animation) {
+        animation.currentTime = 0
+      }
     }
   }
 

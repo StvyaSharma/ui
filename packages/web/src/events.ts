@@ -2586,6 +2586,7 @@ declare global {
     "ui-toast": UiPartElement<typeof toastRegion, "root">
     "ui-toast-title": UiPartElement<typeof toastRegion, "title">
     "ui-toast-description": UiPartElement<typeof toastRegion, "description">
+    "ui-toast-progress": UiPartElement<typeof toastRegion, "progress">
     "ui-toast-action": UiPartElement<
       typeof toastRegion,
       "action",

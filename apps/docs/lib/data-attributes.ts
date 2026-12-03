@@ -2591,6 +2591,7 @@ const components: Record<
       description: [{ id: "a" }],
       action: [{ id: "pending", toast: "a" }],
       close: [{ id: "close", toast: "a" }],
+      progress: [{ id: "a" }],
     },
     interactive: [
       { file: "toast/toast.ts", slot: "root" },
@@ -2601,7 +2602,7 @@ const components: Record<
       region: { react: "ToastRegion", web: "<ui-toast-region>" },
       root: { react: "Toast", web: "<ui-toast>" },
     },
-    extra: { root: ["data-paused"] },
+    extra: { root: ["data-paused"], progress: ["data-paused"] },
     descriptions: {
       "data-side": {
         text: "The edge of the viewport the region sits on.",
@@ -2623,6 +2624,9 @@ const components: Record<
       },
       "data-paused": {
         text: "Present on a toast while its timer is paused: the pointer or focus is in the region, the page or its window is away, it's being swiped, or one of its actions is pending. Pause a progress animation with it.",
+      },
+      "progress:data-paused": {
+        text: "Present while the toast's timer is paused.",
       },
       "data-swiping": { text: "Present while the toast is being swiped." },
       "data-swipe-direction": {

@@ -115,6 +115,22 @@ class ToastDescription {
   }
 }
 
+/**
+ * A bar that runs out with the toast's timer. Style its animation with
+ * `--toast-duration`: it starts over when the timer does, and it isn't
+ * rendered for a toast that stays until it's dismissed.
+ * @experimental
+ */
+@Directive({ selector: "[uiToastProgress]", exportAs: "uiToastProgress" })
+class ToastProgress {
+  constructor() {
+    const { uiToast } = inject(Toast)
+    usePart(inject(ToastRegionContext), "progress", () => ({
+      id: uiToast().id,
+    }))
+  }
+}
+
 // A toast's buttons never submit a form the region sits in, as in the other adapters.
 function useButtonType() {
   const el = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement
@@ -333,6 +349,7 @@ export type {
   ToastItem,
   ToastOptions,
   ToastPauseReason,
+  ToastProgressState,
   ToastRegionOptions,
   ToastRegionPrimitive,
   ToastRegionState,
@@ -347,6 +364,7 @@ export {
   ToastAction,
   ToastClose,
   ToastDescription,
+  ToastProgress,
   toast,
   ToastRegion,
   ToastTitle,

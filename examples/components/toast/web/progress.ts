@@ -9,7 +9,7 @@ function mount(root: HTMLElement) {
       <template>
         <ui-toast>
           <ui-toast-title></ui-toast-title>
-          <div data-slot="toast-timer"></div>
+          <ui-toast-progress></ui-toast-progress>
         </ui-toast>
       </template>
     </ui-toast-region>

@@ -6,6 +6,7 @@ import type {
   ToastActionProps,
   ToastButtonState,
   ToastCloseProps,
+  ToastProgressState,
   ToastRegionState,
   ToastState,
 } from "./toast"
@@ -119,6 +120,23 @@ const toastSlots = (
     bind: (_, { key, api }) => {
       api.internal.label(key)
       return () => queueMicrotask(() => api.internal.label(key))
+    },
+  }),
+  progress: slot<{}, ToastProgressState>({
+    props: { id: { kind: "string", from: "root" } },
+    // A toast that stays until it's dismissed has no time to run out.
+    present: (state, { key }) =>
+      Number.isFinite(findItem(state.items, key)?.toast.duration),
+    attrs: (state, { key }) => {
+      const item = findItem(state.items, key)
+      return {
+        "aria-hidden": "true",
+        "data-paused": item && isPaused(state, item) ? "" : undefined,
+      }
+    },
+    state: (state, { key }) => {
+      const item = findItem(state.items, key)
+      return { paused: !!item && isPaused(state, item) }
     },
   }),
   action: slot<ToastPart & ToastActionProps, ToastButtonState>({

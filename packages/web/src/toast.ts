@@ -235,6 +235,7 @@ function defineToastElements() {
     },
     title: { tag: "ui-toast-title", display: "block" },
     description: { tag: "ui-toast-description", display: "block" },
+    progress: { tag: "ui-toast-progress", display: "block" },
     // Runs the toast's action. Without one, an `action` attribute fires a
     // cancelable `action` event; pass a Promise to `event.detail.waitUntil()` to
     // keep the toast open, and the button pending, until it settles.
