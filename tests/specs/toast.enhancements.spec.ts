@@ -143,6 +143,29 @@ test.describe("pausing", { tag: "@enhancement" }, () => {
     expect(await duration(page, "Uploaded")).toBe(6000)
   })
 
+  test("an update that stops a toast being dismissed keeps its --toast-duration", async ({
+    page,
+    open,
+  }) => {
+    await open("toast")
+    await show(page, { id: "sync", title: "Syncing", duration: 8000 })
+    await expect(toastNamed(page, "Syncing")).toBeVisible()
+    await show(page, {
+      id: "sync",
+      title: "Syncing",
+      duration: 6000,
+      dismissible: false,
+    })
+    await expect
+      .poll(() =>
+        toastNamed(page, "Syncing").evaluate(
+          (toast) => (toast as HTMLElement).style.touchAction
+        )
+      )
+      .not.toBe("none")
+    expect(await duration(page, "Syncing")).toBe(6000)
+  })
+
   test("a toast has data-paused while focus is in the region, and one that stays never has", async ({
     page,
     open,

@@ -66,9 +66,12 @@ const toastSlots = (
         "data-front": item.index === 0 ? "" : undefined,
         "data-expanded": isExpanded(state) ? "" : undefined,
         "data-paused": isPaused(state, item) ? "" : undefined,
-        // Swipes are the toast's, not the page's.
+        // Swipes are the toast's, not the page's. Always a style, since a
+        // renderer drops the attribute, and the variables on it, with the last one.
         style:
-          item.toast.dismissible === false ? undefined : "touch-action:none",
+          item.toast.dismissible === false
+            ? "touch-action:auto"
+            : "touch-action:none",
       }
     },
     state: (state, { key }) => {
