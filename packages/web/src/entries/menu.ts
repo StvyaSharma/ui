@@ -20,6 +20,7 @@ export type {
   MenuDismissReason,
   MenuFinalFocus,
   MenuItemIconProps,
+  MenuArrowState,
   MenuItemIconState,
   MenuItemIndicatorProps,
   MenuItemIndicatorState,

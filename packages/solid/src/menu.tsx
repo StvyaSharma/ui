@@ -10,6 +10,7 @@ import {
   type MenuData,
   type MenuDataItem,
   type MenuItemIconProps,
+  type MenuArrowState,
   type MenuItemIconState,
   type MenuItemIndicatorProps,
   type MenuItemIndicatorState,
@@ -67,6 +68,7 @@ import {
 } from "./use-primitive"
 import {
   attrs,
+  menuArrow,
   menuCheckable,
   menuContextTrigger,
   menuItemIcons,
@@ -605,6 +607,16 @@ function MenuItemIcon(
 }
 
 /**
+ * An arrow on the content's edge that points at the trigger.
+ * @experimental
+ */
+function MenuArrow(props: PartProps<"div", MenuArrowState>) {
+  const menu = useMenu()
+  menu.instance.use(menuArrow)
+  return usePart(menu, "arrow", undefined, props, "div")
+}
+
+/**
  * A group of items, named by its `MenuGroupLabel`.
  * @stable
  */
@@ -851,6 +863,7 @@ export type {
   MenuDismissReason,
   MenuFinalFocus,
   MenuItemIconProps,
+  MenuArrowState,
   MenuItemIconState,
   MenuItemIndicatorProps,
   MenuItemIndicatorState,
@@ -874,6 +887,7 @@ export type {
 
 export {
   Menu,
+  MenuArrow,
   MenuCheckboxItem,
   MenuContent,
   MenuContextTrigger,
