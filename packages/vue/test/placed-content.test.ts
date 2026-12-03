@@ -4,6 +4,7 @@ import {
   createApp,
   defineComponent,
   h,
+  KeepAlive,
   nextTick,
   ref,
   type App,
@@ -123,5 +124,27 @@ test.each(cases)(
     await nextTick()
     await nextTick()
     expect(parts(slot)).toEqual(["own"])
+  }
+)
+
+test.each(cases)(
+  "the root renders its own $slot while KeepAlive holds the app's",
+  async ({ slot, render, content }) => {
+    const show = ref(true)
+    const Away = defineComponent(() => () => null)
+    app = createApp(() =>
+      render(() => h(KeepAlive, null, () => h(show.value ? content : Away)))
+    )
+    app.mount(document.body.appendChild(document.createElement("div")))
+    await nextTick()
+    expect(parts(slot)).toEqual(["styled"])
+    show.value = false
+    await nextTick()
+    await nextTick()
+    expect(parts(slot)).toEqual(["own"])
+    show.value = true
+    await nextTick()
+    await nextTick()
+    expect(parts(slot)).toEqual(["styled"])
   }
 )

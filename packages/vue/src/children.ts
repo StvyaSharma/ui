@@ -4,7 +4,9 @@ import {
   Fragment,
   inject,
   isVNode,
+  onActivated,
   onBeforeUnmount,
+  onDeactivated,
   provide,
   shallowRef,
   type Component,
@@ -49,15 +51,24 @@ function usePlacedContent() {
 /** Called by a content part, so its root doesn't render one of its own as well. */
 function usePlaceContent() {
   const register = inject(placedKey, null)
-  if (register) {
-    onBeforeUnmount(register())
+  if (!register) {
+    return
   }
+  let leave: (() => void) | undefined = register()
+  const left = () => {
+    leave?.()
+    leave = undefined
+  }
+  // A content KeepAlive puts away isn't placed until it comes back.
+  onActivated(() => (leave ??= register()))
+  onDeactivated(left)
+  onBeforeUnmount(left)
 }
 
 /**
  * Renders a root's own content part while the app places none, without
- * counting it as placed. It goes after the root's children: they set up
- * first, so the first render and the server never show both parts.
+ * counting it as placed. It goes after the root's children: those that set
+ * up synchronously have, so the first render and the server show one part.
  */
 const NotPlaced = defineComponent({
   name: "NotPlaced",
