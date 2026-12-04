@@ -8,7 +8,7 @@ const menuArrowFixture = {
 
 function menuArrowContentOptions() {
   const side = new URLSearchParams(location.search).get("side")
-  return side ? { side: side as "top" | "bottom" } : {}
+  return side === "top" || side === "bottom" ? ({ side } as const) : {}
 }
 
 function menuArrowOptions() {

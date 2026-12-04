@@ -10,9 +10,9 @@ async function mount(root: HTMLElement) {
   root.innerHTML = `
     <div class="fixture">
       <button>Before</button>
-      <ui-menu${presentation ? ` presentation="${presentation}"` : ""}>
+      <ui-menu>
         <ui-menu-trigger><button>${menuArrowFixture.trigger}</button></ui-menu-trigger>
-        <ui-menu-content class="popup"${side ? ` side="${side}"` : ""}>
+        <ui-menu-content class="popup">
           <ui-menu-arrow class="arrow"></ui-menu-arrow>
           ${menuArrowFixture.items
             .map(
@@ -25,6 +25,12 @@ async function mount(root: HTMLElement) {
       <button>After</button>
     </div>
   `
+  if (side) {
+    root.querySelector("ui-menu-content")!.setAttribute("side", side)
+  }
+  if (presentation) {
+    root.querySelector("ui-menu")!.setAttribute("presentation", presentation)
+  }
   await import("@ui-sdk/web/menu")
 }
 
