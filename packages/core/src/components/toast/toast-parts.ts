@@ -222,6 +222,8 @@ function placeProgress(
     return
   }
   const gone = duration - (timers.remaining(toastId) ?? duration)
+  // On the bar too, since it may bind before its toast does, as in React.
+  bar.style.setProperty("--toast-duration", `${duration}ms`)
   for (const animation of bar.getAnimations?.({ subtree: true }) ?? []) {
     if ("animationName" in animation) {
       animation.currentTime = gone

@@ -136,3 +136,18 @@ test("a closing toast's progress stands still", () => {
   toaster.dismiss(id)
   expect(attrs(progress)["data-paused"]).toBe("")
 })
+
+test("a progress that binds before its toast, as a child does in React, still starts from the time already gone", () => {
+  const { toaster, region } = mountRegion()
+  const id = toaster("Saved", { duration: 4000 })
+  vi.advanceTimersByTime(1500)
+  const root = document.body.appendChild(document.createElement("li"))
+  const bar = root.appendChild(document.createElement("div"))
+  const animation = { animationName: "toast-progress", currentTime: 0 }
+  bar.getAnimations = () => [animation] as unknown as Animation[]
+  cleanups.push(bind(region.part("progress", { id }), bar))
+  expect(bar.style.getPropertyValue("--toast-duration")).toBe("4000ms")
+  expect(animation.currentTime).toBe(1500)
+  cleanups.push(bind(region.part("root", { id }), root))
+  expect(root.style.getPropertyValue("--toast-duration")).toBe("4000ms")
+})
