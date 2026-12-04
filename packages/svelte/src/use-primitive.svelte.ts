@@ -445,6 +445,10 @@ function useHandlePart<P extends Primitive, S extends SlotName<P>>(
   // The user's props from the last `slot()` call, for its listeners.
   let user: Record<string, unknown> = emptyObject
   let handled: Set<string> | null | undefined
+  // The function nearest above the part, like one a toast's own component
+  // provides, wins over the one around its root.
+  const primitive = primitives.get(instance)
+  const near = primitive && givenAround?.(primitive)
 
   // The core notifies from anywhere, a part's own `bind` included, which runs
   // inside its attachment's effect. Nothing read here, the ticks' own reads
@@ -751,7 +755,7 @@ function useHandlePart<P extends Primitive, S extends SlotName<P>>(
       }))
     },
     slot(attributes = emptyObject) {
-      const given = givenTo.get(instanceOf())
+      const given = near ?? givenTo.get(instanceOf())
       if (given) {
         attributes = given(name, attributes)
       }

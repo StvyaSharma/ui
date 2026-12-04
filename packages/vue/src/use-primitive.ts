@@ -207,7 +207,9 @@ function mergeAttrs(
 type PartRenderer = (
   name: string,
   props: unknown,
-  user: Record<string, any>
+  user: Record<string, any>,
+  // The function provided between the root and the part, which wins over the root's.
+  near?: PartAttributes
 ) => Record<string, any> | null
 const partRenders = new WeakMap<object, PartRenderer>()
 
@@ -487,7 +489,7 @@ function usePrimitive<P extends Primitive>(
     },
   }
 
-  partRenders.set(value, (name, props, user) => {
+  partRenders.set(value, (name, props, user, near = given ?? undefined) => {
     const part = instance.part(name, props)
     const present = isPresent(part)
     const watched = track(part)
@@ -497,8 +499,8 @@ function usePrimitive<P extends Primitive>(
     if (!present) {
       return null
     }
-    if (given) {
-      user = given(name, user)
+    if (near) {
+      user = near(name, user)
     }
     takeOwnId(part, user.id)
     const attrs = partAttrs(part)
@@ -1004,6 +1006,12 @@ function usePart<P extends Primitive, S extends SlotName<P>>(
       `The ${slot} part must be used inside its primitive's root.`
     )
   }
+  // Inside its root, a part takes the nearest function above it, like one a
+  // toast's own component provides. Outside, like a trigger, the root's.
+  const near =
+    (useScope(owner.primitive)?.handle === owner &&
+      inject(partAttributesKey(owner.primitive), null)) ||
+    undefined
   const attrs = useAttrs()
   const slots = useSlots()
   const options = typeof element === "string" ? { tag: element } : element
@@ -1021,7 +1029,7 @@ function usePart<P extends Primitive, S extends SlotName<P>>(
     const userAttrs = props ? props() : attrs
     let merged: Record<string, any> | null
     if (fastRender) {
-      merged = fastRender(slot, current, userAttrs)
+      merged = fastRender(slot, current, userAttrs, near)
       if (!merged) {
         return null
       }

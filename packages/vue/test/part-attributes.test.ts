@@ -139,3 +139,28 @@ test("the elements the package writes inside a part get theirs too", async () =>
   expect(classOf("calendar-week")).toBe("c-week")
   expect(classOf("calendar-weekdays")).toBe("c-weekdays")
 })
+
+test("a call between the root and a part wins over the one around the root", async () => {
+  const Item = defineComponent({
+    props: { value: { type: String, required: true } },
+    setup(props) {
+      providePartAttributes(tabs, (slot, attributes) => ({
+        ...attributes,
+        class: `${slot}-${props.value}`,
+      }))
+      return () => h(TabsTab, { value: props.value }, () => props.value)
+    },
+  })
+  mount(
+    () =>
+      h(Tabs, { defaultValue: "one" }, () => [
+        h(TabsList, null, () => [h(Item, { value: "one" })]),
+        h(TabsPanel, { value: "one" }, () => "Panel"),
+      ]),
+    () => providePartAttributes(tabs, () => ({ class: "around" }))
+  )
+  await nextTick()
+  expect(classOf("tabs-tab")).toBe("tab-one")
+  expect(classOf("tabs-list")).toBe("around")
+  expect(classOf("tabs-panel")).toBe("around")
+})
