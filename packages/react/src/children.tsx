@@ -27,6 +27,9 @@ function createPlacing(rerender: () => void) {
   // whether that part showed.
   let wanted = false
   let own = false
+  // A render may never commit, like one that suspends or one inside a hidden
+  // Activity, so what rendered only counts until the root's first commit.
+  let committed = false
   const changed = () => {
     if (wanted) {
       rerender()
@@ -45,7 +48,7 @@ function createPlacing(rerender: () => void) {
         changed()
       }
     },
-    placed: () => rendered.size > 0,
+    placed: () => (committed ? mounted : rendered).size > 0,
     showed(value: boolean) {
       own = value
     },
@@ -53,6 +56,7 @@ function createPlacing(rerender: () => void) {
     // suspended, isn't placed, and an own part out of step renders again.
     settle(wants: boolean) {
       wanted = wants
+      committed = true
       rendered = new Set(mounted)
       if (wants && own !== !mounted.size) {
         rerender()

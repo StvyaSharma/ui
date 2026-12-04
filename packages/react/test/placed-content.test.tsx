@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import * as React from "react"
 import { createRoot, type Root } from "react-dom/client"
+import { flushSync } from "react-dom"
 import { afterEach, expect, test } from "vitest"
 import { Select, SelectContent, SelectTrigger } from "../src/select"
 
@@ -63,4 +64,62 @@ test("the root renders its own content once the app's leaves, and drops it when 
   await React.act(async () => root!.render(view()))
   expect(contents()).toHaveLength(1)
   expect(contents()[0]!.classList.contains("styled")).toBe(true)
+})
+
+const never = new Promise<never>(() => {})
+function Never(): never {
+  throw never
+}
+
+test("a styled content that suspends and never commits leaves the root's own content alone", async () => {
+  let add = () => {}
+  let tick = () => {}
+  function App() {
+    const [styled, setStyled] = React.useState(false)
+    const [, setCount] = React.useState(0)
+    add = () => React.startTransition(() => setStyled(true))
+    tick = () => setCount((count) => count + 1)
+    return (
+      <Select items={items} defaultOpen>
+        <SelectTrigger />
+        {styled && (
+          <SelectContent className="styled">
+            <Never />
+          </SelectContent>
+        )}
+      </Select>
+    )
+  }
+  root = createRoot(host())
+  await React.act(async () => root!.render(<App />))
+  const [own] = contents()
+  await React.act(async () => add())
+  flushSync(() => tick())
+  expect(contents()).toEqual([own])
+})
+
+test("a styled content in a hidden Activity leaves the root's own content alone", async () => {
+  let tick = () => {}
+  function App() {
+    const [, setCount] = React.useState(0)
+    tick = () => setCount((count) => count + 1)
+    return (
+      <Select items={items} defaultOpen>
+        <SelectTrigger />
+        <React.Activity mode="hidden">
+          <Styled />
+        </React.Activity>
+      </Select>
+    )
+  }
+  root = createRoot(host())
+  await React.act(async () => root!.render(<App />))
+  const shown = () =>
+    contents().filter((content) => !content.classList.contains("styled"))
+  const [own] = shown()
+  expect(own).toBeDefined()
+  for (let count = 0; count < 3; count++) {
+    await React.act(async () => tick())
+    expect(shown()).toEqual([own])
+  }
 })
