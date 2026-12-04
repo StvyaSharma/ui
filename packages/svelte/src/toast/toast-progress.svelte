@@ -6,6 +6,7 @@ for a toast that stays until it's dismissed.
 @experimental
 -->
 <script lang="ts">
+  import { toastProgress } from "@ui-sdk/core/renderer"
   import type { ToastProgressState } from "@ui-sdk/core/toast"
   import Part from "../part.svelte"
   import { useHandlePart, type PartProps } from "../use-primitive.svelte"
@@ -14,6 +15,7 @@ for a toast that stays until it's dismissed.
   let props: PartProps<"div", ToastProgressState> = $props()
 
   const { region, toast } = useToast("ToastProgress")
+  region.instance.use(toastProgress)
   const progress = useHandlePart(region, "progress", () => ({
     id: toast().id,
   }))

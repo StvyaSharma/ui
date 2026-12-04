@@ -141,7 +141,7 @@ Set `duration` in milliseconds, on the toaster or on one toast, or `Infinity` fo
   caption="Press each button. Hover a toast to pause its timer. The session toast stays until you press Got It."
 />
 
-`ToastProgress` is a bar that runs out with the toast's timer. Animate it over `--toast-duration` and pause it under `data-paused`. It goes back to its start when an update restarts the timer, a bar that mounts late starts from the time already gone, and a toast that stays shows none. Use one per toast. The toast itself carries `--toast-duration`, the time it had left when it showed or was last updated, and `data-paused`, but a bar of your own built on them doesn't start over.
+`ToastProgress` is a bar that runs out with the toast's timer. Animate it over `--toast-duration` and pause it under `data-paused`. It goes back to its start when an update restarts the timer, a bar that mounts late starts from the time already gone, and a toast that stays shows none. Use one per toast. The toast itself carries `--toast-duration`, how long its timer runs, and `data-paused`, but a bar of your own built on them doesn't start over or pick up midway.
 
 <ComponentExample
   name="toast/progress"

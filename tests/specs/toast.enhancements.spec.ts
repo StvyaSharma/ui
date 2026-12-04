@@ -124,9 +124,7 @@ test.describe("pausing", { tag: "@enhancement" }, () => {
     await show(page, { title: "Timed", duration: 8000 })
     await show(page, { title: "Kept", duration: forever })
     await expect(toastNamed(page, "Kept")).toBeVisible()
-    const timed = await duration(page, "Timed")
-    expect(timed).toBeGreaterThan(7000)
-    expect(timed).toBeLessThanOrEqual(8000)
+    expect(await duration(page, "Timed")).toBe(8000)
     expect(await duration(page, "Kept")).toBeNaN()
   })
 

@@ -58,7 +58,7 @@ test("an update gives the toast its new duration, and one that then stays loses 
   expect(duration()).toBe("")
 })
 
-test("a toast back in view carries the time it has left", () => {
+test("a toast back in view carries its whole duration, not the time it has left", () => {
   const { toaster, show } = mountRegion(1)
   const first = toaster("First", { duration: 4000 })
   const shown = show(first)
@@ -67,5 +67,5 @@ test("a toast back in view carries the time it has left", () => {
   shown.unbind()
   vi.advanceTimersByTime(10_000)
   toaster.dismiss(second)
-  expect(show(first).duration()).toBe("2500ms")
+  expect(show(first).duration()).toBe("4000ms")
 })

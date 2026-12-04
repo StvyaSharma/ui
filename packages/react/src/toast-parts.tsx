@@ -13,7 +13,10 @@ import {
   type ToastState,
   type Toaster,
 } from "@ui-sdk/core/toast"
-import type { ToastRegionInternalOptions } from "@ui-sdk/core/renderer"
+import {
+  toastProgress,
+  type ToastRegionInternalOptions,
+} from "@ui-sdk/core/renderer"
 import * as React from "react"
 import { renderPopup, type PopupContainer } from "./popup"
 import {
@@ -193,6 +196,7 @@ function TextPart({
  */
 function ToastProgress(props: PartProps<"div", ToastProgressState>) {
   const { region, toast } = useToast("ToastProgress")
+  region.instance.use(toastProgress)
   return usePart(region, "progress", { id: toast.id }, props)
 }
 

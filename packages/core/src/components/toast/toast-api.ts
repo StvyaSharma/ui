@@ -134,12 +134,14 @@ function toastRegionApiBody(
   // The toaster can change, like a web component's property set after it connects.
   const toaster = () => store.get().toaster
   const internal = options() as ToastRegionInternalOptions
+  // What a feature fills in once a part registers it.
+  const hooks: { restarted?: (toastId: string) => void } = {}
   const timers = createToastTimers(
     (toastId) => close(toastId, "timeout"),
     undefined,
     (toastId) => {
       writeDuration(toastId)
-      placeProgress(toastId)
+      hooks.restarted?.(toastId)
     }
   )
   // Which update of each toast was announced, and toasts waiting to be.
@@ -416,28 +418,11 @@ function toastRegionApiBody(
 
   // `--toast-duration` on a toast, for progress bars timed in CSS.
   function writeDuration(toastId: string, el = element("root", toastId)) {
-    const remaining = timers.remaining(toastId) ?? Infinity
-    if (Number.isFinite(remaining)) {
-      el?.style.setProperty("--toast-duration", `${Math.max(0, remaining)}ms`)
+    const duration = timers.duration(toastId) ?? Infinity
+    if (Number.isFinite(duration)) {
+      el?.style.setProperty("--toast-duration", `${duration}ms`)
     } else {
       el?.style.removeProperty("--toast-duration")
-    }
-  }
-
-  // Puts a progress bar where its toast's timer is: its CSS animation runs
-  // for the whole duration, from the time already gone. So a timer that starts
-  // over takes the bar back, and a bar that mounts late picks up midway.
-  function placeProgress(toastId: string, bar = element("progress", toastId)) {
-    const duration = timers.duration(toastId) ?? Infinity
-    if (!bar || !Number.isFinite(duration)) {
-      return
-    }
-    const gone = duration - (timers.remaining(toastId) ?? duration)
-    bar.style.setProperty("--toast-duration", `${duration}ms`)
-    for (const animation of bar.getAnimations?.({ subtree: true }) ?? []) {
-      if ("animationName" in animation) {
-        animation.currentTime = gone
-      }
     }
   }
 
@@ -854,8 +839,9 @@ function toastRegionApiBody(
     internal: {
       bindRegion,
       bindToast,
-      bindProgress: (el: HTMLElement, toastId: string) =>
-        placeProgress(toastId, el),
+      hooks,
+      timers,
+      element,
       regionKeydown,
       label,
       press,

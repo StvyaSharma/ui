@@ -13,7 +13,10 @@ import {
   type ToastState,
   type Toaster,
 } from "@ui-sdk/core/toast"
-import type { ToastRegionInternalOptions } from "@ui-sdk/core/renderer"
+import {
+  toastProgress,
+  type ToastRegionInternalOptions,
+} from "@ui-sdk/core/renderer"
 import type { JSX } from "@solidjs/web"
 import {
   createContext,
@@ -256,6 +259,7 @@ function ToastDescription(props: PartProps<"div">) {
  */
 function ToastProgress(props: PartProps<"div", ToastProgressState>) {
   const { region, toast } = useToast("ToastProgress")
+  region.instance.use(toastProgress)
   const id = untrack(() => toast.id)
   return usePart(region, "progress", () => ({ id }), props, "div")
 }

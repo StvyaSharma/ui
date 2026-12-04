@@ -357,7 +357,7 @@ const meaning: Record<string, string> = {
     "How far a swipe moved the toast sideways, in pixels. Translate the toast by it.",
   "--toast-swipe-y": "How far a swipe moved the toast up or down, in pixels.",
   "--toast-duration":
-    "How long the toast had left when it showed or was last updated, like `5000ms`. Time a progress bar's animation with it. Not set on a toast that stays until it's dismissed.",
+    "How long the toast's timer runs, like `5000ms`. Time a progress bar's animation with it. Not set on a toast that stays until it's dismissed.",
   "--sheet-backdrop":
     "Set it yourself: the color the page dims to while it presents as a sheet. Black at 0.2 by default.",
   "--keyboard-inset":

@@ -7,7 +7,10 @@ import {
   type ToastItem,
   type Toaster,
 } from "@ui-sdk/core/toast"
-import type { ToastRegionInternalOptions } from "@ui-sdk/core/renderer"
+import {
+  toastProgress,
+  type ToastRegionInternalOptions,
+} from "@ui-sdk/core/renderer"
 import {
   defineComponent,
   h,
@@ -270,14 +273,15 @@ const ToastDescription = contentPart("ToastDescription", "description")
  * rendered for a toast that stays until it's dismissed.
  * @experimental
  */
-const ToastProgress = withElement(
+const ToastProgress = /* @__PURE__ */ withElement(
   "div",
-  defineComponent({
+  /* @__PURE__ */ defineComponent({
     name: "ToastProgress",
     inheritAttrs: false,
     slots: Object as PartSlots<typeof toastRegion, "progress">,
     setup() {
       const { region, toast } = useToast("ToastProgress")
+      region.instance.use(toastProgress)
       return usePart(region, "progress", () => ({ id: toast().id }))
     },
   })

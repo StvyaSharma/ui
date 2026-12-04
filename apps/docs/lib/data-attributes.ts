@@ -48,6 +48,7 @@ import {
   selectStatus,
   tabsIndicator,
   tabsItemIcons,
+  toastProgress,
   tooltipArrow,
   tooltipShortcut,
 } from "@ui-sdk/core/renderer"
@@ -2579,7 +2580,10 @@ const components: Record<
           action: { label: "Undo", onAction: () => new Promise(() => {}) },
         })
         toaster.error("Failed", { id: "b", duration: Infinity })
-        const region = toastRegion({ id: "docs", toaster, expanded })
+        const region = withFeatures(
+          toastRegion({ id: "docs", toaster, expanded }),
+          [toastProgress]
+        )
         region.api.internal.connect()()
         press(region.part("action", { id: "pending", toast: "a" }))?.()
         return region

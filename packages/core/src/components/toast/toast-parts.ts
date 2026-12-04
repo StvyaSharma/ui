@@ -122,18 +122,6 @@ const toastSlots = (
       return () => queueMicrotask(() => api.internal.label(key))
     },
   }),
-  progress: slot<{}, ToastProgressState>({
-    props: { id: { kind: "string", from: "root" } },
-    // A toast that stays until it's dismissed has no time to run out.
-    present: (state, { key }) =>
-      Number.isFinite(findItem(state.items, key)?.toast.duration),
-    attrs: (state, { key }) => ({
-      "aria-hidden": "true",
-      "data-paused": holdsProgress(state, key) ? "" : undefined,
-    }),
-    state: (state, { key }) => ({ paused: holdsProgress(state, key) }),
-    bind: (el, { key, api }) => api.internal.bindProgress(el, key),
-  }),
   action: slot<ToastPart & ToastActionProps, ToastButtonState>({
     props: {
       id: "id",
@@ -184,10 +172,61 @@ const toastSlots = (
   }),
 })
 
+// Parts a region ships only once a page renders them. Each part registers its
+// feature with `use` before it reads a slot.
+const toastSlot: SlotFactory<ToastRegionStoreState, ToastRegionApi> = (
+  definition
+) => definition
+
+/**
+ * The `progress` slot: a bar that runs out with its toast's timer.
+ * A feature, so a region that never renders one ships none of its code.
+ */
+const toastProgress = /* @__PURE__ */ (() => ({
+  slots: {
+    progress: toastSlot<{}, ToastProgressState>({
+      props: { id: { kind: "string", from: "root" } },
+      // A toast that stays until it's dismissed has no time to run out.
+      present: (state, { key }) =>
+        Number.isFinite(findItem(state.items, key)?.toast.duration),
+      attrs: (state, { key }) => ({
+        "aria-hidden": "true",
+        "data-paused": holdsProgress(state, key) ? "" : undefined,
+      }),
+      state: (state, { key }) => ({ paused: holdsProgress(state, key) }),
+      bind: (el, { key, api }) => placeProgress(api, key, el),
+    }),
+  },
+  extend(api: ToastRegionApi) {
+    api.internal.hooks.restarted = (toastId) => placeProgress(api, toastId)
+  },
+}))()
+
 // A closing toast's timer is over, so its bar stops where it is.
 function holdsProgress(state: ToastRegionStoreState, toastId: string) {
   const item = findItem(state.items, toastId)
   return !!item && (item.leaving || isPaused(state, item))
+}
+
+// Puts a progress bar where its toast's timer is: its CSS animation runs for
+// the whole duration, from the time already gone. So a timer that starts over
+// takes the bar back, and a bar that mounts late picks up midway.
+function placeProgress(
+  api: ToastRegionApi,
+  toastId: string,
+  bar = api.internal.element("progress", toastId)
+) {
+  const { timers } = api.internal
+  const duration = timers.duration(toastId) ?? Infinity
+  if (!bar || !Number.isFinite(duration)) {
+    return
+  }
+  const gone = duration - (timers.remaining(toastId) ?? duration)
+  for (const animation of bar.getAnimations?.({ subtree: true }) ?? []) {
+    if ("animationName" in animation) {
+      animation.currentTime = gone
+    }
+  }
 }
 
 function buttonAttrs(state: ToastButtonState | undefined) {
@@ -199,4 +238,4 @@ function buttonAttrs(state: ToastButtonState | undefined) {
   }
 }
 
-export { toastSlots }
+export { toastProgress, toastSlots }

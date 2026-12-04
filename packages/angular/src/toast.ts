@@ -10,7 +10,10 @@ import {
   type InputSignal,
   type Signal,
 } from "@angular/core"
-import type { ToastRegionInternalOptions } from "@ui-sdk/core/renderer"
+import {
+  toastProgress,
+  type ToastRegionInternalOptions,
+} from "@ui-sdk/core/renderer"
 import {
   createToaster as createCoreToaster,
   toast as coreToast,
@@ -33,6 +36,7 @@ import {
 } from "./toast-context.ts"
 import {
   Renders,
+  useFeature,
   useId,
   usePart,
   usePrimitive,
@@ -124,11 +128,16 @@ class ToastDescription {
 @Directive({ selector: "[uiToastProgress]", exportAs: "uiToastProgress" })
 class ToastProgress {
   readonly #toast = inject(Toast).uiToast
+  readonly #region = inject(ToastRegionContext)
 
   /** The bar's state, as a signal. */
-  readonly state = usePart(inject(ToastRegionContext), "progress", () => ({
+  readonly state = usePart(this.#region, "progress", () => ({
     id: this.#toast().id,
   })).state
+
+  constructor() {
+    useFeature(this.#region, toastProgress)
+  }
 }
 
 // A toast's buttons never submit a form the region sits in, as in the other adapters.

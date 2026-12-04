@@ -6,8 +6,9 @@ import { definePrimitive } from "../../foundation/kernel/primitive"
 import type {
   Named,
   PrimitiveOptions,
+  WithFeatures,
 } from "../../foundation/kernel/primitive-types"
-import { toastSlots } from "./toast-parts"
+import { toastSlots, type toastProgress } from "./toast-parts"
 import {
   hasToasts,
   initialToastState,
@@ -161,16 +162,19 @@ const toastRegionPrimitive = /* @__PURE__ */ definePrimitive({
  * The type of `toastRegion`.
  * @stable
  */
-interface ToastRegionPrimitive extends Named<typeof toastRegionPrimitive> {}
+interface ToastRegionPrimitive extends WithFeatures<
+  Named<typeof toastRegionPrimitive>,
+  typeof toastProgress
+> {}
 
 /**
  * The toast region primitive, with the slots `region`, `list`, `root`,
  * `title`, `description`, `progress`, `action`, `close`.
  * Render it with an adapter's `usePrimitive`, or compose it inside your own
- * primitive.
+ * primitive. Its types list the slots of the features its parts register, too.
  * @stable
  */
-const toastRegion: ToastRegionPrimitive = toastRegionPrimitive
+const toastRegion = toastRegionPrimitive as ToastRegionPrimitive
 
 /**
  * Props for a toast's action button.

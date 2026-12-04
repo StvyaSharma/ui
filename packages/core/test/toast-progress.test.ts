@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { toastRegion } from "../src/components/toast/toast"
+import { toastProgress } from "../src/components/toast/toast-parts"
 import { createToaster } from "../src/components/toast/toaster"
 import { attrs, bind, present } from "../src/foundation/kernel/part"
 import { createOverlays } from "../src/page/overlays/overlays"
@@ -26,6 +27,8 @@ afterEach(() => {
 function mountRegion() {
   const toaster = createToaster({ overlays: createOverlays() })
   const region = toastRegion({ id: "r", toaster })
+  // As the bar's part does before it reads its slot.
+  region.use(toastProgress)
   cleanups.push(region.api.internal.connect(), () => region.destroy())
   // A toast with a bar, whose CSS animation and transition follow the clock
   // from the moment the bar binds, as a browser's would.
@@ -50,7 +53,7 @@ function mountRegion() {
       transition,
       run,
       unbind,
-      duration: () => bar.style.getPropertyValue("--toast-duration"),
+      duration: () => root.style.getPropertyValue("--toast-duration"),
     }
   }
   return { toaster, region, show }
