@@ -2,6 +2,7 @@ import type {
   Attrs,
   OptionsOf,
   Part,
+  PartAttributes,
   Primitive,
   PropSpec,
   PropsOf,
@@ -48,6 +49,7 @@ import {
   createSignal,
   createUniqueId,
   getOwner,
+  merge,
   omit,
   isHydrating,
   isStatic,
@@ -1306,6 +1308,63 @@ function scopeOf(primitive: Primitive) {
   return context
 }
 
+const partAttributes = new WeakMap<Primitive, Context<PartAttributes | null>>()
+function partAttributesOf(primitive: Primitive) {
+  let context = partAttributes.get(primitive)
+  if (!context) {
+    partAttributes.set(
+      primitive,
+      (context = createContext<PartAttributes | null>(null))
+    )
+  }
+  return context
+}
+
+/**
+ * Gives every part of a primitive inside it its props, like the classes of a
+ * theme, without a component around each part. The nearest one wins, and
+ * other primitives' parts are left alone. A part's children aren't among the
+ * props the function gets: they stay as they are.
+ * @example
+ * <PartAttributesProvider
+ *   primitive={tabs}
+ *   attributes={(slot, props) => ({
+ *     ...props,
+ *     class: [theme[slot], props.class],
+ *   })}
+ * >
+ *   <Tabs />
+ * </PartAttributesProvider>
+ * @experimental
+ */
+function PartAttributesProvider<P extends Primitive>(props: {
+  primitive: P
+  attributes: PartAttributes<P>
+  children?: JSX.Element
+}) {
+  const Given = partAttributesOf(untrack(() => props.primitive))
+  const attributes = ((slot, given) =>
+    props.attributes(slot as never, given)) as PartAttributes
+  return <Given value={attributes}>{props.children}</Given>
+}
+
+// A part's props as the function around it returns them, read again when what
+// it read changes. Its children stay out: reading them here would create them
+// outside the part, and again on every change.
+function givenProps(
+  given: PartAttributes,
+  slot: string,
+  props: Record<string, any>
+) {
+  const rest = omit(props, "children")
+  const result = createMemo(() => given(slot, rest))
+  return merge(result, {
+    get children() {
+      return props.children
+    },
+  })
+}
+
 // A parser function reads an attribute, which only custom elements have.
 const kindOf = (spec: PropSpec) =>
   typeof spec === "string"
@@ -1482,6 +1541,10 @@ function usePart<
     throw new Error(
       `The ${slot} part must be used inside its primitive's root.`
     )
+  }
+  const given = useContext(partAttributesOf(primitive))
+  if (given) {
+    props = givenProps(given, slot, props) as typeof props
   }
   const slotProps = part as () => Record<string, unknown>
   const provides = providersOf(primitive).has(slot)
@@ -1903,6 +1966,8 @@ export {
   hears,
   mayHaveProp,
   ownChildren,
+  type PartAttributes,
+  PartAttributesProvider,
   type PartComponent,
   type PartProps,
   type Parts,

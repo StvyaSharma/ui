@@ -1,6 +1,7 @@
 import type {
   OptionsOf,
   Part as InstancePart,
+  PartAttributes,
   Primitive,
   PrimitiveInstance,
   PropSpec,
@@ -9,6 +10,7 @@ import type {
 } from "@ui-sdk/core"
 import {
   applyAttrs,
+  applyGiven,
   attachFormInternals,
   attrs as partAttrs,
   bind,
@@ -729,11 +731,60 @@ type Part = {
   dataSlot?: string
   // Syncs it again through its owner, once a part on the same element lets go.
   sync?: () => void
+  // Which `providePartAttributes` call its given attributes are from.
+  given?: number
   // Reads its props again, for parts whose props come from their surroundings.
   reread?: () => Record<string, unknown>
   keyed?: boolean
   // Watches a native child's attributes that its props follow.
   observer?: MutationObserver
+}
+
+// The functions `providePartAttributes` gave, by the element around the parts,
+// and a count of its calls, so each part asks again only after one.
+const givenAround = new WeakMap<Element, Map<Primitive, PartAttributes>>()
+let givenCalls = 0
+// The part each element last registered, the root's own on itself included.
+const partsAt = new WeakMap<Element, Part>()
+
+function givenFor(el: Element, primitive: Primitive) {
+  for (
+    let node: Element | null = el;
+    node;
+    node = node.parentElement ?? (node.getRootNode() as ShadowRoot).host ?? null
+  ) {
+    const given = givenAround.get(node)?.get(primitive)
+    if (given) {
+      return given
+    }
+  }
+  return undefined
+}
+
+/**
+ * Gives every part of a primitive inside `el`, and `el` itself, its
+ * attributes, like the classes of a theme. The nearest element given some
+ * wins, and other primitives' parts are left alone. A part's own attributes
+ * are on its element, so the function gets none, and what it returns joins
+ * them. Call it again to change them.
+ * @example
+ * providePartAttributes(document.body, tabs, (slot) => ({ class: theme[slot] }))
+ * @experimental
+ */
+function providePartAttributes<P extends Primitive>(
+  el: Element,
+  primitive: P,
+  attributes: PartAttributes<P>
+) {
+  let given = givenAround.get(el)
+  if (!given) {
+    givenAround.set(el, (given = new Map()))
+  }
+  given.set(primitive, attributes as PartAttributes)
+  givenCalls++
+  for (const node of [el, ...el.querySelectorAll("*")]) {
+    partsAt.get(node)?.sync?.()
+  }
 }
 
 function sameAttrs(
@@ -1718,6 +1769,7 @@ function defineRootElement<P extends Primitive>(
       register(part: Part) {
         this.#parts.add(part)
         registered.add(part)
+        partsAt.set(part.el, part)
         part.sync = () => this.#pending.has(part) || this.#sync(part)
         if (!this.#pending.size) {
           queueFlush(() => this.#flush())
@@ -1974,6 +2026,14 @@ function defineRootElement<P extends Primitive>(
         const inner = innerPart(part, this)
         if (inner?.dataSlot) {
           attrs = { ...attrs, "data-slot": inner.dataSlot }
+        }
+        if (part.given !== givenCalls) {
+          part.given = givenCalls
+          applyGiven(
+            part.el,
+            givenFor(part.el, primitive)?.(part.slot, {}) ?? {},
+            `${this.#channel}:given`
+          )
         }
         if (sameAttrs(part.lastAttrs, attrs) && sameAuthored(part)) {
           return
@@ -2717,6 +2777,7 @@ export {
   inheritedPortal,
   instanceOf,
   type Kinds,
+  providePartAttributes,
   ownButton,
   parseAttribute,
   type PartDisplay,

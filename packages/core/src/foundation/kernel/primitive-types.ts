@@ -662,6 +662,16 @@ type TypesOf<P extends Primitive> = ReturnType<P>["types"]
  */
 type SlotName<P extends Primitive> = keyof TypesOf<P>["slots"] & string
 /**
+ * Gives the parts of a primitive their attributes from around its root, like
+ * the classes of a theme. It takes a part's slot and the attributes the part
+ * was given, and what it returns replaces them, so spread them to keep them.
+ * @experimental
+ */
+type PartAttributes<P extends Primitive = Primitive> = (
+  slot: SlotName<P>,
+  attributes: Record<string, unknown>
+) => Record<string, unknown>
+/**
  * The props a primitive's slot takes.
  * @stable
  */
@@ -698,6 +708,7 @@ export {
   type PrimitiveGeneric,
   type PrimitiveInstance,
   type PrimitiveOptions,
+  type PartAttributes,
   type PrimitiveSchema,
   type PropSchema,
   type PropSpec,

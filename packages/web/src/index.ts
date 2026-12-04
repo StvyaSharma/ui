@@ -2,6 +2,7 @@
 // elements, like `import "@ui-sdk/web/accordion"`.
 export {
   createAppParts as createParts,
+  providePartAttributes,
   wrappedButton,
   wrappedChild,
   type AttributeType,
@@ -10,6 +11,7 @@ export {
   type Parts,
   type RootOptions,
 } from "./define-element"
+export type { PartAttributes } from "@ui-sdk/core"
 export { createDrawerController, sheetPhysics } from "@ui-sdk/core/drawer"
 export type {
   DrawerApi,

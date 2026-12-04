@@ -483,8 +483,58 @@ function styleDeclarations(css: string) {
   return declarations
 }
 
+const givenClasses = new WeakMap<HTMLElement, Map<string, string[]>>()
+
+// "a b", ["a", ["b", false]] and the like, as class names.
+const classNames = (value: unknown) =>
+  [value]
+    .flat(Infinity)
+    .flatMap((name) =>
+      typeof name === "string" ? name.split(/\s+/).filter(Boolean) : []
+    )
+
+/**
+ * Writes the attributes a part was given from around its root onto an element
+ * its author wrote, as a renderer that takes the author's merges them: its
+ * classes join the author's, its styles join theirs declaration by
+ * declaration, and what a previous call wrote and this one doesn't goes.
+ * `channel` keeps it apart from the part's own attributes.
+ */
+function applyGiven(
+  el: HTMLElement,
+  attributes: Record<string, unknown>,
+  channel: string
+) {
+  const plain: Attrs = {}
+  for (const name in attributes) {
+    const value = attributes[name]
+    if (name === "class") {
+      continue
+    }
+    if (typeof value === "string" || typeof value === "number") {
+      plain[name] = String(value)
+    } else if (value === true) {
+      plain[name] = ""
+    }
+  }
+  applyAttrs(el, plain, channel)
+  const next = classNames(attributes.class)
+  let written = givenClasses.get(el)
+  const last = written?.get(channel)
+  if (!last && !next.length) {
+    return
+  }
+  el.classList.remove(...(last ?? []).filter((name) => !next.includes(name)))
+  el.classList.add(...next)
+  if (!written) {
+    givenClasses.set(el, (written = new Map()))
+  }
+  written.set(channel, next)
+}
+
 export {
   applyAttrs,
+  applyGiven,
   direct,
   type Direct,
   live,

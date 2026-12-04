@@ -2,6 +2,7 @@ import type {
   Attrs,
   OptionsOf,
   Part,
+  PartAttributes,
   Primitive,
   PrimitiveInstance,
   PropsOf,
@@ -249,19 +250,7 @@ function scopeKey(primitive: Primitive) {
   return key
 }
 
-/**
- * The attributes a part renders with, from its slot and the attributes it was
- * given. What it returns replaces them, so spread `attributes` to keep them.
- * @experimental
- */
-type PartAttributes<P extends Primitive> = (
-  slot: SlotName<P>,
-  attributes: Record<string, unknown>
-) => Record<string, unknown>
-const partAttributes = new WeakMap<
-  Primitive,
-  InjectionKey<PartAttributes<Primitive>>
->()
+const partAttributes = new WeakMap<Primitive, InjectionKey<PartAttributes>>()
 function partAttributesKey(primitive: Primitive) {
   let key = partAttributes.get(primitive)
   if (!key) {
@@ -288,7 +277,7 @@ function providePartAttributes<P extends Primitive>(
   primitive: P,
   attributes: PartAttributes<P>
 ) {
-  provide(partAttributesKey(primitive), attributes as PartAttributes<Primitive>)
+  provide(partAttributesKey(primitive), attributes as PartAttributes)
 }
 
 // "tab-icon" is "TabIcon".
