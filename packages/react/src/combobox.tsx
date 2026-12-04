@@ -47,6 +47,7 @@ import {
   hasChild,
   learnLabels,
   notLabel,
+  NotPlaced,
   Placed,
   usePlaceContent,
   usePlacedContent,
@@ -129,16 +130,17 @@ function Combobox<T = string, Multiple extends boolean | undefined = false>({
   // A data combobox renders its list, unless the app placed a ComboboxContent:
   // in the markup, or inside a component of its own.
   const found = hasChild(children, ComboboxContent)
-  const [placed, place] = usePlacedContent(!!options.items && !found)
-  const own = placed || found
+  const [place, own] = usePlacedContent(!!options.items && !found)
   return (
     <HandleScope handle={combobox}>
       <ContainerContext.Provider value={container}>
         <SheetHeaderContext.Provider value={header}>
           <Placed value={place}>{children}</Placed>
-          <Placed value={null}>
-            {options.items && !own && <ComboboxContent />}
-          </Placed>
+          {options.items && !found && (
+            <NotPlaced own={own}>
+              <ComboboxContent />
+            </NotPlaced>
+          )}
           <FormInputs handle={combobox} />
         </SheetHeaderContext.Provider>
       </ContainerContext.Provider>
