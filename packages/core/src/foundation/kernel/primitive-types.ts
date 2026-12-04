@@ -664,12 +664,15 @@ type SlotName<P extends Primitive> = keyof TypesOf<P>["slots"] & string
 /**
  * Gives the parts of a primitive their attributes from around its root, like
  * the classes of a theme. It takes a part's slot and the attributes the part
- * was given, and what it returns replaces them, so spread them to keep them.
+ * was given. Where a renderer takes those, as in React, Vue, Svelte and Solid,
+ * what it returns replaces them, so spread them to keep them. Where the author
+ * writes them on their own element, as in Angular and web components, it gets
+ * none and what it returns joins them.
  * @experimental
  */
 type PartAttributes<P extends Primitive = Primitive> = (
   slot: SlotName<P>,
-  attributes: Record<string, unknown>
+  attributes: Readonly<Record<string, unknown>>
 ) => Record<string, unknown>
 /**
  * The props a primitive's slot takes.

@@ -117,7 +117,7 @@ class AppTabs {}
 export { AppTabs }
 ```
 
-The function gets the part's slot, such as `"list"` or `"tab-icon"`. A part's own attributes are already on its element, so the function gets none of them, and what it returns joins them: here the second tab has its theme classes and `ms-auto`. It runs again when a signal it reads changes.
+The function gets the part's slot, such as `"list"` or `"tab-icon"`. A part's own attributes are already on its element, so the function gets none of them, and what it returns joins them: here the second tab has its theme classes and `ms-auto`. A class it returns is added to the part's own and can't take one away. It runs again when a signal it reads changes.
 
 It applies to every part of that primitive below your component, the root too, and the nearest provider wins. The parts of other primitives are left alone, so a `uiButton` inside a panel keeps its own.
 

@@ -263,9 +263,9 @@ function partAttributesKey(primitive: Primitive) {
 }
 
 /**
- * Gives every part of a primitive below the calling component its attributes,
- * like the classes of a theme, without a component around each part. The
- * nearest call wins, and other primitives' parts are left alone.
+ * Gives every part of the primitive's roots below the calling component its
+ * attributes, like the classes of a theme, without a component around each
+ * part. The nearest call wins, and other primitives' parts are left alone.
  * @example
  * providePartAttributes(tabs, (slot, attributes) => ({
  *   ...attributes,
@@ -395,12 +395,18 @@ function usePrimitive<P extends Primitive>(
     trackVersion()
   }
 
+  // From `providePartAttributes` around the root, for every element it
+  // renders: its parts, and the ones the package writes inside them.
+  const given = inject(partAttributesKey(primitive), null)
   const buildSlot = (
     part: Part,
     name: string,
     user: Record<string, any>,
     attrs: Attrs
   ) => {
+    if (given) {
+      user = given(name, user)
+    }
     const result: Record<string, any> = {}
     let hasUser = false
     for (const key in user) {
@@ -996,7 +1002,6 @@ function usePart<P extends Primitive, S extends SlotName<P>>(
   }
   const attrs = useAttrs()
   const slots = useSlots()
-  const around = inject(partAttributesKey(owner.primitive), null)
   const options = typeof element === "string" ? { tag: element } : element
   const fastRender = partRenders.get(owner)
   let state: StateOf<P, S> | undefined
@@ -1009,8 +1014,7 @@ function usePart<P extends Primitive, S extends SlotName<P>>(
     ) as StateOf<P, S>)
   const render = () => {
     const current = slotProps()
-    const given = props ? props() : attrs
-    const userAttrs = around ? around(slot, given) : given
+    const userAttrs = props ? props() : attrs
     let merged: Record<string, any> | null
     if (fastRender) {
       merged = fastRender(slot, current, userAttrs)

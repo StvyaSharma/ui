@@ -731,8 +731,10 @@ type Part = {
   dataSlot?: string
   // Syncs it again through its owner, once a part on the same element lets go.
   sync?: () => void
-  // Which `providePartAttributes` call its given attributes are from.
+  // Which `providePartAttributes` call it last looked for a function at, and
+  // the one it found.
   given?: number
+  givenBy?: PartAttributes
   // Reads its props again, for parts whose props come from their surroundings.
   reread?: () => Record<string, unknown>
   keyed?: boolean
@@ -740,12 +742,12 @@ type Part = {
   observer?: MutationObserver
 }
 
-// The functions `providePartAttributes` gave, by the element around the parts,
-// and a count of its calls, so each part asks again only after one.
+// The functions `providePartAttributes` gave, by the element around the roots,
+// a count of its calls, so each part asks again only after one, and what
+// gives the parts of each owner on the page theirs again.
 const givenAround = new WeakMap<Element, Map<Primitive, PartAttributes>>()
 let givenCalls = 0
-// The part each element last registered, the root's own on itself included.
-const partsAt = new WeakMap<Element, Part>()
+const givers = new Set<() => void>()
 
 function givenFor(el: Element, primitive: Primitive) {
   for (
@@ -762,11 +764,11 @@ function givenFor(el: Element, primitive: Primitive) {
 }
 
 /**
- * Gives every part of a primitive inside `el`, and `el` itself, its
+ * Gives every part of a primitive whose root is inside `el`, or is `el`, its
  * attributes, like the classes of a theme. The nearest element given some
  * wins, and other primitives' parts are left alone. A part's own attributes
  * are on its element, so the function gets none, and what it returns joins
- * them. Call it again to change them.
+ * them. Returns a function that takes them back.
  * @example
  * providePartAttributes(document.body, tabs, (slot) => ({ class: theme[slot] }))
  * @experimental
@@ -781,9 +783,16 @@ function providePartAttributes<P extends Primitive>(
     givenAround.set(el, (given = new Map()))
   }
   given.set(primitive, attributes as PartAttributes)
-  givenCalls++
-  for (const node of [el, ...el.querySelectorAll("*")]) {
-    partsAt.get(node)?.sync?.()
+  const giveAgain = () => {
+    givenCalls++
+    givers.forEach((give) => give())
+  }
+  giveAgain()
+  return () => {
+    if (given.get(primitive) === attributes) {
+      given.delete(primitive)
+      giveAgain()
+    }
   }
 }
 
@@ -1610,6 +1619,7 @@ function defineRootElement<P extends Primitive>(
           this.#configure(defaults)
         }
         this.#connected = true
+        givers.add(this.#giveAll)
         if (hasSurroundingOptions) {
           dependents.add(this)
         }
@@ -1756,6 +1766,7 @@ function defineRootElement<P extends Primitive>(
           this.#selfPart = undefined
           this.#connected = false
           dependents.delete(this)
+          givers.delete(this.#giveAll)
           for (const part of this.#parts) {
             this.unregister(part)
           }
@@ -1769,7 +1780,6 @@ function defineRootElement<P extends Primitive>(
       register(part: Part) {
         this.#parts.add(part)
         registered.add(part)
-        partsAt.set(part.el, part)
         part.sync = () => this.#pending.has(part) || this.#sync(part)
         if (!this.#pending.size) {
           queueFlush(() => this.#flush())
@@ -1841,6 +1851,10 @@ function defineRootElement<P extends Primitive>(
         // nothing the owner wrote, except a src out of the page: Chrome never
         // collects a detached <img> whose src is removed.
         releaseAttrs(part.el, this.#channel, part.el.isConnected ? [] : ["src"])
+        if (part.given !== undefined) {
+          applyGiven(part.el, {}, `${this.#channel}:given`)
+          part.given = part.givenBy = undefined
+        }
         part.record = undefined
         part.lastAttrs = undefined
         part.disconnect?.()
@@ -2020,6 +2034,27 @@ function defineRootElement<P extends Primitive>(
         renderedAt(part.el, () => part.placeholder)
       }
 
+      // The attributes given from around the root, found from the root, so a
+      // part moved into a container keeps them. Written again with the part's
+      // own, so a class a framework wrote over comes back.
+      #give(part: Part) {
+        if (part.given !== givenCalls) {
+          part.given = givenCalls
+          part.givenBy = givenFor(this, primitive)
+        }
+        applyGiven(
+          part.el,
+          part.givenBy?.(part.slot, {}) ?? {},
+          `${this.#channel}:given`
+        )
+      }
+
+      #giveAll = () => {
+        for (const part of this.#parts) {
+          this.#give(part)
+        }
+      }
+
       // An attribute the owner writes on itself is state, not an option, like a
       // grouped checkbox's `disabled` from its group, so it never disables it for good.
       #apply(part: Part, attrs: Record<string, string | undefined>) {
@@ -2027,13 +2062,8 @@ function defineRootElement<P extends Primitive>(
         if (inner?.dataSlot) {
           attrs = { ...attrs, "data-slot": inner.dataSlot }
         }
-        if (part.given !== givenCalls) {
-          part.given = givenCalls
-          applyGiven(
-            part.el,
-            givenFor(part.el, primitive)?.(part.slot, {}) ?? {},
-            `${this.#channel}:given`
-          )
+        if (givenCalls) {
+          this.#give(part)
         }
         if (sameAttrs(part.lastAttrs, attrs) && sameAuthored(part)) {
           return

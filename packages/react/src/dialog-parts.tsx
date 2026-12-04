@@ -21,7 +21,7 @@ import {
   usePopupContainer,
   useControllerEntry,
   type PopupContainer,
-  type sheetViewport,
+  type useSheetViewport,
 } from "./popup"
 import {
   createParts,
@@ -62,7 +62,7 @@ const text = (state: DialogShortcutState) => state.text
 function dialogParts(
   primitive: typeof dialogPrimitive,
   name: string,
-  viewport?: typeof sheetViewport
+  viewport?: typeof useSheetViewport
 ) {
   const parts = createParts(primitive, {
     title: "h2",
@@ -151,10 +151,12 @@ function dialogParts(
     const target = usePopupContainer(
       useOwnContainer(container, ContainerContext)
     )
+    // Whether there's a viewport never changes, so the hooks stay in order.
+    const withViewport = viewport ? viewport(handle, render) : render
     // The payload's type is the app's, from `Payload`; the part hands its state on as it is.
     const partProps = {
       ...props,
-      render: viewport ? viewport(handle, render) : render,
+      render: withViewport,
     } as ContentPartProps
     const element = usePart(
       handle,

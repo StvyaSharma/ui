@@ -90,7 +90,7 @@ function AppTabs() {
       primitive={tabs}
       attributes={(slot, props) => ({
         ...props,
-        class: [classes[slot], props.class].filter(Boolean).join(" "),
+        class: [classes[slot], props.class],
       })}
     >
       <Tabs defaultValue="account">
@@ -110,7 +110,7 @@ function AppTabs() {
 export { AppTabs }
 ```
 
-The function gets the part's slot, such as `"list"` or `"tab-icon"`, and the props the part was given, without its children, which stay as they are. What it returns replaces them, so spread `props` to keep them. It runs again when a prop or a signal it read changes. Here the second tab renders with its theme classes and `ms-auto`.
+The function gets the part's slot, such as `"list"` or `"tab-icon"`, and the props the part was given, without its children, which stay as they are. A `class` or a `style` written as a function of the part's state reaches it resolved. What it returns replaces them, so spread `props` to keep them. It runs again when a prop or a signal it read changes. Here the second tab renders with its theme classes and `ms-auto`.
 
 It applies to every part of that primitive inside it, the root too, and the nearest provider wins. The parts of other primitives are left alone, so a `Button` inside a panel keeps its own.
 

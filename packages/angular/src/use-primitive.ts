@@ -226,12 +226,18 @@ function usePrimitive<P extends Primitive>(
     features.add(feature)
     instance?.use(feature)
   })
-  primitives.set(handle, primitive)
+  const given = inject(partAttributesOf(primitive), { optional: true })
+  if (given) {
+    givenTo.set(handle, given)
+  }
   return handle
 }
 
-// The primitive each handle was made from, for a part given only its handle.
-const primitives = new WeakMap<object, Primitive>()
+// The function a `providePartAttributes` around each root gave, which its
+// parts ask their owner for, so a trigger outside the root gets it too.
+const givenTo = new WeakMap<object, PartAttributes>()
+// Whether any component provides one, so a page without one adds no effect to its parts.
+let provides = false
 
 const partAttributes = new WeakMap<Primitive, InjectionToken<PartAttributes>>()
 function partAttributesOf(primitive: Primitive) {
@@ -262,6 +268,7 @@ function providePartAttributes<P extends Primitive>(
   primitive: P,
   attributes: PartAttributes<P>
 ) {
+  provides = true
   return { provide: partAttributesOf(primitive), useValue: attributes }
 }
 
@@ -531,19 +538,11 @@ function bindPart<P extends Primitive, S extends SlotName<P>>(
     return current && selectedKeys(current)
   })
   const element = signal(template ? null : (host as HTMLElement))
-  // A part outside its component, with no owner yet, has no primitive to ask for.
-  let primitive: Primitive | undefined
-  try {
-    primitive = primitives.get(untracked(ownerOf) ?? {})
-  } catch {
-    primitive = undefined
-  }
-  const given =
-    primitive && inject(partAttributesOf(primitive), { optional: true })
-  if (given) {
+  if (provides) {
     effect(() => {
       const el = element()
-      const attributes = given(slot, {})
+      const owner = ownerOf()
+      const attributes = (owner && givenTo.get(owner)?.(slot, {})) ?? {}
       if (el) {
         untracked(() => applyGiven(el, attributes, `${channel}:given`))
       }

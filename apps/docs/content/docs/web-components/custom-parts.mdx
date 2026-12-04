@@ -109,9 +109,9 @@ providePartAttributes(document.body, tabs, (slot) => ({
 }))
 ```
 
-The function gets the part's slot, such as `"list"` or `"tab-icon"`. A part's own attributes are already on its element, so the function gets none of them, and what it returns joins them: a tab's button written with `class="ms-auto"` has that class and its theme's.
+The function gets the part's slot, such as `"list"` or `"tab-icon"`. A part's own attributes are already on its element, so the function gets none of them, and what it returns joins them: a tab's button written with `class="ms-auto"` has that class and its theme's. A class it returns is added to the part's own and can't take one away.
 
-It applies to every part of that primitive inside the element, the element too, whether the part is already on the page or added later. The nearest element given a function wins, and the parts of other primitives are left alone. Call it again to change the attributes.
+It applies to every part whose root is inside the element, or is the element, whether the part is already on the page or added later. The nearest element given a function wins, and the parts of other primitives are left alone. The call returns a function that takes the attributes back. Call `providePartAttributes` again to change them.
 
 ## Compose a Popup
 

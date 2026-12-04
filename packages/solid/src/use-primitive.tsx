@@ -997,6 +997,7 @@ function usePrimitive<P extends Primitive>(
   )
   const track = createTracker(instance, getLazyOwner)
   trackers.set(instance, track)
+  const given = useContext(partAttributesOf(primitive))
 
   const handle: PrimitiveHandle<P> = {
     primitive,
@@ -1017,6 +1018,10 @@ function usePrimitive<P extends Primitive>(
       )
     },
     slot(name, props = noProps as never, user = {}) {
+      // The elements the package writes inside a part are given theirs too.
+      if (given) {
+        user = givenProps(given, name, user)
+      }
       const [own, attrs] = slotParts(
         instance,
         track(name, props),
@@ -1345,19 +1350,46 @@ function PartAttributesProvider<P extends Primitive>(props: {
   const Given = partAttributesOf(untrack(() => props.primitive))
   const attributes = ((slot, given) =>
     props.attributes(slot as never, given)) as PartAttributes
-  return <Given value={attributes}>{props.children}</Given>
+  return provided(<Given value={attributes}>{props.children}</Given>)
 }
 
-// A part's props as the function around it returns them, read again when what
-// it read changes. Its children stay out: reading them here would create them
-// outside the part, and again on every change.
+// Its children stay out: reading them here would create them outside the
+// part, and again on every change. A class or a style given as a function of
+// state reaches the function resolved, for every state.
 function givenProps(
   given: PartAttributes,
   slot: string,
   props: Record<string, any>
 ) {
   const rest = omit(props, "children")
-  const result = createMemo(() => given(slot, rest))
+  const result = createMemo(() => {
+    const byState = {
+      class: typeof rest.class === "function",
+      style: typeof rest.style === "function",
+    }
+    if (!byState.class && !byState.style) {
+      return given(slot, rest)
+    }
+    const at = (state: unknown) =>
+      given(
+        slot,
+        merge(rest, {
+          class: byState.class ? rest.class(state) : rest.class,
+          style: byState.style ? rest.style(state) : rest.style,
+        })
+      )
+    return {
+      ...given(
+        slot,
+        merge(rest, {
+          ...(byState.class && { class: undefined }),
+          ...(byState.style && { style: undefined }),
+        })
+      ),
+      ...(byState.class && { class: (state: unknown) => at(state).class }),
+      ...(byState.style && { style: (state: unknown) => at(state).style }),
+    }
+  })
   return merge(result, {
     get children() {
       return props.children

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { button } from "@ui-sdk/core/button"
+import { calendar } from "@ui-sdk/core/calendar"
 import { tabs } from "@ui-sdk/core/tabs"
 import { afterEach, expect, test } from "vitest"
 import {
@@ -12,6 +13,7 @@ import {
   type VNodeChild,
 } from "vue"
 import { Button } from "../src/button"
+import { Calendar, CalendarGrid } from "../src/calendar"
 import { providePartAttributes } from "../src/primitive"
 import { Tabs, TabsList, TabsPanel, TabsTab } from "../src/tabs"
 
@@ -122,4 +124,18 @@ test("a part renders again when what the function reads changes", async () => {
   size.value = "lg"
   await nextTick()
   expect(list.getAttribute("data-size")).toBe("lg")
+})
+
+test("the elements the package writes inside a part get theirs too", async () => {
+  mount(
+    () => h(Calendar, null, () => h(CalendarGrid)),
+    () =>
+      providePartAttributes(calendar, (slot, attributes) => ({
+        ...attributes,
+        class: `c-${slot}`,
+      }))
+  )
+  await nextTick()
+  expect(classOf("calendar-week")).toBe("c-week")
+  expect(classOf("calendar-weekdays")).toBe("c-weekdays")
 })

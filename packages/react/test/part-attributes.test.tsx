@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { button } from "@ui-sdk/core/button"
+import { calendar } from "@ui-sdk/core/calendar"
 import { tabs } from "@ui-sdk/core/tabs"
 import * as React from "react"
 import { act } from "react"
@@ -7,6 +8,7 @@ import { createRoot, type Root } from "react-dom/client"
 import { renderToString } from "react-dom/server"
 import { afterEach, expect, test } from "vitest"
 import { Button } from "../src/button"
+import { Calendar, CalendarGrid } from "../src/calendar"
 import { PartAttributesProvider } from "../src/primitive"
 import { Tabs, TabsList, TabsPanel, TabsTab } from "../src/tabs"
 
@@ -144,4 +146,54 @@ test("the server renders the parts with their props", () => {
     </PartAttributesProvider>
   )
   expect(html).toContain('class="tabs-list"')
+})
+
+test("a class name given as a function of state reaches the function resolved", () => {
+  mount(
+    <PartAttributesProvider
+      primitive={tabs}
+      attributes={(slot, props) => ({
+        ...props,
+        className: [theme[slot], props.className].filter(Boolean).join(" "),
+      })}
+    >
+      <Tabs defaultValue="one">
+        <TabsList>
+          <TabsTab
+            value="one"
+            className={(state) => (state.selected ? "on" : "off")}
+          >
+            One
+          </TabsTab>
+          <TabsTab
+            value="two"
+            className={(state) => (state.selected ? "on" : "off")}
+          >
+            Two
+          </TabsTab>
+        </TabsList>
+      </Tabs>
+    </PartAttributesProvider>
+  )
+  const [one, two] = host!.querySelectorAll('[data-slot="tabs-tab"]')
+  expect(one.className).toBe("tabs-tab on")
+  expect(two.className).toBe("tabs-tab off")
+  act(() => (two as HTMLElement).click())
+  expect(one.className).toBe("tabs-tab off")
+  expect(two.className).toBe("tabs-tab on")
+})
+
+test("the elements the package writes inside a part get theirs too", () => {
+  mount(
+    <PartAttributesProvider
+      primitive={calendar}
+      attributes={(slot, props) => ({ ...props, className: `c-${slot}` })}
+    >
+      <Calendar>
+        <CalendarGrid />
+      </Calendar>
+    </PartAttributesProvider>
+  )
+  expect(classOf("calendar-week")).toBe("c-week")
+  expect(classOf("calendar-weekdays")).toBe("c-weekdays")
 })

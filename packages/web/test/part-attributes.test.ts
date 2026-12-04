@@ -30,7 +30,7 @@ const part = (id: string, slot: string) =>
     `#${id}[data-slot="${slot}"], #${id} [data-slot="${slot}"]`
   )!
 
-test("every part of the primitive inside the element gets the attributes of its slot, the root too", async () => {
+test("every part of a primitive whose root is inside the element gets the attributes of its slot, the root too", async () => {
   defineTabsElements()
   document.body.innerHTML = `<main>${markup("a")}</main>`
   providePartAttributes(document.querySelector("main")!, tabs, (slot) => ({
@@ -90,4 +90,78 @@ test("parts already on the page take the attributes, and a second call replaces 
   await wait()
   expect(list.className).toBe("second")
   expect(list.hasAttribute("data-size")).toBe(false)
+})
+
+test("the function it returns takes the attributes back", async () => {
+  defineTabsElements()
+  document.body.innerHTML = markup("a")
+  const take = providePartAttributes(document.body, tabs, (slot) => ({
+    class: theme[slot],
+  }))
+  await wait()
+  expect(part("a", "tabs-list").className).toBe("tabs-list")
+  take()
+  await wait()
+  expect(part("a", "tabs-list").className).toBe("")
+  expect([...part("a", "tabs-tab").classList]).toEqual(["mine"])
+})
+
+test("an element its part lets go of keeps nothing it was given", async () => {
+  defineTabsElements()
+  document.body.innerHTML = markup("a")
+  providePartAttributes(document.body, tabs, (slot) => ({
+    class: theme[slot],
+  }))
+  await wait()
+  const old = part("a", "tabs-tab")
+  const next = document.createElement("button")
+  old.replaceWith(next)
+  document.body.append(old)
+  await wait()
+  expect(next.className).toBe("tabs-tab")
+  expect(old.className).toBe("mine")
+  providePartAttributes(document.body, tabs, () => ({ class: "again" }))
+  await wait()
+  expect(old.className).toBe("mine")
+  expect(old.hasAttribute("data-slot")).toBe(false)
+})
+
+test("a given class a script wrote over comes back when the part next renders", async () => {
+  defineTabsElements()
+  document.body.innerHTML = `
+    <ui-tabs id="a" default-value="one">
+      <ui-tabs-list>
+        <ui-tabs-tab value="one"><button>One</button></ui-tabs-tab>
+        <ui-tabs-tab value="two"><button>Two</button></ui-tabs-tab>
+      </ui-tabs-list>
+    </ui-tabs>`
+  providePartAttributes(document.body, tabs, (slot) => ({
+    class: theme[slot],
+  }))
+  await wait()
+  const second = document.querySelectorAll("button")[1]
+  second.className = "mine"
+  second.click()
+  await wait()
+  expect([...second.classList].sort()).toEqual(["mine", "tabs-tab"])
+})
+
+test("parts in a shadow root take what an element around their host was given", async () => {
+  defineTabsElements()
+  const host = document.body.appendChild(document.createElement("div"))
+  const root = host.attachShadow({ mode: "open" })
+  // jsdom has no adopted style sheets.
+  Object.defineProperty(root, "adoptedStyleSheets", {
+    value: [],
+    writable: true,
+  })
+  root.innerHTML = markup("a")
+  await wait()
+  providePartAttributes(document.body, tabs, (slot) => ({
+    class: theme[slot],
+  }))
+  await wait()
+  expect(
+    host.shadowRoot!.querySelector('[data-slot="tabs-list"]')!.className
+  ).toBe("tabs-list")
 })

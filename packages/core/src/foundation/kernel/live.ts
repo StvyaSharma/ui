@@ -483,15 +483,35 @@ function styleDeclarations(css: string) {
   return declarations
 }
 
-const givenClasses = new WeakMap<HTMLElement, Map<string, string[]>>()
+// The classes each channel added to an element, which the author didn't write.
+const givenClasses = new WeakMap<HTMLElement, Map<string, Set<string>>>()
 
-// "a b", ["a", ["b", false]] and the like, as class names.
+// "a b", ["a", ["b", false]], { a: true } and the like, as class names.
 const classNames = (value: unknown) =>
-  [value]
-    .flat(Infinity)
-    .flatMap((name) =>
-      typeof name === "string" ? name.split(/\s+/).filter(Boolean) : []
+  [value].flat(Infinity).flatMap((name) => {
+    if (typeof name === "string") {
+      return name.split(/\s+/).filter(Boolean)
+    }
+    return name && typeof name === "object"
+      ? Object.keys(name).filter(
+          (key) => (name as Record<string, unknown>)[key]
+        )
+      : []
+  })
+
+// { color: "red", "--gap": "4px", marginTop: 0 } as declarations.
+const declarations = (style: object) =>
+  Object.entries(style)
+    .filter(([, value]) => value != null && value !== false)
+    .map(
+      ([property, value]) =>
+        `${
+          property.startsWith("--")
+            ? property
+            : property.replace(/[A-Z]/g, (char) => `-${char.toLowerCase()}`)
+        }:${value}`
     )
+    .join(";")
 
 /**
  * Writes the attributes a part was given from around its root onto an element
@@ -506,30 +526,51 @@ function applyGiven(
   channel: string
 ) {
   const plain: Attrs = {}
+  let wrote = false
   for (const name in attributes) {
     const value = attributes[name]
     if (name === "class") {
       continue
     }
-    if (typeof value === "string" || typeof value === "number") {
+    if (name === "style" && value && typeof value === "object") {
+      plain.style = declarations(value)
+    } else if (typeof value === "string" || typeof value === "number") {
       plain[name] = String(value)
     } else if (value === true) {
       plain[name] = ""
+    } else {
+      continue
     }
+    wrote = true
   }
-  applyAttrs(el, plain, channel)
   const next = classNames(attributes.class)
-  let written = givenClasses.get(el)
-  const last = written?.get(channel)
-  if (!last && !next.length) {
+  let channels = givenClasses.get(el)
+  const ours = channels?.get(channel)
+  if (!ours && !wrote && !next.length) {
     return
   }
-  el.classList.remove(...(last ?? []).filter((name) => !next.includes(name)))
-  el.classList.add(...next)
-  if (!written) {
-    givenClasses.set(el, (written = new Map()))
+  // What this call drops goes back to what the author had, as a release does.
+  if (ours) {
+    releaseAttrs(el, channel, Object.keys(plain))
   }
-  written.set(channel, next)
+  applyAttrs(el, plain, channel)
+  const kept = new Set<string>()
+  for (const name of next) {
+    // A class the author wrote too stays theirs once this channel drops it.
+    if (ours?.has(name) || !el.classList.contains(name)) {
+      el.classList.add(name)
+      kept.add(name)
+    }
+  }
+  for (const name of ours ?? []) {
+    if (!kept.has(name)) {
+      el.classList.remove(name)
+    }
+  }
+  if (!channels) {
+    givenClasses.set(el, (channels = new Map()))
+  }
+  channels.set(channel, kept)
 }
 
 export {

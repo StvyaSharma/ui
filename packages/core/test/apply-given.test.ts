@@ -42,3 +42,43 @@ test("a given style joins the author's, declaration by declaration", () => {
   expect(el.style.color).toBe("red")
   expect(el.style.getPropertyValue("--gap")).toBe("4px")
 })
+
+test("a class or an attribute the author wrote too stays theirs once it's no longer given", () => {
+  const el = element(`<div class="mine" data-size="lg"></div>`)
+  applyGiven(el, { class: "mine extra", "data-size": "sm" }, "given")
+  expect([...el.classList]).toEqual(["mine", "extra"])
+  expect(el.getAttribute("data-size")).toBe("sm")
+  applyGiven(el, {}, "given")
+  expect(el.className).toBe("mine")
+  expect(el.getAttribute("data-size")).toBe("lg")
+})
+
+test("a given class written over comes back with the next call", () => {
+  const el = element(`<button></button>`)
+  applyGiven(el, { class: "tab" }, "given")
+  el.className = "mine"
+  applyGiven(el, { class: "tab" }, "given")
+  expect([...el.classList]).toEqual(["mine", "tab"])
+})
+
+test("classes and styles can be objects", () => {
+  const el = element(`<div></div>`)
+  applyGiven(
+    el,
+    {
+      class: { on: true, off: false },
+      style: { marginTop: "4px", "--gap": 0 },
+    },
+    "given"
+  )
+  expect(el.className).toBe("on")
+  expect(el.style.marginTop).toBe("4px")
+  expect(el.style.getPropertyValue("--gap")).toBe("0")
+})
+
+test("nothing given, before or now, leaves the element untouched", () => {
+  const el = element(`<div></div>`)
+  applyGiven(el, {}, "given")
+  applyAttrs(el, { role: "tablist" }, "render")
+  expect(el.outerHTML).toBe(`<div role="tablist"></div>`)
+})

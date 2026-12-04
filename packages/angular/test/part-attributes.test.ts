@@ -1,9 +1,16 @@
 // @vitest-environment jsdom
 import { Component, signal } from "@angular/core"
 import { button } from "@ui-sdk/core/button"
+import { dialog } from "@ui-sdk/core/dialog"
 import { tabs } from "@ui-sdk/core/tabs"
 import { expect, test } from "vitest"
 import { Button } from "../src/button"
+import {
+  createDialogController,
+  Dialog,
+  DialogContent,
+  DialogTrigger,
+} from "../src/dialog"
 import { providePartAttributes } from "../src/primitive"
 import { Tabs, TabsList, TabsPanel, TabsTab } from "../src/tabs"
 import { mount } from "./mount"
@@ -91,4 +98,26 @@ test("a part updates when a signal the function reads changes", async () => {
   await settle()
   expect(list.getAttribute("data-size")).toBe("lg")
   size.set("sm")
+})
+
+@Component({
+  selector: "test-outside",
+  imports: [Dialog, DialogContent, DialogTrigger],
+  providers: [
+    providePartAttributes(dialog, (slot) => ({ class: `t-${slot}` })),
+  ],
+  template: `
+    <button uiDialogTrigger [controller]="controller">Open</button>
+    <ng-container uiDialog [controller]="controller">
+      <div *uiDialogContent>Content</div>
+    </ng-container>
+  `,
+})
+class Outside {
+  readonly controller = createDialogController()
+}
+
+test("a trigger outside its root gets the attributes its root was given", async () => {
+  const { host } = await mount(Outside)
+  expect(host.querySelector("button")!.className).toBe("t-trigger")
 })

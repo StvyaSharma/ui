@@ -122,7 +122,7 @@ providePartAttributes(tabs, (slot, attributes) => ({
 
 The function runs when a part renders. It gets the part's slot, such as `"list"` or `"tab-icon"`, and the attributes the part was given. What it returns replaces them, so spread `attributes` to keep them. Here the second tab renders with its theme classes and `ms-auto`.
 
-It applies to every part of that primitive below your component, the root too, and the nearest call wins. The parts of other primitives are left alone, so a `Button` inside a panel keeps its own. A ref or a prop the function reads keeps the parts in sync with it.
+It applies to the parts of every root of that primitive below your component, the root too, and the nearest call wins. The parts of other primitives are left alone, so a `Button` inside a panel keeps its own. A trigger connected through a controller gets its attributes once its root has rendered. A ref or a prop the function reads keeps the parts in sync with it.
 
 ## Compose a Popup
 

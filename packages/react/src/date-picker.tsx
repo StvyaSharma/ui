@@ -22,7 +22,7 @@ import { CalendarContext, type CalendarHandle } from "./calendar-context"
 import { ownDescription, useFieldControl } from "./field-context"
 import {
   renderPopup,
-  sheetViewport,
+  useSheetViewport,
   useOwnContainer,
   usePopupContainer,
   type PopupContainer,
@@ -328,7 +328,7 @@ function DatePickerContent({
   const element = usePart(picker, "content", content, {
     ...props,
     children: body,
-    render: sheetViewport(picker, render),
+    render: useSheetViewport(picker, render),
   })
   return element && renderPopup(element, target)
 }

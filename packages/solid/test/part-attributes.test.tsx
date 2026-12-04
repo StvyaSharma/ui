@@ -1,10 +1,17 @@
 // @vitest-environment jsdom
 import { button } from "@ui-sdk/core/button"
+import { calendar } from "@ui-sdk/core/calendar"
 import { tabs } from "@ui-sdk/core/tabs"
 import { render } from "@solidjs/web"
 import { createSignal, flush } from "solid-js"
 import { afterEach, expect, test } from "vitest"
 import { Button } from "../src/button"
+import {
+  Calendar,
+  CalendarGrid,
+  CalendarWeekdays,
+  CalendarWeeks,
+} from "../src/calendar"
 import { PartAttributesProvider } from "../src/primitive"
 import { Tabs, TabsList, TabsPanel, TabsTab } from "../src/tabs"
 import type { JSX } from "@solidjs/web"
@@ -130,4 +137,86 @@ test("a part updates when what the function reads changes", () => {
   flush()
   expect(host!.querySelector('[data-slot="tabs-list"]')).toBe(list)
   expect(list.getAttribute("data-size")).toBe("lg")
+})
+
+test("a class given as a function of state reaches the function resolved", () => {
+  mount(() => (
+    <PartAttributesProvider
+      primitive={tabs}
+      attributes={(slot, props) => ({
+        ...props,
+        class: [theme[slot], props.class],
+      })}
+    >
+      <Tabs defaultValue="one">
+        <TabsList>
+          <TabsTab
+            value="one"
+            class={(state) => (state.selected ? "on" : "off")}
+          >
+            One
+          </TabsTab>
+          <TabsTab
+            value="two"
+            class={(state) => (state.selected ? "on" : "off")}
+          >
+            Two
+          </TabsTab>
+        </TabsList>
+      </Tabs>
+    </PartAttributesProvider>
+  ))
+  const [one, two] = [...host!.querySelectorAll('[data-slot="tabs-tab"]')]
+  expect(one!.getAttribute("class")).toBe("tabs-tab on")
+  expect(two!.getAttribute("class")).toBe("tabs-tab off")
+})
+
+test("the rows a calendar writes itself get theirs too", () => {
+  mount(() => (
+    <PartAttributesProvider
+      primitive={calendar}
+      attributes={(slot, props) => ({ ...props, "data-themed": slot })}
+    >
+      <Calendar defaultMonth="2026-10">
+        <CalendarGrid>
+          <CalendarWeekdays />
+          <CalendarWeeks />
+        </CalendarGrid>
+      </Calendar>
+    </PartAttributesProvider>
+  ))
+  expect(host!.querySelector("thead tr")!.getAttribute("data-themed")).toBe(
+    "weekdays"
+  )
+  expect(host!.querySelector("tbody tr")!.getAttribute("data-themed")).toBe(
+    "week"
+  )
+})
+
+test("the function never gets a class that is still a function", () => {
+  const seen: unknown[] = []
+  mount(() => (
+    <PartAttributesProvider
+      primitive={tabs}
+      attributes={(slot, props) => {
+        if (slot === "tab") {
+          seen.push(props.class)
+        }
+        return { ...props, class: [theme[slot], props.class] }
+      }}
+    >
+      <Tabs defaultValue="one">
+        <TabsList>
+          <TabsTab
+            value="one"
+            class={(state) => (state.selected ? undefined : "off")}
+          >
+            One
+          </TabsTab>
+        </TabsList>
+      </Tabs>
+    </PartAttributesProvider>
+  ))
+  expect(classOf("tabs-tab")).toBe("tabs-tab")
+  expect(seen.some((value) => typeof value === "function")).toBe(false)
 })
