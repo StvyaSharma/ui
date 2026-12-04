@@ -127,17 +127,11 @@ const toastSlots = (
     // A toast that stays until it's dismissed has no time to run out.
     present: (state, { key }) =>
       Number.isFinite(findItem(state.items, key)?.toast.duration),
-    attrs: (state, { key }) => {
-      const item = findItem(state.items, key)
-      return {
-        "aria-hidden": "true",
-        "data-paused": item && isPaused(state, item) ? "" : undefined,
-      }
-    },
-    state: (state, { key }) => {
-      const item = findItem(state.items, key)
-      return { paused: !!item && isPaused(state, item) }
-    },
+    attrs: (state, { key }) => ({
+      "aria-hidden": "true",
+      "data-paused": holdsProgress(state, key) ? "" : undefined,
+    }),
+    state: (state, { key }) => ({ paused: holdsProgress(state, key) }),
     bind: (el, { key, api }) => api.internal.bindProgress(el, key),
   }),
   action: slot<ToastPart & ToastActionProps, ToastButtonState>({
@@ -189,6 +183,12 @@ const toastSlots = (
       ),
   }),
 })
+
+// A closing toast's timer is over, so its bar stops where it is.
+function holdsProgress(state: ToastRegionStoreState, toastId: string) {
+  const item = findItem(state.items, toastId)
+  return !!item && (item.leaving || isPaused(state, item))
+}
 
 function buttonAttrs(state: ToastButtonState | undefined) {
   return {

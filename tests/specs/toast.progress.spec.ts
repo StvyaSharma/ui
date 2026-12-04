@@ -73,3 +73,18 @@ test("a progress bar that mounts late starts from the time already gone", async 
   await expect(bar).toBeVisible()
   expect(await elapsed(bar)).toBeGreaterThan(1000)
 })
+
+test("a toast dismissed while its progress is paused leaves at once", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: f.show }).click()
+  const toast = page.getByRole("listitem", { name: f.title })
+  await toast.hover()
+  await expect(toast.locator('[data-slot="toast-progress"]')).toHaveAttribute(
+    "data-paused",
+    ""
+  )
+  await toast.focus()
+  await page.keyboard.press("Escape")
+  await expect(toast).toHaveCount(0, { timeout: 1500 })
+})

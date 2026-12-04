@@ -44,6 +44,7 @@ function mountRegion() {
       vi.advanceTimersByTime(ms)
     }
     return {
+      root,
       progress,
       animation,
       transition,
@@ -112,4 +113,23 @@ test("a progress that mounts late starts from the time already gone", () => {
   const { animation, duration } = show(id)
   expect(animation.currentTime).toBe(1500)
   expect(duration()).toBe("4000ms")
+})
+
+test("a closing toast's progress stands still", () => {
+  const { toaster, show } = mountRegion()
+  const id = toaster("Saved", { duration: 4000 })
+  const { root, progress } = show(id)
+  // An exit animation, so the toast stays while it leaves.
+  root.getAnimations = () =>
+    [
+      {
+        pending: true,
+        startTime: null,
+        finished: new Promise(() => {}),
+        effect: { getComputedTiming: () => ({ endTime: 300, localTime: 0 }) },
+      },
+    ] as unknown as Animation[]
+  expect(attrs(progress)["data-paused"]).toBeUndefined()
+  toaster.dismiss(id)
+  expect(attrs(progress)["data-paused"]).toBe("")
 })

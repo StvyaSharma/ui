@@ -2626,7 +2626,7 @@ const components: Record<
         text: "Present on a toast while its timer is paused: the pointer or focus is in the region, the page or its window is away, it's being swiped, or one of its actions is pending. Pause a progress animation with it.",
       },
       "progress:data-paused": {
-        text: "Present while the toast's timer is paused.",
+        text: "Present while the toast's timer is paused, and while the toast closes.",
       },
       "data-swiping": { text: "Present while the toast is being swiped." },
       "data-swipe-direction": {

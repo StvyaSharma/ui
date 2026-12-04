@@ -111,7 +111,7 @@ type ToastState = {
  * @experimental
  */
 type ToastProgressState = {
-  /** Whether the toast's timer is paused, as in the toast's own state. */
+  /** Whether the bar stands still: the toast's timer is paused, or the toast is closing. */
   paused: boolean
 }
 
