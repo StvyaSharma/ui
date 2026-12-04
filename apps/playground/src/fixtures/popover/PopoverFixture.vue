@@ -15,6 +15,7 @@ import {
   PopoverTrigger,
 } from "@ui-sdk/vue"
 import {
+  nestedPopoverOptions,
   popoverContentOptions,
   popoverFixture,
   popoverOptions,
@@ -23,6 +24,7 @@ import {
 import { ref } from "vue"
 
 const controller = createPopoverController()
+const nestedController = createPopoverController()
 const options = popoverOptions()
 const content = popoverContentOptions()
 const parts = popoverParts()
@@ -83,8 +85,17 @@ const triggerShown = ref(true)
             </MenuItem>
           </MenuContent>
         </Menu>
-        <Popover v-if="parts.nested">
-          <PopoverTrigger>{{ popoverFixture.nested.trigger }}</PopoverTrigger>
+        <Popover
+          v-if="parts.nested"
+          v-bind="nestedPopoverOptions()"
+          :controller="nestedController"
+        >
+          <PopoverTrigger v-if="parts.nestedTrigger">{{
+            popoverFixture.nested.trigger
+          }}</PopoverTrigger>
+          <button v-else @click="nestedController.open()">
+            {{ popoverFixture.nested.trigger }}
+          </button>
           <PopoverContent class="popup">
             <PopoverTitle class="title">{{
               popoverFixture.nested.title

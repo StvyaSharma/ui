@@ -6,6 +6,7 @@ import {
   getCurrentInstance,
   h,
   inject,
+  mergeProps,
   onMounted,
   onUpdated,
   provide,
@@ -44,6 +45,9 @@ const ContainerScope = defineComponent({
   },
 })
 
+// Vnodes Vue reuses, like those under `v-memo`, keep the hook they got.
+const noting = new WeakSet<VNode>()
+
 // A Teleport into a popup's container that lets its content go with the page
 // while a <KeepAlive> keeps the page away, as content rendered in place does.
 // Left in the container, a cached modal would stay shown, focused and in the
@@ -60,6 +64,7 @@ const PopupTeleport = defineComponent({
   setup(props, { slots }) {
     const isAway = useKeptAway()
     const instance = getCurrentInstance()!
+    const place = () => instance.subTree.el as Node | null
     // The nodes it moved sit where the teleport is in the page. Its ref runs
     // as it mounts, before the popup around it binds. Inside a pending
     // Suspense the teleport mounts later, by its mounted hook.
@@ -70,18 +75,36 @@ const PopupTeleport = defineComponent({
         node && node !== teleport.targetAnchor;
         node = node.nextSibling
       ) {
-        renderedAt(node, () => instance.subTree.el as Node | null)
+        renderedAt(node, place)
+      }
+    }
+    // An element it moves is noted before its part's ref binds it, so a popup
+    // without a trigger finds the popup around it as it opens.
+    const noteElement = (vnode: VNode) => {
+      if (vnode.el) {
+        renderedAt(vnode.el as Node, place)
       }
     }
     onMounted(note)
     onUpdated(note)
-    // Vue types `to` as an element, though it renders into any parent node, like a shadow root.
-    return () =>
-      h(
+    return () => {
+      const content = slots.default()
+      for (const vnode of content) {
+        if (!noting.has(vnode)) {
+          noting.add(vnode)
+          // In place: on a copy, the part's vnode hooks would bind it a second time.
+          vnode.props = mergeProps(vnode.props ?? {}, {
+            onVnodeBeforeMount: noteElement,
+          })
+        }
+      }
+      // Vue types `to` as an element, though it renders into any parent node, like a shadow root.
+      return h(
         Teleport,
         { to: props.to as Element, disabled: isAway.value, ref: note },
-        slots.default()
+        content
       )
+    }
   },
 })
 
@@ -89,14 +112,14 @@ const PopupTeleport = defineComponent({
 // top layer support, it goes to the body. Popups inside inherit the container.
 function renderPopup(element: VNode | VNode[], container: PopupContainer) {
   const target = portalTarget(container)
-  const content = container
-    ? [h(ContainerScope, { container }, () => element)]
-    : ([] as VNode[]).concat(element)
-  return target
-    ? h(PopupTeleport, { to: target }, () => content)
-    : content.length === 1
-      ? content[0]
-      : content
+  if (!target) {
+    const content = ([] as VNode[]).concat(element)
+    return content.length === 1 ? content[0] : content
+  }
+  const teleport = h(PopupTeleport, { to: target }, () =>
+    ([] as VNode[]).concat(element)
+  )
+  return container ? h(ContainerScope, { container }, () => teleport) : teleport
 }
 
 /**
