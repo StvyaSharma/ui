@@ -218,3 +218,45 @@ test("a sheet in a container, which makes its own viewport there, warns about no
   ).toBeVisible()
   expect(warnings.filter((text) => text.includes("viewport"))).toEqual([])
 })
+
+// An app centers a dialog with an element of its own between the two parts.
+const centered = (page: Page) =>
+  viewport(page).locator("> .dialog-center > [data-slot=dialog-content]")
+
+test("an element between the viewport and the dialog stays between them", async ({
+  page,
+  open,
+}) => {
+  await open("dialog-viewport", { wrapped: "" })
+  await trigger(page).click()
+  await expect(centered(page)).toBeVisible()
+  expect(await inTopLayer(page, '[data-slot="dialog-viewport"]')).toBe(true)
+  await pressViewport(page)
+  await expect(dialog(page)).toBeHidden()
+})
+
+test("presented as a sheet behind such an element, the dialog rises in the same viewport", async ({
+  page,
+  open,
+}) => {
+  await open("dialog-viewport", { wrapped: "", presentation: "sheet" })
+  await trigger(page).click()
+  await expect(dialog(page)).toHaveAttribute("data-presentation", "sheet")
+  await expect(viewport(page)).toHaveCount(1)
+  await expect(centered(page)).toBeVisible()
+})
+
+test("in a container, the viewport moves there with such an element and the dialog still in it", async ({
+  page,
+  open,
+  framework,
+}) => {
+  test.skip(framework.endsWith("-ssr"), "A server has no container to find.")
+  await open("dialog-viewport", { wrapped: "", container: "portal-root" })
+  await trigger(page).click()
+  await expect(viewport(page)).toHaveCount(1)
+  await expect(centered(page)).toBeVisible()
+  await expect(
+    page.locator("#portal-root > [data-slot=dialog-viewport]")
+  ).toHaveCount(1)
+})

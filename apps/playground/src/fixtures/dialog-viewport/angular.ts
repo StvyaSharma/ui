@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from "@angular/common"
 import { Component } from "@angular/core"
 import {
   Dialog,
@@ -13,12 +14,14 @@ import {
   dialogViewportContentOptions,
   dialogViewportFixture,
   dialogViewportOptions,
+  dialogViewportWrapped,
 } from "../../../../../tests/fixtures/dialog-viewport"
 import { mountAngular } from "../../angular-mount"
 import { recordOpenChange } from "../dialog/shared"
 
 @Component({
   imports: [
+    NgTemplateOutlet,
     Dialog,
     DialogBackdrop,
     DialogClose,
@@ -42,25 +45,34 @@ import { recordOpenChange } from "../dialog/shared"
         <button uiDialogTrigger>{{ f.trigger }}</button>
         <div uiDialogBackdrop class="dialog-backdrop"></div>
         <div *uiDialogViewport="content" class="dialog-viewport">
-          <div
-            uiDialogContent
-            [keepMounted]="content.keepMounted"
-            class="dialog-page"
-          >
-            <h2 uiDialogTitle class="title">{{ f.title }}</h2>
-            <p class="long">{{ f.long }}</p>
-            <ng-container
-              uiDialog
-              (beforeOpenChange)="record('nested', $event)"
+          <ng-template #page>
+            <div
+              uiDialogContent
+              [keepMounted]="content.keepMounted"
+              class="dialog-page"
             >
-              <button uiDialogTrigger>{{ f.nested.trigger }}</button>
-              <div *uiDialogContent class="dialog">
-                <h2 uiDialogTitle class="title">{{ f.nested.title }}</h2>
-                <button uiDialogClose>{{ f.nested.close }}</button>
-              </div>
-            </ng-container>
-            <button uiDialogClose>{{ f.close }}</button>
-          </div>
+              <h2 uiDialogTitle class="title">{{ f.title }}</h2>
+              <p class="long">{{ f.long }}</p>
+              <ng-container
+                uiDialog
+                (beforeOpenChange)="record('nested', $event)"
+              >
+                <button uiDialogTrigger>{{ f.nested.trigger }}</button>
+                <div *uiDialogContent class="dialog">
+                  <h2 uiDialogTitle class="title">{{ f.nested.title }}</h2>
+                  <button uiDialogClose>{{ f.nested.close }}</button>
+                </div>
+              </ng-container>
+              <button uiDialogClose>{{ f.close }}</button>
+            </div>
+          </ng-template>
+          @if (wrapped) {
+            <div class="dialog-center">
+              <ng-container *ngTemplateOutlet="page" />
+            </div>
+          } @else {
+            <ng-container *ngTemplateOutlet="page" />
+          }
         </div>
       </ng-container>
       <button>After</button>
@@ -71,6 +83,7 @@ class Fixture {
   readonly f = dialogViewportFixture
   readonly options = dialogViewportOptions()
   readonly content = dialogViewportContentOptions()
+  readonly wrapped = dialogViewportWrapped()
 
   record(name: string, change: DialogOpenChange) {
     recordOpenChange(name, change.value, change)

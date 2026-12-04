@@ -2,12 +2,16 @@ import {
   dialogViewportContentOptions,
   dialogViewportFixture,
   dialogViewportOptions,
+  dialogViewportWrapped,
 } from "tests/fixtures/dialog-viewport.ts"
 import { recordOpenChange } from "../dialog/shared"
 
 const { nested } = dialogViewportFixture
 
 async function mount(root: HTMLElement) {
+  const [before, after] = dialogViewportWrapped()
+    ? ['<div class="dialog-center">', "</div>"]
+    : ["", ""]
   root.innerHTML = `
     <div class="fixture">
       <button>Before</button>
@@ -15,7 +19,7 @@ async function mount(root: HTMLElement) {
         <ui-dialog-trigger><button>${dialogViewportFixture.trigger}</button></ui-dialog-trigger>
         <ui-dialog-backdrop class="dialog-backdrop"></ui-dialog-backdrop>
         <ui-dialog-viewport class="dialog-viewport">
-          <ui-dialog-content class="dialog-page">
+          ${before}<ui-dialog-content class="dialog-page">
             <ui-dialog-title class="title">${dialogViewportFixture.title}</ui-dialog-title>
             <p class="long">${dialogViewportFixture.long}</p>
             <ui-dialog id="nested">
@@ -26,7 +30,7 @@ async function mount(root: HTMLElement) {
               </ui-dialog-content>
             </ui-dialog>
             <ui-dialog-close><button>${dialogViewportFixture.close}</button></ui-dialog-close>
-          </ui-dialog-content>
+          </ui-dialog-content>${after}
         </ui-dialog-viewport>
       </ui-dialog>
       <button>After</button>

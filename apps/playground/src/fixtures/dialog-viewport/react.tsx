@@ -13,12 +13,31 @@ import {
   dialogViewportContentOptions,
   dialogViewportFixture,
   dialogViewportOptions,
+  dialogViewportWrapped,
 } from "tests/fixtures/dialog-viewport.ts"
 import { recordOpenChange } from "../dialog/shared"
 
 const { nested } = dialogViewportFixture
 
 function Fixture() {
+  const page = (
+    <DialogContent className="dialog-page" {...dialogViewportContentOptions()}>
+      <DialogTitle className="title">{dialogViewportFixture.title}</DialogTitle>
+      <p className="long">{dialogViewportFixture.long}</p>
+      <Dialog
+        onOpenChange={(open, details) =>
+          recordOpenChange("nested", open, details)
+        }
+      >
+        <DialogTrigger>{nested.trigger}</DialogTrigger>
+        <DialogContent className="dialog">
+          <DialogTitle className="title">{nested.title}</DialogTitle>
+          <DialogClose>{nested.close}</DialogClose>
+        </DialogContent>
+      </Dialog>
+      <DialogClose>{dialogViewportFixture.close}</DialogClose>
+    </DialogContent>
+  )
   return (
     <div className="fixture">
       <button>Before</button>
@@ -34,27 +53,11 @@ function Fixture() {
           className="dialog-viewport"
           {...dialogViewportContentOptions()}
         >
-          <DialogContent
-            className="dialog-page"
-            {...dialogViewportContentOptions()}
-          >
-            <DialogTitle className="title">
-              {dialogViewportFixture.title}
-            </DialogTitle>
-            <p className="long">{dialogViewportFixture.long}</p>
-            <Dialog
-              onOpenChange={(open, details) =>
-                recordOpenChange("nested", open, details)
-              }
-            >
-              <DialogTrigger>{nested.trigger}</DialogTrigger>
-              <DialogContent className="dialog">
-                <DialogTitle className="title">{nested.title}</DialogTitle>
-                <DialogClose>{nested.close}</DialogClose>
-              </DialogContent>
-            </Dialog>
-            <DialogClose>{dialogViewportFixture.close}</DialogClose>
-          </DialogContent>
+          {dialogViewportWrapped() ? (
+            <div className="dialog-center">{page}</div>
+          ) : (
+            page
+          )}
         </DialogViewport>
       </Dialog>
       <button>After</button>

@@ -15,5 +15,13 @@ function dialogViewportContentOptions() {
   return { ...(params.has("keep-mounted") && { keepMounted: true }) }
 }
 
-export { dialogViewportContentOptions, dialogViewportFixture }
+// ?wrapped puts an element between the viewport and the content, as an app centers a dialog.
+const dialogViewportWrapped = () =>
+  new URLSearchParams(location.search).has("wrapped")
+
+export {
+  dialogViewportContentOptions,
+  dialogViewportFixture,
+  dialogViewportWrapped,
+}
 export { dialogOptions as dialogViewportOptions } from "./dialog"

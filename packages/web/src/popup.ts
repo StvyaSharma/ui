@@ -3,6 +3,7 @@ import {
   findContainer,
   inheritedPortal,
   instanceOf,
+  isPartOf,
   passPortalOn,
 } from "./define-element"
 // Popups render into the element `container="#id"` names, on the content or
@@ -39,10 +40,17 @@ function sheetPortal(viewportTag: string, slots = popupPortal.slots) {
       el: HTMLElement,
       part: { slot: string; el?: HTMLElement; props: Record<string, unknown> }
     ) {
-      // Content in a viewport the author wrote stays in it, which moves in its stead.
-      const around = part.slot === "content" ? part.el?.parentElement : null
-      if (around?.localName === viewportTag && !isSheetViewport(around)) {
-        return around
+      // Content in a viewport the author wrote stays where it is in it, behind
+      // an element that centers it too. The viewport moves in its stead.
+      const holder = part.slot === "content" ? part.el?.parentElement : null
+      const around = holder?.closest(viewportTag)
+      if (
+        holder &&
+        around &&
+        isPartOf(around, el) &&
+        !isSheetViewport(around)
+      ) {
+        return holder
       }
       const target = popupPortal.container(el, part)
       const instance = instanceOf(el)
