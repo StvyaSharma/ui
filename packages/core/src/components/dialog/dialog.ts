@@ -21,7 +21,7 @@ import type {
 } from "../../foundation/kernel/primitive-types"
 import type { ActionDetails } from "../../foundation/kernel/action"
 import { openAttrs } from "../../foundation/kernel/attrs"
-import { partsOf } from "../../foundation/kernel/part"
+import { partsOf, propsAsleep } from "../../foundation/kernel/part"
 import type { DialogApi, DialogRules, DialogState } from "./dialog-api"
 import { defineDialog } from "./dialog-primitive"
 import type { createAlertDialogController } from "./alert-dialog"
@@ -456,7 +456,7 @@ type DialogContentState<Payload = unknown> = {
  */
 type DialogViewportProps = {
   /**
-   * Whether it stays in the page, hidden, while the dialog is closed. Give the content in it the same.
+   * Whether it stays in the page, hidden, while the dialog is closed, with the content and the backdrop.
    * @defaultValue false
    */
   keepMounted?: boolean
@@ -541,6 +541,21 @@ function placedViewport(el: HTMLElement, part: Part) {
   }
 }
 
+type PlacedViewportProps = DialogViewportProps & { placed?: boolean }
+
+// That viewport's props, read without waking a dialog that sleeps.
+function viewportAround(view: { api: DialogApi }) {
+  const asleep = propsAsleep<PlacedViewportProps>(view, "viewport")
+  if (asleep) {
+    return asleep.placed ? asleep : undefined
+  }
+  for (const other of view.api.internal.parts()) {
+    if (other.slot === "viewport" && other.props.placed) {
+      return other.props as PlacedViewportProps
+    }
+  }
+}
+
 // A dialog's presentation, which an alert dialog and a drawer don't carry. A
 // refused dismissal nudges the sheet.
 const presentable = {
@@ -555,13 +570,11 @@ const presentable = {
       onRefuse: () => sheet?.nudge(),
     } satisfies DialogRules
   },
+  around: viewportAround,
   // The content renders a viewport around itself only as a sheet. One the app
   // placed renders with the content, and goes into the top layer in its stead.
   slots: (slot: SlotFactory<DialogState, DialogApi>) => ({
-    viewport: slot<
-      DialogViewportProps & { placed?: boolean },
-      DialogViewportState
-    >({
+    viewport: slot<PlacedViewportProps, DialogViewportState>({
       props: { placed: "boolean", keepMounted: "boolean" },
       present: (state, { props }) =>
         props.placed

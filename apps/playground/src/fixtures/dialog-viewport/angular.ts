@@ -46,11 +46,7 @@ import { recordOpenChange } from "../dialog/shared"
         <div uiDialogBackdrop class="dialog-backdrop"></div>
         <div *uiDialogViewport="content" class="dialog-viewport">
           <ng-template #page>
-            <div
-              uiDialogContent
-              [keepMounted]="content.keepMounted"
-              class="dialog-page"
-            >
+            <div uiDialogContent class="dialog-page">
               <h2 uiDialogTitle class="title">{{ f.title }}</h2>
               <p class="long">{{ f.long }}</p>
               <ng-container

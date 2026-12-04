@@ -185,7 +185,14 @@ function dialogParts(
     const element = usePart(
       handle,
       "content",
-      { initialFocus, finalFocus, keepMounted, inline },
+      {
+        initialFocus,
+        finalFocus,
+        keepMounted,
+        inline,
+        // Core warns that it does nothing in a viewport.
+        container: placed ? container : undefined,
+      },
       partProps
     )
     return (

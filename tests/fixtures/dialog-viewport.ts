@@ -9,7 +9,7 @@ const dialogViewportFixture = {
   nested: { trigger: "Details", title: "Details", close: "Done" },
 }
 
-// Options for the viewport and its content: ?keep-mounted keeps both in the page while closed.
+// Options for the viewport: ?keep-mounted keeps it, and the content in it, in the page while closed.
 function dialogViewportContentOptions() {
   const params = new URLSearchParams(location.search)
   return { ...(params.has("keep-mounted") && { keepMounted: true }) }

@@ -21,7 +21,7 @@ const { nested } = dialogViewportFixture
 
 function Fixture() {
   const page = () => (
-    <DialogContent class="dialog-page" {...dialogViewportContentOptions()}>
+    <DialogContent class="dialog-page">
       <DialogTitle class="title">{dialogViewportFixture.title}</DialogTitle>
       <p class="long">{dialogViewportFixture.long}</p>
       <Dialog

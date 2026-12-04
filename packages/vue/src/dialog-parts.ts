@@ -298,14 +298,16 @@ function defineDialogParts(
           const dialog = useHandle(primitive)
           const fromRoot = inject(ContainerKey, () => undefined)
           const target = usePopupContainer(() => props.container ?? fromRoot())
+          const placed = inject(ViewportKey, null) === dialog
           const content = () => ({
             initialFocus: props.initialFocus,
             finalFocus: props.finalFocus,
             keepMounted: props.keepMounted,
             inline: props.inline,
+            // Core warns that it does nothing in a viewport.
+            container: placed ? props.container : undefined,
           })
           const part = usePart(dialog, "content", content)
-          const placed = inject(ViewportKey, null) === dialog
           return () => {
             const element = part()
             if (!element || placed) {

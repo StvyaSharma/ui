@@ -151,7 +151,7 @@ class DialogBackdrop {
   providers: [DialogViewportScope],
 })
 class DialogViewport {
-  /** Whether the `*` form keeps the viewport in the page, hidden, while the dialog is closed. Give the content in it the same. */
+  /** Whether the `*` form keeps the viewport in the page, hidden, while the dialog is closed, with the content and the backdrop. */
   readonly keepMounted = input(undefined, { transform: optionalBoolean })
   /** The inputs as one object, for the `*` form: `*uiDialogViewport="{ keepMounted: true }"`. */
   readonly uiDialogViewport: StarInput<DialogViewportProps> = input(undefined, {
@@ -218,6 +218,10 @@ class DialogContent {
         finalFocus: this.finalFocus(),
         keepMounted: this.keepMounted(),
         inline: this.inline(),
+        // Core warns that it does nothing in a viewport.
+        container: this.#placed
+          ? (this.container() ?? this.#star()?.container)
+          : undefined,
       }),
     {
       container: () => this.container() ?? this.#star()?.container,

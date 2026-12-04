@@ -175,7 +175,7 @@
     overflow-y: auto;
     overscroll-behavior: contain;
 
-    & > [data-slot="dialog-content"] {
+    & [data-slot="dialog-content"][data-viewport] {
       position: static;
       flex: none;
       max-height: none;

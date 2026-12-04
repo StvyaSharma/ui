@@ -143,13 +143,14 @@ test("a dialog nested in the content goes into the top layer itself, above the v
   await expect(dialog(page)).toBeVisible()
 })
 
-test("kept mounted, the viewport stays in the page, hidden, while the dialog is closed", async ({
+test("kept mounted, the viewport stays in the page with its content, hidden, while the dialog is closed", async ({
   page,
   open,
 }) => {
   await open("dialog-viewport", { "keep-mounted": "" })
   await expect(viewport(page)).toHaveCount(1)
   await expect(viewport(page)).toBeHidden()
+  await expect(viewport(page).locator(".dialog-page")).toHaveCount(1)
   await expect(viewport(page)).toHaveAttribute("data-closed", "")
   await trigger(page).click()
   await expect(dialog(page)).toBeVisible()
@@ -230,6 +231,7 @@ test("an element between the viewport and the dialog stays between them", async 
   await open("dialog-viewport", { wrapped: "" })
   await trigger(page).click()
   await expect(centered(page)).toBeVisible()
+  await expect(dialog(page)).toHaveAttribute("data-viewport", "")
   expect(await inTopLayer(page, '[data-slot="dialog-viewport"]')).toBe(true)
   await pressViewport(page)
   await expect(dialog(page)).toBeHidden()

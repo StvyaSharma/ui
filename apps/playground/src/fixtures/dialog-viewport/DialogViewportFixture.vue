@@ -41,7 +41,7 @@ type Details = { reason: string }
       <DialogBackdrop class="dialog-backdrop" />
       <DialogViewport class="dialog-viewport" v-bind="content">
         <component :is="wrapped ? 'div' : Pass" class="dialog-center">
-          <DialogContent class="dialog-page" v-bind="content">
+          <DialogContent class="dialog-page">
             <DialogTitle class="title">{{
               dialogViewportFixture.title
             }}</DialogTitle>

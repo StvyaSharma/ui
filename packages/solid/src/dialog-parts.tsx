@@ -219,6 +219,8 @@ function createDialogParts(
       finalFocus: props.finalFocus,
       keepMounted: props.keepMounted,
       inline: props.inline,
+      // Core warns that it does nothing in a viewport.
+      container: placed ? props.container : undefined,
     })
     const rest = omit(
       props,

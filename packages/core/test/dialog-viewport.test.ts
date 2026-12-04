@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, expect, test } from "vitest"
+import { afterEach, expect, test, vi } from "vitest"
 import { dialog } from "../src/components/dialog/dialog"
 import { attrs, present } from "../src/foundation/kernel/part"
 import { mount } from "../src/testing/mount"
@@ -77,4 +77,44 @@ test("content with no viewport around it goes into the top layer itself", () => 
     `<div><trigger>Open</trigger><content><button>Inside</button></content></div>`
   )
   expect(content.getAttribute("popover")).toBe("manual")
+})
+
+test("a placed viewport that stays mounted keeps the content and the backdrop with it", () => {
+  const kept = dialog({ id: "d" })
+  placed(kept, true)
+  expect(present(kept.part("content", {}))).toBe(true)
+  expect(present(kept.part("backdrop", {}))).toBe(true)
+  const plain = dialog({ id: "d" })
+  placed(plain)
+  expect(present(plain.part("content", {}))).toBe(false)
+  expect(present(plain.part("backdrop", {}))).toBe(false)
+})
+
+test("the content says when it sits in a placed viewport", () => {
+  const { content } = open(
+    `<div><trigger>Open</trigger><viewport placed><div><content><button>Inside</button></content></div></viewport></div>`
+  )
+  expect(content.hasAttribute("data-viewport")).toBe(true)
+  document.body.replaceChildren()
+  const alone = open(
+    `<div><trigger>Open</trigger><content><button>Inside</button></content></div>`
+  )
+  expect(alone.content.hasAttribute("data-viewport")).toBe(false)
+})
+
+test("a container on content inside a placed viewport warns, since it does nothing", () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+  open(
+    `<div><trigger>Open</trigger><viewport placed><content container="#elsewhere"><button>Inside</button></content></viewport></div>`
+  )
+  const ignored = () =>
+    warn.mock.calls.some((call) => String(call[0]).includes("does nothing"))
+  expect(ignored()).toBe(true)
+  warn.mockClear()
+  document.body.replaceChildren()
+  open(
+    `<div><trigger>Open</trigger><viewport placed><content><button>Inside</button></content></viewport></div>`
+  )
+  expect(ignored()).toBe(false)
+  warn.mockRestore()
 })

@@ -55,7 +55,6 @@ async function mount(root: HTMLElement) {
   }
   if (dialogViewportContentOptions().keepMounted) {
     root.querySelector(".dialog-viewport")!.setAttribute("keep-mounted", "")
-    root.querySelector(".dialog-page")!.setAttribute("keep-mounted", "")
   }
   for (const name of ["dialog", "nested"]) {
     root.querySelector(`#${name}`)!.addEventListener("openchange", (event) => {

@@ -51,7 +51,14 @@ The dialog itself, named by its title and described by its description.
   const content = useHandlePart(
     dialog.handle,
     "content",
-    () => ({ initialFocus, finalFocus, keepMounted, inline }),
+    () => ({
+      initialFocus,
+      finalFocus,
+      keepMounted,
+      inline,
+      // Core warns that it does nothing in a viewport.
+      container: placed ? container : undefined,
+    }),
     portalTo(() => (inline || placed || viewport?.present ? false : target()))
   )
 </script>

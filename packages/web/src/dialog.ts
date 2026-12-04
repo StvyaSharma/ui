@@ -121,7 +121,7 @@ function defineDialogElements() {
   })
   // In the top layer the content is a block. In a viewport it's a plain element.
   if (typeof document !== "undefined") {
-    setDisplay("ui-dialog-viewport > ui-dialog-content", "block")
+    setDisplay("ui-dialog-content[data-viewport]", "block")
   }
   defineDialogParts(dialog, "ui-dialog")
 }
