@@ -165,13 +165,15 @@ function isNativeEvent(type: string) {
 // The primitive each instance was made from, for a part given only its handle.
 const primitives = new WeakMap<object, Primitive>()
 
-// How a part finds the function around it. `providePartAttributes`'s module
-// sets it, so a page that never calls it looks nothing up for its parts.
+// How a root finds the function around it, which its parts take wherever they
+// render. `providePartAttributes`'s module sets it, so a page that never calls
+// it looks nothing up.
 let givenAround:
   ((primitive: Primitive) => PartAttributes | undefined) | undefined
 function findPartAttributes(find: typeof givenAround) {
   givenAround = find
 }
+const givenTo = new WeakMap<object, PartAttributes>()
 
 /**
  * Creates the instance for a component's life. `options` is a getter, so
@@ -214,6 +216,10 @@ function usePrimitive<P extends Primitive>(
   noteEarlyText()
   const instance = primitive(firstResolved as OptionsOf<P>) as ReturnType<P>
   primitives.set(instance, primitive)
+  const given = givenAround?.(primitive)
+  if (given) {
+    givenTo.set(instance, given)
+  }
   if (removals) {
     exits.set(instance, removals)
   }
@@ -439,8 +445,6 @@ function useHandlePart<P extends Primitive, S extends SlotName<P>>(
   // The user's props from the last `slot()` call, for its listeners.
   let user: Record<string, unknown> = emptyObject
   let handled: Set<string> | null | undefined
-  const primitive = primitives.get(instance)
-  const given = primitive && givenAround?.(primitive)
 
   // The core notifies from anywhere, a part's own `bind` included, which runs
   // inside its attachment's effect. Nothing read here, the ticks' own reads
@@ -747,6 +751,7 @@ function useHandlePart<P extends Primitive, S extends SlotName<P>>(
       }))
     },
     slot(attributes = emptyObject) {
+      const given = givenTo.get(instanceOf())
       if (given) {
         attributes = given(name, attributes)
       }

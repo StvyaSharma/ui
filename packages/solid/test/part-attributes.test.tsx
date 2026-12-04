@@ -220,3 +220,25 @@ test("the function never gets a class that is still a function", () => {
   expect(classOf("tabs-tab")).toBe("tabs-tab")
   expect(seen.some((value) => typeof value === "function")).toBe(false)
 })
+
+test("a provider inside the root reaches the rows a calendar writes itself", () => {
+  mount(() => (
+    <Calendar defaultMonth="2026-10">
+      <CalendarGrid>
+        <PartAttributesProvider
+          primitive={calendar}
+          attributes={(slot, props) => ({ ...props, "data-themed": slot })}
+        >
+          <CalendarWeekdays />
+          <CalendarWeeks />
+        </PartAttributesProvider>
+      </CalendarGrid>
+    </Calendar>
+  ))
+  expect(host!.querySelector("thead tr")!.getAttribute("data-themed")).toBe(
+    "weekdays"
+  )
+  expect(host!.querySelector("tbody tr")!.getAttribute("data-themed")).toBe(
+    "week"
+  )
+})

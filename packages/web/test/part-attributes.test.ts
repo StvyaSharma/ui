@@ -165,3 +165,36 @@ test("parts in a shadow root take what an element around their host was given", 
     host.shadowRoot!.querySelector('[data-slot="tabs-list"]')!.className
   ).toBe("tabs-list")
 })
+
+test("a root moved to another element takes what that one gives", async () => {
+  defineTabsElements()
+  document.body.innerHTML = `<main>${markup("a")}</main><aside></aside>`
+  const [main, aside] = [...document.body.children]
+  providePartAttributes(main!, tabs, () => ({ class: "from-main" }))
+  providePartAttributes(aside!, tabs, () => ({ class: "from-aside" }))
+  await wait()
+  expect(part("a", "tabs-list").className).toBe("from-main")
+  aside!.append(document.querySelector("#a")!)
+  await wait()
+  expect(part("a", "tabs-list").className).toBe("from-aside")
+})
+
+test("an attribute the author wrote comes back after the parts rendered again", async () => {
+  defineTabsElements()
+  document.body.innerHTML = `
+    <ui-tabs id="a" default-value="one">
+      <ui-tabs-list data-size="lg">
+        <ui-tabs-tab value="one"><button>One</button></ui-tabs-tab>
+        <ui-tabs-tab value="two"><button>Two</button></ui-tabs-tab>
+      </ui-tabs-list>
+    </ui-tabs>`
+  const take = providePartAttributes(document.body, tabs, (slot) =>
+    slot === "list" ? { "data-size": "sm" } : {}
+  )
+  await wait()
+  expect(part("a", "tabs-list").getAttribute("data-size")).toBe("sm")
+  document.querySelectorAll("button")[1]!.click()
+  await wait()
+  take()
+  expect(part("a", "tabs-list").getAttribute("data-size")).toBe("lg")
+})

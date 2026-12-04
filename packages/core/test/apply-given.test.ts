@@ -82,3 +82,21 @@ test("nothing given, before or now, leaves the element untouched", () => {
   applyAttrs(el, { role: "tablist" }, "render")
   expect(el.outerHTML).toBe(`<div role="tablist"></div>`)
 })
+
+test("an attribute the author wrote comes back after it was given more than once", () => {
+  const el = element(`<div data-size="lg"></div>`)
+  applyGiven(el, { "data-size": "sm" }, "given")
+  applyGiven(el, { "data-size": "sm" }, "given")
+  applyGiven(el, {}, "given")
+  expect(el.getAttribute("data-size")).toBe("lg")
+})
+
+test("a declaration the author wrote comes back once it's no longer given", () => {
+  const el = element(`<div style="color: blue"></div>`)
+  applyGiven(el, { style: { color: "red", marginTop: "4px" } }, "given")
+  applyGiven(el, { style: { color: "red" } }, "given")
+  expect(el.style.color).toBe("red")
+  expect(el.style.marginTop).toBe("")
+  applyGiven(el, {}, "given")
+  expect(el.style.color).toBe("blue")
+})

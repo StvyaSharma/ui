@@ -1537,6 +1537,11 @@ function defineRootElement<P extends Primitive>(
         if (this.#connected) {
           for (const part of this.#parts) {
             elementMoved(part.el)
+            // Where it landed, another element may give its parts theirs.
+            part.given = undefined
+          }
+          if (givenCalls) {
+            this.#giveAll()
           }
           // Options from its surroundings, like a disabled field around it, may differ where it landed.
           if (config.options) {

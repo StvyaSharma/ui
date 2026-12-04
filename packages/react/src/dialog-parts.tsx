@@ -13,6 +13,7 @@ import type {
   DialogTriggerProps,
   DialogTriggerState,
 } from "@ui-sdk/core/dialog"
+import type { Primitive } from "@ui-sdk/core"
 import * as React from "react"
 import {
   Connected,
@@ -21,7 +22,6 @@ import {
   usePopupContainer,
   useControllerEntry,
   type PopupContainer,
-  type useSheetViewport,
 } from "./popup"
 import {
   createParts,
@@ -32,6 +32,8 @@ import {
   usePart,
   usePrimitive,
   type PartProps,
+  type PrimitiveHandle,
+  type RenderProp,
 } from "./use-primitive"
 
 type TriggerPartProps = Omit<
@@ -57,12 +59,17 @@ const TriggerContext = React.createContext<{ shortcut?: string } | null>(null)
 
 const text = (state: DialogShortcutState) => state.text
 
+type UseViewport = <State>(
+  popup: PrimitiveHandle<Primitive>,
+  render?: RenderProp<State>
+) => RenderProp<State> | undefined
+
 // Dialog and AlertDialog render the same parts over their own primitive.
-// `viewport` renders the viewport around the content, for a dialog that can present as a sheet.
+// `useViewport` renders the viewport around the content, for a dialog that can present as a sheet.
 function dialogParts(
   primitive: typeof dialogPrimitive,
   name: string,
-  viewport?: typeof useSheetViewport
+  useViewport: UseViewport = (_, render) => render
 ) {
   const parts = createParts(primitive, {
     title: "h2",
@@ -151,8 +158,7 @@ function dialogParts(
     const target = usePopupContainer(
       useOwnContainer(container, ContainerContext)
     )
-    // Whether there's a viewport never changes, so the hooks stay in order.
-    const withViewport = viewport ? viewport(handle, render) : render
+    const withViewport = useViewport(handle, render)
     // The payload's type is the app's, from `Payload`; the part hands its state on as it is.
     const partProps = {
       ...props,

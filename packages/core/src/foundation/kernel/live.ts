@@ -403,7 +403,13 @@ function writeAgain(
     delete channels[channel]
   }
   if (release) {
-    delete found.get(el)?.[channel]
+    // What it keeps writing is still over what it found there.
+    const originals = found.get(el)?.[channel]
+    for (const name of originals ? [...originals.keys()] : []) {
+      if (!written.has(name)) {
+        originals!.delete(name)
+      }
+    }
   }
 }
 
@@ -483,8 +489,13 @@ function styleDeclarations(css: string) {
   return declarations
 }
 
-// The classes each channel added to an element, which the author didn't write.
+// The classes each channel added to an element, which the author didn't write,
+// and the declarations it wrote, each with the author's it wrote over.
 const givenClasses = new WeakMap<HTMLElement, Map<string, Set<string>>>()
+const givenStyles = new WeakMap<
+  HTMLElement,
+  Map<string, Map<string, [written: string, original: string]>>
+>()
 
 // "a b", ["a", ["b", false]], { a: true } and the like, as class names.
 const classNames = (value: unknown) =>
@@ -529,12 +540,10 @@ function applyGiven(
   let wrote = false
   for (const name in attributes) {
     const value = attributes[name]
-    if (name === "class") {
+    if (name === "class" || name === "style") {
       continue
     }
-    if (name === "style" && value && typeof value === "object") {
-      plain.style = declarations(value)
-    } else if (typeof value === "string" || typeof value === "number") {
+    if (typeof value === "string" || typeof value === "number") {
       plain[name] = String(value)
     } else if (value === true) {
       plain[name] = ""
@@ -544,11 +553,20 @@ function applyGiven(
     wrote = true
   }
   const next = classNames(attributes.class)
+  const style = attributes.style
+  const styles = styleDeclarations(
+    style && typeof style === "object"
+      ? declarations(style)
+      : typeof style === "string"
+        ? style
+        : ""
+  )
   let channels = givenClasses.get(el)
   const ours = channels?.get(channel)
-  if (!ours && !wrote && !next.length) {
+  if (!ours && !wrote && !next.length && !styles.length) {
     return
   }
+  giveStyles(el, styles, channel)
   // What this call drops goes back to what the author had, as a release does.
   if (ours) {
     releaseAttrs(el, channel, Object.keys(plain))
@@ -571,6 +589,42 @@ function applyGiven(
     givenClasses.set(el, (channels = new Map()))
   }
   channels.set(channel, kept)
+}
+
+// A declaration the author wrote too comes back once it's no longer given,
+// unless something else changed it since.
+function giveStyles(
+  el: HTMLElement,
+  styles: [string, string][],
+  channel: string
+) {
+  const before = givenStyles.get(el)?.get(channel)
+  if (!before && !styles.length) {
+    return
+  }
+  const now = new Map<string, [string, string]>()
+  for (const [property, value] of styles) {
+    const current = el.style.getPropertyValue(property)
+    const last = before?.get(property)
+    now.set(property, [value, last && current === last[0] ? last[1] : current])
+    if (current !== value) {
+      el.style.setProperty(property, value)
+    }
+  }
+  for (const [property, [written, original]] of before ?? []) {
+    if (!now.has(property) && el.style.getPropertyValue(property) === written) {
+      if (original) {
+        el.style.setProperty(property, original)
+      } else {
+        el.style.removeProperty(property)
+      }
+    }
+  }
+  let channels = givenStyles.get(el)
+  if (!channels) {
+    givenStyles.set(el, (channels = new Map()))
+  }
+  channels.set(channel, now)
 }
 
 export {

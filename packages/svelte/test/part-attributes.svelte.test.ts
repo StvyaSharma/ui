@@ -1,6 +1,7 @@
 import { flushSync, mount, unmount } from "svelte"
 import { afterEach, beforeEach, expect, test } from "vitest"
 import App from "./apps/part-attributes-app.svelte"
+import Outside from "./apps/part-attributes-outside-app.svelte"
 
 let app: ReturnType<
   typeof mount<
@@ -48,4 +49,17 @@ test("a part updates when what the function reads changes", () => {
   flushSync()
   expect(outer("tabs-list")).toBe(list)
   expect(list.getAttribute("data-size")).toBe("lg")
+})
+
+test("a trigger outside its root takes what the root was given", async () => {
+  unmount(app)
+  document.body.replaceChildren()
+  const outside = mount(Outside, { target: document.body })
+  flushSync()
+  await Promise.resolve()
+  flushSync()
+  expect(
+    document.querySelector('[data-slot="popover-trigger"]')!.className
+  ).toBe("theme-trigger mine")
+  unmount(outside)
 })

@@ -404,9 +404,6 @@ function usePrimitive<P extends Primitive>(
     user: Record<string, any>,
     attrs: Attrs
   ) => {
-    if (given) {
-      user = given(name, user)
-    }
     const result: Record<string, any> = {}
     let hasUser = false
     for (const key in user) {
@@ -476,6 +473,10 @@ function usePrimitive<P extends Primitive>(
       user: Record<string, any> = emptyObject
     ) {
       const part = instance.part(name, props)
+      // Before the part takes its id, which the function may give.
+      if (given) {
+        user = given(name, user)
+      }
       takeOwnId(part, user.id)
       const attrs = partAttrs(part)
       const watched = track(part)
@@ -495,6 +496,9 @@ function usePrimitive<P extends Primitive>(
     }
     if (!present) {
       return null
+    }
+    if (given) {
+      user = given(name, user)
     }
     takeOwnId(part, user.id)
     const attrs = partAttrs(part)

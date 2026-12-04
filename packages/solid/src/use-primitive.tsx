@@ -1018,9 +1018,11 @@ function usePrimitive<P extends Primitive>(
       )
     },
     slot(name, props = noProps as never, user = {}) {
-      // The elements the package writes inside a part are given theirs too.
-      if (given) {
-        user = givenProps(given, name, user)
+      // The elements the package writes inside a part are given theirs too,
+      // by the nearest provider, which may sit inside the root.
+      const near = useContext(partAttributesOf(primitive)) ?? given
+      if (near) {
+        user = givenProps(near, name, user)
       }
       const [own, attrs] = slotParts(
         instance,

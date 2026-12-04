@@ -254,10 +254,11 @@ function partAttributesOf(primitive: Primitive) {
 }
 
 /**
- * Gives every part of a primitive below the component that provides it its
- * attributes, like the classes of a theme. The nearest one wins, and other
- * primitives' parts are left alone. A part's own attributes are on its
- * element, so the function gets none, and what it returns joins them.
+ * Gives the parts of every root of a primitive below the component that
+ * provides it their attributes, like the classes of a theme, a trigger outside
+ * the root too. The one nearest the root wins, and other primitives' parts are
+ * left alone. A part's own attributes are on its element, so the function gets
+ * none, and what it returns joins them.
  * @example
  * providers: [
  *   providePartAttributes(tabs, (slot) => ({ class: theme[slot] })),
@@ -460,7 +461,8 @@ function bindPart<P extends Primitive, S extends SlotName<P>>(
   plain?: Plain,
   unsettled?: StateOf<P, S>,
   rank = 0,
-  roving = false
+  roving = false,
+  outside = false
 ) {
   const host =
     inject<ElementRef<HTMLElement | Comment>>(ElementRef).nativeElement
@@ -538,7 +540,8 @@ function bindPart<P extends Primitive, S extends SlotName<P>>(
     return current && selectedKeys(current)
   })
   const element = signal(template ? null : (host as HTMLElement))
-  if (provides) {
+  // A part outside its root may be made before the root's provider is loaded.
+  if (provides || outside) {
     effect(() => {
       const el = element()
       const owner = ownerOf()
@@ -1010,7 +1013,17 @@ function useOutsidePart<P extends Primitive, S extends SlotName<P>>(
   plain?: Plain,
   rank = 0
 ) {
-  return bindPart(owner, slot, props, options, plain, undefined, rank)
+  return bindPart(
+    owner,
+    slot,
+    props,
+    options,
+    plain,
+    undefined,
+    rank,
+    false,
+    true
+  )
 }
 
 export {
