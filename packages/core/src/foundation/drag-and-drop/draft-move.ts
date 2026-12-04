@@ -59,6 +59,7 @@ function createDraftMove<
   commit,
   say,
   element,
+  step,
 }: {
   store: Store<State>
   // The state keys of the draft and of the value it commits.
@@ -79,6 +80,7 @@ function createDraftMove<
   // Tells screen readers the item dropped or went back, in the value it's shown in.
   say: (type: "drop" | "cancel", draft: Draft, shownValue: Value) => void
   element: (key: string) => HTMLElement | undefined
+  step?: (commit: () => void) => void
 }) {
   const draft = () => store.get()[draftKey] as Draft | null
   const value = () => store.get()[valueKey] as Value
@@ -87,7 +89,7 @@ function createDraftMove<
   let moved = false
   // Read when the item is picked up, since a drag can render it as a new element before it ends.
   let grabbedAt: number | undefined
-  const setDraft = (next: Draft | null) => {
+  const writeDraft = (next: Draft | null) => {
     if (next && !draft()) {
       grabbedAt = focusIn(element(next.key))
     }
@@ -95,6 +97,20 @@ function createDraftMove<
     held = !!next
     store.set({ [draftKey]: next } as Partial<State>)
   }
+  // A write inside another, like the draft a drop clears, runs in its step.
+  let stepping = false
+  const inStep = (write: () => void) => {
+    if (!step || stepping) {
+      return write()
+    }
+    stepping = true
+    try {
+      step(write)
+    } finally {
+      stepping = false
+    }
+  }
+  const setDraft = (next: Draft | null) => inStep(() => writeDraft(next))
   // A framework that renders the item as a new element gets focus in the same place.
   const focusLater = (key: string) =>
     refocus(() => element(key), focusIn(element(key)) ?? grabbedAt ?? -1)
@@ -119,22 +135,25 @@ function createDraftMove<
     held = false
     const before = value()
     const changed = !same(shown(current), before)
-    if (changed && !commit(current, { reason, event })) {
-      setDraft(null)
-      say("cancel", current, value())
-    } else {
+    inStep(() => {
+      if (changed && !commit(current, { reason, event })) {
+        writeDraft(null)
+        say("cancel", current, value())
+        return
+      }
       say("drop", current, shown(current))
-      // Keeps the draft until a controlled value's new value arrives.
+      // Keeps the draft until a controlled value's new value arrives. That
+      // renders in the owner's own update, so it skips `step`.
       if (!changed) {
-        setDraft(null)
+        writeDraft(null)
       } else {
         settleDraft(store, value, before, () => {
           if (draft()?.key === current.key) {
-            setDraft(null)
+            writeDraft(null)
           }
         })
       }
-    }
+    })
     if (!current.pointer) {
       focusLater(current.key)
     }
@@ -152,7 +171,7 @@ function createDraftMove<
     }
   }
 
-  return { draft, value, setDraft, focusLater, drop, cancel }
+  return { draft, value, setDraft, inStep, focusLater, drop, cancel }
 }
 
 export { createDraftMove, keepingFocus }
