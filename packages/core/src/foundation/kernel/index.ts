@@ -107,3 +107,8 @@ export {
 } from "./store"
 export { trusted, trustSent } from "./trusted"
 export { watchEarlier, watchers } from "./watchers"
+export {
+  createInteraction,
+  type InteractionDetails,
+  type InteractionOptions,
+} from "./interaction"

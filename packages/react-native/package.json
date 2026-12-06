@@ -1,0 +1,132 @@
+{
+  "name": "@ui-sdk/react-native",
+  "version": "0.1.0-beta.0",
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "Native UI behaviors and accessible React Native parts for UI SDK.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/StvyaSharma/ui.git",
+    "directory": "packages/react-native"
+  },
+  "exports": {
+    ".": "./src/index.tsx",
+    "./primitive": "./src/primitive.ts",
+    "./checkbox": "./src/checkbox.tsx",
+    "./switch": "./src/switch.tsx",
+    "./toggle": "./src/toggle.tsx",
+    "./button": "./src/button.tsx",
+    "./collapsible": "./src/collapsible.tsx",
+    "./tabs": "./src/tabs.tsx",
+    "./radio": "./src/radio.tsx",
+    "./dialog": "./src/dialog.tsx",
+    "./slider": "./src/slider.tsx",
+    "./progress": "./src/progress.tsx",
+    "./input": "./src/input.tsx",
+    "./preferences": "./src/preferences.ts"
+  },
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "docs"
+  ],
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "react-native": "./dist/index.js",
+        "default": "./dist/index.js"
+      },
+      "./primitive": {
+        "types": "./dist/primitive.d.ts",
+        "react-native": "./dist/primitive.js",
+        "default": "./dist/primitive.js"
+      },
+      "./checkbox": {
+        "types": "./dist/checkbox.d.ts",
+        "react-native": "./dist/checkbox.js",
+        "default": "./dist/checkbox.js"
+      },
+      "./switch": {
+        "types": "./dist/switch.d.ts",
+        "react-native": "./dist/switch.js",
+        "default": "./dist/switch.js"
+      },
+      "./toggle": {
+        "types": "./dist/toggle.d.ts",
+        "react-native": "./dist/toggle.js",
+        "default": "./dist/toggle.js"
+      },
+      "./button": {
+        "types": "./dist/button.d.ts",
+        "react-native": "./dist/button.js",
+        "default": "./dist/button.js"
+      },
+      "./collapsible": {
+        "types": "./dist/collapsible.d.ts",
+        "react-native": "./dist/collapsible.js",
+        "default": "./dist/collapsible.js"
+      },
+      "./tabs": {
+        "types": "./dist/tabs.d.ts",
+        "react-native": "./dist/tabs.js",
+        "default": "./dist/tabs.js"
+      },
+      "./radio": {
+        "types": "./dist/radio.d.ts",
+        "react-native": "./dist/radio.js",
+        "default": "./dist/radio.js"
+      },
+      "./dialog": {
+        "types": "./dist/dialog.d.ts",
+        "react-native": "./dist/dialog.js",
+        "default": "./dist/dialog.js"
+      },
+      "./slider": {
+        "types": "./dist/slider.d.ts",
+        "react-native": "./dist/slider.js",
+        "default": "./dist/slider.js"
+      },
+      "./progress": {
+        "types": "./dist/progress.d.ts",
+        "react-native": "./dist/progress.js",
+        "default": "./dist/progress.js"
+      },
+      "./input": {
+        "types": "./dist/input.d.ts",
+        "react-native": "./dist/input.js",
+        "default": "./dist/input.js"
+      },
+      "./preferences": {
+        "types": "./dist/preferences.d.ts",
+        "react-native": "./dist/preferences.js",
+        "default": "./dist/preferences.js"
+      }
+    }
+  },
+  "scripts": {
+    "build": "node ../../scripts/build/build-package.mjs",
+    "prepack": "cp ../../LICENSE LICENSE && mkdir -p docs && cp README.md docs/llms.txt",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
+    "test": "jest --runInBand"
+  },
+  "peerDependencies": {
+    "@ui-sdk/core": "workspace:^",
+    "react": ">=19.2.0",
+    "react-native": ">=0.83.0"
+  },
+  "devDependencies": {
+    "@ui-sdk/core": "workspace:*",
+    "@types/react": "catalog:",
+    "react": "catalog:",
+    "react-native": "~0.83.0",
+    "typescript": "catalog:",
+    "jest": "^30.2.0",
+    "@types/jest": "^30.0.0",
+    "@testing-library/react-native": "^13.3.3",
+    "react-test-renderer": "19.2.3",
+    "@react-native/babel-preset": "~0.83.0"
+  }
+}

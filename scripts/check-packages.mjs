@@ -71,6 +71,7 @@ const { values: flags } = parseArgs({
 const peers = [
   "react",
   "react-dom",
+  "react-native",
   "@types/react",
   "@types/react-dom",
   "vue",
@@ -103,6 +104,7 @@ const frameworkOptions = {
   // Core's consumers ship primitives, so their declarations have to emit too.
   core: { declaration: true, emitDeclarationOnly: true },
   react: { jsx: "react-jsx" },
+  "react-native": { jsx: "react-jsx", lib: ["es2022"] },
   // Solid 2 ships its JSX runtime in @solidjs/web, not solid-js.
   solid: { jsx: "preserve", jsxImportSource: "@solidjs/web" },
 }

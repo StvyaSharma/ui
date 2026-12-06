@@ -107,7 +107,8 @@
     "./testing": "./src/testing.ts",
     "./internal/*": "./src/*.ts",
     "./layer.css": "./src/layer.css",
-    "./web.css": "./src/web.css"
+    "./web.css": "./src/web.css",
+    "./native": "./src/native.ts"
   },
   "sideEffects": [
     "*.css"
@@ -417,7 +418,11 @@
       },
       "./package.json": "./package.json",
       "./layer.css": "./dist/layer.css",
-      "./web.css": "./dist/web.css"
+      "./web.css": "./dist/web.css",
+      "./native": {
+        "types": "./dist/native.d.ts",
+        "default": "./dist/native.js"
+      }
     }
   },
   "scripts": {

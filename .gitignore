@@ -40,3 +40,6 @@ apps/docs/public/examples/
 
 # DeepSec scan workspace and results.
 .deepsec/
+
+apps/native-example/.expo/
+apps/native-example/dist-*/

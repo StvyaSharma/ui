@@ -784,10 +784,13 @@ function checkPublicDocs() {
 
 function checkPublicDocsPages() {
   const docs = path.join(root, "apps/docs/content/docs")
-  const text = readdirSync(docs, { recursive: true })
-    .filter((file) => file.endsWith(".mdx"))
-    .map((file) => readFileSync(path.join(docs, file), "utf8"))
-    .join("\n")
+  const text =
+    readdirSync(docs, { recursive: true })
+      .filter((file) => file.endsWith(".mdx"))
+      .map((file) => readFileSync(path.join(docs, file), "utf8"))
+      .join("\n") +
+    "\n" +
+    readFileSync(path.join(root, "packages/react-native/README.md"), "utf8")
   const named = new Set(text.match(/\b[A-Za-z_$][\w$]*\b/g))
   const isPrimitive = (declaration) => {
     if (!ts.isVariableDeclaration(declaration)) {

@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "UI SDK Native",
+    "slug": "ui-sdk-native",
+    "version": "1.0.0",
+    "ios": {
+      "bundleIdentifier": "dev.uisdk.nativeexample",
+      "supportsTablet": true
+    },
+    "android": { "package": "dev.uisdk.nativeexample" }
+  }
+}

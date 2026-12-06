@@ -1,0 +1,24 @@
+{
+  "name": "native-example",
+  "private": true,
+  "version": "0.0.0",
+  "main": "index.ts",
+  "scripts": {
+    "start": "expo start --port 8087",
+    "typecheck": "tsc --noEmit",
+    "export:ios": "expo export --platform ios --output-dir dist-ios",
+    "export:android": "expo export --platform android --output-dir dist-android"
+  },
+  "dependencies": {
+    "@ui-sdk/core": "workspace:*",
+    "@ui-sdk/react-native": "workspace:*",
+    "expo": "55.0.26",
+    "react": "catalog:",
+    "react-native": "~0.83.0",
+    "react-native-safe-area-context": "~5.6.0"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "@types/react": "catalog:"
+  }
+}
