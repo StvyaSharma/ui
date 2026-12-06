@@ -1,3 +1,4 @@
+import { TokenInputExample } from "./TokenInputExample"
 import * as React from "react"
 import { ScrollView, StyleSheet, Text, View } from "react-native"
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context"
@@ -42,6 +43,7 @@ function App() {
             A working surface for native controls, selection, and accessible
             overlays.
           </Text>
+          <TokenInputExample />
           <View style={styles.section}>
             <Text accessibilityRole="header" style={styles.heading}>
               Preferences
