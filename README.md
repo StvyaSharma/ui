@@ -1,5 +1,10 @@
 # UI SDK
 
+This fork adds experimental React Native support. See the
+[native package](packages/react-native/README.md) for APIs, accessibility
+behavior, and the components still to port. Run the
+[native example](apps/native-example/README.md) on iOS or Android.
+
 A library of behaviors for agents to build and drive the next generation of user interfaces.
 
 Keyboard navigation, focus, selection, dismissal, popups, drag and drop and the ARIA they need live in `@ui-sdk/core`, with adapters for React, Vue, Svelte, Solid, Web Components and Angular.

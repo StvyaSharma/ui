@@ -14,6 +14,7 @@ const notPublic = ["./renderer"]
 const documentedPackages = [
   "core",
   "react",
+  "react-native",
   "solid",
   "vue",
   "svelte",

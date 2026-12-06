@@ -10,6 +10,7 @@ import tseslint from "typescript-eslint"
 
 const react = [
   "packages/react/src/**/*.{ts,tsx}",
+  "packages/react-native/src/**/*.{ts,tsx}",
   "examples/*/react/**/*.tsx",
   "examples/components/*/react/**/*.tsx",
   "apps/playground/src/fixtures/**/react*.tsx",

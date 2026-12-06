@@ -21,7 +21,8 @@
     "size": "node scripts/size.mjs",
     "docs:packages": "node scripts/package-docs.mjs",
     "docs:perf": "node scripts/perf-docs.mjs",
-    "docs:prod": "pnpm --filter examples build && pnpm --filter docs build && pnpm --filter docs start"
+    "docs:prod": "pnpm --filter examples build && pnpm --filter docs build && pnpm --filter docs start",
+    "check:native": "node scripts/check-native.mjs"
   },
   "devDependencies": {
     "@changesets/cli": "^3.0.3",
@@ -36,5 +37,10 @@
     "rolldown": "1.2.12",
     "typescript": "catalog:",
     "typescript-eslint": "^8.72.1"
+  },
+  "pnpm": {
+    "overrides": {
+      "@expo/config-plugins@~55.0.10": "55.0.10"
+    }
   }
 }

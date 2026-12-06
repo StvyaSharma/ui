@@ -66,6 +66,9 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      - name: Native host boundary
+        run: pnpm check:native
+
       # Each framework's own lint rules. Errors from before this check ran are
       # listed in eslint-suppressions.json, so only new ones fail.
       - name: Framework lint
