@@ -8,3 +8,4 @@ export {
   normalizeRange,
   type NativeRangeOptions,
 } from "./foundation/forms/native-range"
+export { toggleNativeDisclosure } from "./foundation/forms/native-disclosure"

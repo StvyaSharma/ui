@@ -23,7 +23,8 @@
     "./slider": "./src/slider.tsx",
     "./progress": "./src/progress.tsx",
     "./input": "./src/input.tsx",
-    "./preferences": "./src/preferences.ts"
+    "./preferences": "./src/preferences.ts",
+    "./accordion": "./src/accordion.tsx"
   },
   "sideEffects": false,
   "files": [
@@ -103,6 +104,11 @@
         "types": "./dist/preferences.d.ts",
         "react-native": "./dist/preferences.js",
         "default": "./dist/preferences.js"
+      },
+      "./accordion": {
+        "types": "./dist/accordion.d.ts",
+        "react-native": "./dist/accordion.js",
+        "default": "./dist/accordion.js"
       }
     }
   },

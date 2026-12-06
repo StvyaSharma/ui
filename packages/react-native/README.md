@@ -118,7 +118,7 @@ platforms before a production release.
 
 Validation on December 6, 2026:
 
-- The native suite passes 20 tests, and the DOM-free core suite passes 14 tests.
+- The native suite passes 23 tests, and the DOM-free core suite passes 14 tests.
   The complete core suite passes 5,396 tests.
 - Repository lint, formatting, workspace type checks, package builds, packed
   consumers, and example builds pass. The packed native consumer checks all 14
@@ -139,7 +139,7 @@ Validation on December 6, 2026:
   and renderer assertions are not substitutes for those checks.
 
 The remaining web components and behaviors still need native designs and ports:
-accordion, alert dialog, autocomplete, avatar, calendar, carousel, color picker,
+alert dialog, autocomplete, avatar, calendar, carousel, color picker,
 combobox, command, date input and picker, drawer, field, file input, hover card,
 image and cropper, listbox, menu and menubar, meter, navigation menu, number and
 OTP inputs, overlays, pagination, password input, popover, rating, resizable,
@@ -152,3 +152,5 @@ exported as aliases to unrelated native controls.
 References: [React Native accessibility](https://reactnative.dev/docs/accessibility),
 [AccessibilityInfo](https://reactnative.dev/docs/accessibilityinfo), and
 [Modal](https://reactnative.dev/docs/modal).
+
+`toggleNativeDisclosure` in `@ui-sdk/core/native` computes the next accordion value list. `Accordion` takes arrays of item identifiers for `value` and `defaultValue`; set `multiple` to preserve other expanded items. Nested accordions own independent state.

@@ -1,5 +1,11 @@
 export { Button } from "./button"
 export {
+  Accordion,
+  AccordionItem,
+  AccordionTrigger,
+  AccordionPanel,
+} from "./accordion"
+export {
   Checkbox,
   CheckboxIndicator,
   type CheckboxProps,

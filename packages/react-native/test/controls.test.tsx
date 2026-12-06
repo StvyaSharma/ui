@@ -1,3 +1,9 @@
+import {
+  Accordion,
+  AccordionItem,
+  AccordionTrigger,
+  AccordionPanel,
+} from "../src/accordion"
 import * as React from "react"
 import { AccessibilityInfo, Modal, Text, View } from "react-native"
 import { act, fireEvent, render, screen } from "@testing-library/react-native"
@@ -412,5 +418,75 @@ test("dialog supporting text is explicitly exposed to native accessibility", () 
   expect(screen.getByText("Changes apply to this device.")).toHaveProp(
     "accessible",
     true
+  )
+})
+
+function Sections({
+  multiple = false,
+  cancel = false,
+}: {
+  multiple?: boolean
+  cancel?: boolean
+}) {
+  return (
+    <Accordion
+      multiple={multiple}
+      onValueChange={(_value, details) => {
+        if (cancel) {
+          details.cancel()
+        }
+      }}
+    >
+      <AccordionItem value="one">
+        <AccordionTrigger>
+          <Text>First section</Text>
+        </AccordionTrigger>
+        <AccordionPanel keepMounted>
+          <Text>First content</Text>
+        </AccordionPanel>
+      </AccordionItem>
+      <AccordionItem value="two">
+        <AccordionTrigger>
+          <Text>Second section</Text>
+        </AccordionTrigger>
+        <AccordionPanel keepMounted>
+          <Text>Second content</Text>
+        </AccordionPanel>
+      </AccordionItem>
+    </Accordion>
+  )
+}
+
+test("a single accordion closes the previous panel and isolates hidden content", () => {
+  render(<Sections />)
+  press(screen.getByRole("button", { name: "First section" }))
+  expect(screen.getByText("First content")).toBeTruthy()
+  press(screen.getByRole("button", { name: "Second section" }))
+  expect(screen.queryByText("First content")).toBeNull()
+  expect(screen.getByText("Second content")).toBeTruthy()
+  expect(screen.getByRole("button", { name: "Second section" })).toHaveProp(
+    "accessibilityState",
+    expect.objectContaining({ expanded: true })
+  )
+})
+
+test("a multiple accordion preserves expanded siblings and allows collapse", () => {
+  render(<Sections multiple />)
+  press(screen.getByRole("button", { name: "First section" }))
+  press(screen.getByRole("button", { name: "Second section" }))
+  expect(screen.getByText("First content")).toBeTruthy()
+  expect(screen.getByText("Second content")).toBeTruthy()
+  press(screen.getByRole("button", { name: "First section" }))
+  expect(screen.queryByText("First content")).toBeNull()
+  expect(screen.getByText("Second content")).toBeTruthy()
+})
+
+test("an accordion owner can cancel expansion", () => {
+  render(<Sections cancel />)
+  press(screen.getByRole("button", { name: "First section" }))
+  expect(screen.queryByText("First content")).toBeNull()
+  expect(screen.getByRole("button", { name: "First section" })).toHaveProp(
+    "accessibilityState",
+    expect.objectContaining({ expanded: false })
   )
 })
