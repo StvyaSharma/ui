@@ -41,16 +41,3 @@ The package's native-renderer tests run independently of Expo:
 ```sh
 bash scripts/test-slot.sh pnpm --filter @ui-sdk/react-native test
 ```
-
-## Token input example
-
-`TokenInputExample.tsx` adapts the UI SDK Token Input mention demo to native
-controls. Type `@` and filter people, choose a suggestion, continue typing, remove
-individual mentions, and send to inspect the structured text/token array.
-Duplicate mentions have separate identities. Named remove buttons and native
-announcements expose additions and removals to assistive technology.
-
-The native composer displays committed text and chips before its active text
-field. Clear restarts the message. It does not implement the web editor's inline
-caret model, token clipboard codec, deletion modes, shared undo, or trigger-menu
-keyboard navigation. No message is sent over the network.
