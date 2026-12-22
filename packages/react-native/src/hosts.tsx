@@ -74,7 +74,8 @@ function HostImage(props: HostProps) {
   return <Image {...(useNames(props) as { source: number })} />
 }
 
-function HostInput(props: HostProps) {
+// Android's text input takes no children beside its value, not even empty ones.
+function HostInput({ children: _, ...props }: HostProps) {
   const named = useNames(props)
   return (
     <TextInput

@@ -2,6 +2,7 @@
 // with the locale data a date library would bundle. Each date is formatted as
 // a UTC midnight in UTC, so neither the runtime's time zone nor daylight
 // saving can move it to another day.
+import { graphemes, gregorian } from "#host/intl"
 import { dateParts, type ISODate } from "./plain-date"
 
 // Calendars that share the Gregorian calendar's months and days, so a
@@ -34,7 +35,7 @@ function dateFormatter(
   if (!formatter) {
     formatter = new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" })
     if (!gregorianMonths.has(formatter.resolvedOptions().calendar)) {
-      formatter = new Intl.DateTimeFormat(locale, {
+      formatter = new Intl.DateTimeFormat(gregorian(locale), {
         ...options,
         calendar: "gregory",
         timeZone: "UTC",
@@ -120,14 +121,8 @@ function monthNames(
 // then read the same, as where every short name starts alike. Those keep the
 // short names whole.
 function twoLetter(names: string[]) {
-  const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" })
   const cut = names.map((name) =>
-    Array.from(
-      graphemes.segment(name.replace(/\.$/, "")),
-      (part) => part.segment
-    )
-      .slice(0, 2)
-      .join("")
+    graphemes(name.replace(/\.$/, "")).slice(0, 2).join("")
   )
   return new Set(cut).size === names.length ? cut : names
 }

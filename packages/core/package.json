@@ -31,6 +31,10 @@
       "react-native": "./src/host/native/env.ts",
       "default": "./src/host/dom/env.ts"
     },
+    "#host/intl": {
+      "react-native": "./src/host/native/intl.ts",
+      "default": "./src/host/dom/intl.ts"
+    },
     "#dev": {
       "development": "./src/foundation/kernel/dev.ts",
       "default": "./src/foundation/kernel/dev-stub.ts"
@@ -134,6 +138,16 @@
         "default": {
           "types": "./dist/host/dom/env.d.ts",
           "default": "./dist/host/dom/env.js"
+        }
+      },
+      "#host/intl": {
+        "react-native": {
+          "types": "./dist/host/native/intl.d.ts",
+          "default": "./dist/host/native/intl.js"
+        },
+        "default": {
+          "types": "./dist/host/dom/intl.d.ts",
+          "default": "./dist/host/dom/intl.js"
         }
       },
       "#dev": {

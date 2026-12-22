@@ -1,7 +1,7 @@
 // Lets core's drags follow a finger, through React Native's responder system.
 import type { BindDragOptions, NativePress } from "@ui-sdk/core/renderer"
 import * as React from "react"
-import { type GestureResponderEvent, type HostInstance } from "react-native"
+import type { GestureResponderEvent, HostInstance } from "react-native"
 import { pressEvent } from "./press-event"
 
 /** A finger's place, as the event core's pointer handlers read. */

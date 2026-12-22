@@ -1,5 +1,6 @@
 // Showing numbers in someone's language through `Intl.NumberFormat`, with
 // formatters built once per locale and options. Pure, so it runs on the server too.
+import { numberParts } from "#host/intl"
 import { decimalsOf } from "./steps"
 
 /**
@@ -86,9 +87,9 @@ function formatNumber(
   // Arabic "يومان" for 2 and -2 days, so the locale's minus sign goes first.
   if (
     value < 0 &&
-    !formatter.formatToParts(value).some((part) => part.type === "integer")
+    !numberParts(formatter, value).some((part) => part.type === "integer")
   ) {
-    const parts = formatter.formatToParts(-3)
+    const parts = numberParts(formatter, -3)
     const sign = parts.findIndex((part) => part.type === "minusSign")
     return `${parts
       .slice(0, sign + 1)
@@ -148,7 +149,7 @@ function formatNumberToParts(
       { type: "literal", value: format(value) },
     ] as Intl.NumberFormatPart[]
   }
-  return numberFormatter(locale, format).formatToParts(value)
+  return numberParts(numberFormatter(locale, format), value)
 }
 
 export {

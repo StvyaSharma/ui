@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "UI SDK",
+    "slug": "ui-sdk-example",
+    "version": "0.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": { "bundleIdentifier": "dev.uisdk.example" },
+    "android": { "package": "dev.uisdk.example" }
+  }
+}

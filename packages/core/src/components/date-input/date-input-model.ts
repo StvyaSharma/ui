@@ -1,6 +1,7 @@
 // Dates and times as segments: which a locale shows, in what order, and what
 // typing, arrow keys and clearing do to them. Values are the strings native
 // inputs submit: `YYYY-MM-DD`, `YYYY-MM-DDTHH:mm[:ss]` and `HH:mm[:ss]`.
+import { gregorian } from "#host/intl"
 import { daysInMonth, isoDate } from "../../foundation/date/plain-date"
 
 /**
@@ -124,7 +125,7 @@ function layoutOf(format: Format) {
   }
   const types = typesOf(format)
   const has = (type: EditableType) => types.includes(type)
-  const formatter = new Intl.DateTimeFormat(format.locale, {
+  const formatter = new Intl.DateTimeFormat(gregorian(format.locale, true), {
     timeZone: "UTC",
     calendar: "gregory",
     numberingSystem: "latn",

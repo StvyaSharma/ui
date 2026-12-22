@@ -3,6 +3,8 @@
 // doesn't) and older Chrome and Safari named it `weekInfo`, so a table of
 // CLDR's regions covers the rest.
 
+import { localeTag } from "#host/intl"
+
 // Regions whose week doesn't start on Monday, from CLDR's `weekData.firstDay`:
 // https://github.com/unicode-org/cldr-json/blob/main/cldr-json/cldr-core/supplemental/weekData.json
 const regionDays = new Map<string, number>()
@@ -43,7 +45,7 @@ function firstDayOfWeek(locale?: string) {
 function resolveFirstDay(locale: string | undefined) {
   let tag: Intl.Locale
   try {
-    tag = new Intl.Locale(
+    tag = localeTag(
       locale ?? new Intl.DateTimeFormat().resolvedOptions().locale
     )
   } catch {
