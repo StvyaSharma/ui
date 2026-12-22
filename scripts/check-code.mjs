@@ -184,9 +184,6 @@ const importLayersAllowlist = {
 
 // Public exports public-docs-pages lets through until a docs page names them.
 const undocumentedExports = new Set([
-  "AutocompleteItems",
-  "CommandItems",
-  "ListboxItems",
   "TokenInputTokenDef",
   "TriggerMenuItems",
   "createOverlays",

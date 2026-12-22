@@ -8,6 +8,7 @@
     "svelte",
     "solid",
     "web-components",
-    "angular"
+    "angular",
+    "react-native"
   ]
 }

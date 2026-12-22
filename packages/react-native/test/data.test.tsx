@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react-native"
+import { createPreference } from "@ui-sdk/core"
+import { act, fireEvent, render, screen } from "@testing-library/react-native"
 import { Text } from "react-native"
 import {
   Pagination,
@@ -9,6 +10,7 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "../src/pagination"
+import { usePreference } from "../src/preferences"
 import {
   Timeline,
   TimelineDescription,
@@ -133,4 +135,19 @@ test("a composed tree expands from its indicator", async () => {
     nativeEvent: { actionName: "collapse" },
   })
   expect(screen.queryByText("a.ts")).toBeNull()
+})
+
+test("a preference renders again when it changes", async () => {
+  const density = createPreference({
+    values: ["comfortable", "compact"],
+    defaultValue: "comfortable",
+    attribute: "data-density",
+  })
+  function Density() {
+    return <Text>{usePreference(density).value}</Text>
+  }
+  await render(<Density />)
+  expect(screen.getByText("comfortable")).toBeTruthy()
+  await act(() => void density.set("compact"))
+  expect(screen.getByText("compact")).toBeTruthy()
 })

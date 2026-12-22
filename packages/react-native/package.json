@@ -50,6 +50,7 @@
     "./pagination": "./src/pagination.tsx",
     "./password-input": "./src/password-input.tsx",
     "./popover": "./src/popover.tsx",
+    "./preferences": "./src/preferences.ts",
     "./primitive": "./src/primitive.ts",
     "./progress": "./src/progress.tsx",
     "./radio": "./src/radio.tsx",
@@ -225,6 +226,10 @@
       "./popover": {
         "types": "./dist/popover.d.ts",
         "default": "./dist/popover.js"
+      },
+      "./preferences": {
+        "types": "./dist/preferences.d.ts",
+        "default": "./dist/preferences.js"
       },
       "./primitive": {
         "types": "./dist/primitive.d.ts",

@@ -10,10 +10,10 @@ const config = getDefaultConfig(__dirname)
 
 config.watchFolders = Object.values(linked)
 config.resolver.extraNodeModules = linked
-// The packages have their own copies of React for their tests.
+// The packages have their own copies of React for their tests, and no Babel runtime.
 config.resolver.resolveRequest = (context, name, platform) =>
   context.resolveRequest(
-    /^(react|react-native)(\/|$)/.test(name)
+    /^(react|react-native|@babel\/runtime)(\/|$)/.test(name)
       ? { ...context, originModulePath: path.join(__dirname, "index.ts") }
       : context,
     name,

@@ -232,13 +232,14 @@ cd tests && PLAYGROUND_PORT=5310 ../scripts/test-slot.sh npx playwright test spe
 
 ## Unit tests
 
-`packages/*/test/*.test.ts` and `.test.tsx`, run by vitest in Node, with no browser:
+`packages/*/test/*.test.ts` and `.test.tsx`, run in Node with no browser, by vitest unless noted:
 
 - `packages/core/test`: the core's logic with no framework, like stores, ordering, positioning math, typeahead and each component's state machine. Some read budgets from `tests/perf/budgets.ts`, like `store-fanout.test.ts`.
 - `packages/core/test/*-everywhere.test.ts`: one rule checked on every component in `after-mount.cases.ts` or `component-cases.ts`, like `server-references-everywhere.test.ts`. When a bug could sit in more than one component, its test goes here, so the others are checked too.
 - `packages/react/test`, `packages/solid/test` and `packages/svelte/test`: server rendering for each component (`*-ssr.test.tsx`), merged props, and the package's exports.
 - `packages/vue/test`: server rendering for each component (`*-ssr.test.ts`), and which state changes render a part again (`slot-state.test.ts`).
 - `packages/web/test`: attributes, properties and lifecycle of the elements, in jsdom. Their behavior in a browser is covered by the `web` projects.
+- `packages/react-native/test`: the state and accessibility props of each component, in Jest with React Native Testing Library, since vitest can't run React Native's sources. It has no layout, so check gestures, popups and focus in `packages/react-native/example` on both systems.
 - `apps/docs`: the docs site's helpers, like search and the setup prompts.
 
 They run in the CI Unit tests job in the `affected`, `affected-engines`, `main` and `full` tiers.

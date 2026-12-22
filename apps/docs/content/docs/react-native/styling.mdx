@@ -1,0 +1,51 @@
+---
+title: Styling
+description: Style parts from their state, and render them as your own elements.
+---
+
+Parts come with no colors, borders, or spacing. Each takes the props of the React Native element it renders, so you style them the way you style the rest of your app.
+
+## Style by State
+
+Every part's `style` takes a value or a function of the part's state:
+
+```tsx
+<TabsTab
+  value="billing"
+  style={(state) => [styles.tab, state.selected && styles.tabSelected]}
+>
+  <Text>Billing</Text>
+</TabsTab>
+```
+
+The state is typed, so your editor lists what each part has. `children` can be a function too, for content that changes with the state:
+
+```tsx
+<Toggle>{(state) => <Text>{state.pressed ? "Saved" : "Save"}</Text>}</Toggle>
+```
+
+There are no `data-*` attributes or CSS variables here. What the web shows through those, you read from the state.
+
+## Text
+
+A part that renders a view wraps a plain string in `Text` for you, so `<MenuItem value="copy">Copy</MenuItem>` works. React Native text doesn't inherit styles from a view, so pass your own `Text` when you want to style it.
+
+## Render Your Own Element
+
+Pass `render` to use your own component in place of the element a part renders. It receives the part's props, and your component has to pass them on:
+
+```tsx
+<DialogTrigger render={<PrimaryButton title="Rename" />} />
+```
+
+Pass a function to place the props yourself, or to read the state:
+
+```tsx
+<SwitchThumb
+  render={(props, state) => <Animated.View {...props} layout={spring} />}
+/>
+```
+
+## Press Targets
+
+Give anything people press at least 44 by 44 points. When the visual is smaller, like a carousel's dots, `hitSlop` grows the area without changing the layout.

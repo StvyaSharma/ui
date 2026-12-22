@@ -1,0 +1,59 @@
+---
+title: Forms
+description: Label fields, show errors, and read their values.
+---
+
+React Native has no form element, so nothing submits on its own. Keep the values in your state, or read them from the callbacks, and send them from a button.
+
+## Label a Field
+
+`Field` connects a control to its label, description, and error:
+
+```tsx
+import {
+  Field,
+  FieldControl,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@ui-sdk/react-native/field"
+
+function NameField({ error }: { error?: string }) {
+  return (
+    <Field invalid={!!error}>
+      <FieldLabel>Name</FieldLabel>
+      <FieldControl style={styles.input} />
+      <FieldDescription>As on your passport</FieldDescription>
+      <FieldError>{error}</FieldError>
+    </Field>
+  )
+}
+```
+
+A screen reader says the label as the field's name, then the description and error. Pressing the label focuses the field.
+
+Checkbox, Switch, Select, Number Input, and the other controls join the field they're in, so they need no `FieldControl`.
+
+## Use Your Own Control
+
+Call `useFieldControl` in a control of your own, or pass it to `FieldControl` through `render`:
+
+```tsx
+<FieldControl render={<PhoneInput country="IN" />} />
+```
+
+## Focus a Field
+
+A controller's `focus()` does nothing on native. Use a ref to the control, typed as React Native's `TextInputInstance`:
+
+```tsx
+const name = useRef<TextInputInstance>(null)
+
+<FieldControl ref={name} />
+
+name.current?.focus()
+```
+
+## Numbers, Dates, and Codes
+
+[Number Input](/docs/react-native/components#number-input), [Date Input](/docs/react-native/components#date-input), and [OTP Input](/docs/react-native/components#otp-input) open the right keyboard for what they take. Their values are the same types as on the web: a number, a string like `"2026-12-22"`, and a string of digits.

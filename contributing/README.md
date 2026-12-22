@@ -16,7 +16,7 @@ Everything you need to work on ui-sdk, for people and agents alike. Start with t
 
 ## The repo
 
-- `packages/core`: the behaviors, primitives and kernel, with no framework, and in `skills/` the skill that ships to people building with ui-sdk (`ui-sdk`). `packages/react`, `vue`, `svelte`, `solid`, `web` and `angular` render them.
+- `packages/core`: the behaviors, primitives and kernel, with no framework, and in `skills/` the skill that ships to people building with ui-sdk (`ui-sdk`). `packages/react`, `vue`, `svelte`, `solid`, `web`, `angular` and `react-native` render them.
 - `apps/docs`: the docs site, which also serves the compiled examples.
 - `apps/playground`: the fixtures the browser specs open, one folder per component and framework.
 - `examples`: every docs example, in every framework, compiled by Vite into `apps/docs/public/examples`.
@@ -27,6 +27,8 @@ Everything you need to work on ui-sdk, for people and agents alike. Start with t
 ## Where things stand
 
 Every component in `packages/core/src/components/` ships in six frameworks: React, Vue, Svelte 5, Solid 2, web components and Angular. Each has specs, docs and examples in every framework, and a kitchen sink in React, Vue and web components. Finishing what exists comes before new components.
+
+React Native has every component except seven that depend on a browser, tested with Jest and, by hand, on a simulator and an emulator.
 
 ## How we work
 

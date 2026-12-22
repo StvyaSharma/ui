@@ -1,0 +1,52 @@
+---
+title: Differences from Web
+description: Move from @ui-sdk/react to React Native, or share code between them.
+---
+
+Part names, options, change reasons, `details.cancel()`, controlled props, and controllers work the same in both packages. This page lists what changes.
+
+## What You Write Differently
+
+| On the web                         | On React Native                                      |
+| ---------------------------------- | ---------------------------------------------------- |
+| `className` and `data-*` selectors | `style={(state) => ...}`                             |
+| CSS variables, like a popup's size | Not needed. Popups size themselves to fit the screen |
+| `onClick`                          | `onPress`                                            |
+| CSS transitions                    | `animation` on a popup's content                     |
+| `render={<a href="/" />}`          | `render` with your own component                     |
+| A controller's `focus()`           | A ref to the part, a `HostInstance`                  |
+
+`event.preventDefault()` in your `onPress` still skips what the part would have done.
+
+## What Isn't Here
+
+These options have no meaning on a phone, so the types leave them out:
+
+- **Forms**: `form`, and a hidden input for each control.
+- **Popups**: `container`, `presentation`, `modal`, and `inline`. A popup always opens over the whole screen.
+- **Mounting**: `keepMounted` on popups.
+- **Hover and keys**: `openOnHover`, `delay`, `shortcut`, and `Shortcut` parts.
+- **Preferences**: the `Preferences` component, which puts attributes on the page. [`usePreference`](/docs/react-native/custom-parts#read-a-preference) works.
+
+Arrow keys and other hardware keyboard navigation aren't supported yet.
+
+## Web-Only Components
+
+Scroll Area, Menubar, Navigation Menu, Hover Card, Token Input, Trigger Menu, and File Input depend on hover, a mouse, or the browser's editor and file picker. Use React Native's `ScrollView`, a [Menu](/docs/react-native/components#menu), or an image or document picker library.
+
+## Languages
+
+Dates and numbers follow the device's locale, or the `locale` you pass. Hermes, React Native's JavaScript engine, leaves out parts of `Intl`, so two things differ:
+
+- A date segment's name for screen readers, like "month", is in English. Pass your own `aria-label` on a segment to translate it.
+- Compact numbers, like "1.2K", show in full on iOS.
+
+Right to left follows `I18nManager.isRTL`, for the whole app.
+
+## Share Code
+
+Import from the package for each platform, and keep your state and callbacks in a shared file. A [primitive of your own](/docs/react-native/custom-parts) can be one file for both.
+
+## Not Checked Yet
+
+We've read each component's names, roles, and values from the accessibility tree on an iOS simulator and an Android emulator. What VoiceOver and TalkBack say on a real device hasn't been checked.

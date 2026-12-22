@@ -6,6 +6,7 @@
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "ios": { "bundleIdentifier": "dev.uisdk.example" },
-    "android": { "package": "dev.uisdk.example" }
+    "android": { "package": "dev.uisdk.example" },
+    "experiments": { "tsconfigPaths": false }
   }
 }
