@@ -1,4 +1,4 @@
-import { type ToastRegionInternalOptions } from "@ui-sdk/core/renderer"
+import type { ToastRegionInternalOptions } from "@ui-sdk/core/renderer"
 import {
   swipeDirections,
   swipeOffset,

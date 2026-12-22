@@ -183,6 +183,9 @@
     }
   },
   "packages/react-native/src/image-cropper.tsx": {
+    "react-hooks/immutability": {
+      "count": 1
+    },
     "react-hooks/refs": {
       "count": 4
     }

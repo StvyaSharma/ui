@@ -1,6 +1,6 @@
 # React Native decisions
 
-Last reviewed: `REPLACE`
+Last reviewed: 2026-12-22, the whole package at `439f304e`.
 
 - **A package of its own, beside `@ui-sdk/react`.** Same part names, options, reasons and controllers. `style` as a function of state replaces `className`, `data-*` and CSS variables.
 - **Core's primitives, not a second engine.** A behavior fixed in core is fixed here.

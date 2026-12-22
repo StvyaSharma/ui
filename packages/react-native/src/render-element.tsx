@@ -66,7 +66,7 @@ const mergedRefs = new WeakMap<
 
 function setRef(ref: React.Ref<unknown>, el: unknown) {
   if (typeof ref === "function") {
-    return ref(el)
+    return ref(el) as unknown
   }
   if (ref) {
     ;(ref as React.RefObject<unknown>).current = el
