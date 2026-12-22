@@ -152,6 +152,17 @@ export {
   renderedAt,
 } from "./foundation/platform/platform"
 export { isButtonType, takesButtonType } from "./foundation/kernel/button-type"
+export type {
+  BindDragOptions,
+  NativePress,
+} from "./foundation/drag-and-drop/pointer"
+export {
+  areaGradient,
+  channelGradient,
+  channelOf,
+  defaultAxes,
+  withChannel,
+} from "./components/color-picker/color-picker-channels"
 export { chooseSnapTarget } from "./foundation/motion/projection"
 export {
   findSnapIndex,

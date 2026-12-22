@@ -28,8 +28,10 @@
     "./avatar": "./src/avatar.tsx",
     "./button": "./src/button.tsx",
     "./calendar": "./src/calendar.tsx",
+    "./carousel": "./src/carousel.tsx",
     "./checkbox": "./src/checkbox.tsx",
     "./collapsible": "./src/collapsible.tsx",
+    "./color-picker": "./src/color-picker.tsx",
     "./combobox": "./src/combobox.tsx",
     "./command": "./src/command.tsx",
     "./date-input": "./src/date-input.tsx",
@@ -37,6 +39,7 @@
     "./dialog": "./src/dialog.tsx",
     "./drawer": "./src/drawer.tsx",
     "./field": "./src/field.tsx",
+    "./image-cropper": "./src/image-cropper.tsx",
     "./input": "./src/input.tsx",
     "./label": "./src/label.tsx",
     "./listbox": "./src/listbox.tsx",
@@ -51,9 +54,11 @@
     "./progress": "./src/progress.tsx",
     "./radio": "./src/radio.tsx",
     "./rating": "./src/rating.tsx",
+    "./resizable": "./src/resizable.tsx",
     "./segmented-control": "./src/segmented-control.tsx",
     "./select": "./src/select.tsx",
     "./separator": "./src/separator.tsx",
+    "./slider": "./src/slider.tsx",
     "./stepper": "./src/stepper.tsx",
     "./switch": "./src/switch.tsx",
     "./tabs": "./src/tabs.tsx",
@@ -65,6 +70,7 @@
     "./toolbar": "./src/toolbar.tsx",
     "./tooltip": "./src/tooltip.tsx",
     "./tree": "./src/tree.tsx",
+    "./waterfall": "./src/waterfall.tsx",
     "./package.json": "./package.json"
   },
   "files": [
@@ -132,6 +138,10 @@
         "types": "./dist/calendar.d.ts",
         "default": "./dist/calendar.js"
       },
+      "./carousel": {
+        "types": "./dist/carousel.d.ts",
+        "default": "./dist/carousel.js"
+      },
       "./checkbox": {
         "types": "./dist/checkbox.d.ts",
         "default": "./dist/checkbox.js"
@@ -139,6 +149,10 @@
       "./collapsible": {
         "types": "./dist/collapsible.d.ts",
         "default": "./dist/collapsible.js"
+      },
+      "./color-picker": {
+        "types": "./dist/color-picker.d.ts",
+        "default": "./dist/color-picker.js"
       },
       "./combobox": {
         "types": "./dist/combobox.d.ts",
@@ -167,6 +181,10 @@
       "./field": {
         "types": "./dist/field.d.ts",
         "default": "./dist/field.js"
+      },
+      "./image-cropper": {
+        "types": "./dist/image-cropper.d.ts",
+        "default": "./dist/image-cropper.js"
       },
       "./input": {
         "types": "./dist/input.d.ts",
@@ -224,6 +242,10 @@
         "types": "./dist/rating.d.ts",
         "default": "./dist/rating.js"
       },
+      "./resizable": {
+        "types": "./dist/resizable.d.ts",
+        "default": "./dist/resizable.js"
+      },
       "./segmented-control": {
         "types": "./dist/segmented-control.d.ts",
         "default": "./dist/segmented-control.js"
@@ -235,6 +257,10 @@
       "./separator": {
         "types": "./dist/separator.d.ts",
         "default": "./dist/separator.js"
+      },
+      "./slider": {
+        "types": "./dist/slider.d.ts",
+        "default": "./dist/slider.js"
       },
       "./stepper": {
         "types": "./dist/stepper.d.ts",
@@ -279,6 +305,10 @@
       "./tree": {
         "types": "./dist/tree.d.ts",
         "default": "./dist/tree.js"
+      },
+      "./waterfall": {
+        "types": "./dist/waterfall.d.ts",
+        "default": "./dist/waterfall.js"
       },
       "./package.json": "./package.json"
     }

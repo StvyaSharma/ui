@@ -140,7 +140,7 @@ function createArea<State extends object>(
         event,
       })
       // Focus goes to the thumb, so the keyboard picks up where the pointer left off.
-      const thumb = el.querySelector<HTMLElement>("[data-area-thumb]")
+      const thumb = el.querySelector?.<HTMLElement>("[data-area-thumb]")
       thumb?.focus({ preventScroll: true })
       // The commit names what changed the value last, as a slider's does.
       let reason: "track-press" | "drag" = "track-press"
@@ -187,7 +187,7 @@ function createArea<State extends object>(
       const ay = y()
       const current = value()
       const times = event.shiftKey ? 10 : 1
-      const rtl = event.target instanceof Element && isRTL(event.target)
+      const rtl = isRTL(event.target as Element | null)
       let next: AreaValue | undefined
       if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
         const sign = (event.key === "ArrowRight" ? 1 : -1) * (rtl ? -1 : 1)

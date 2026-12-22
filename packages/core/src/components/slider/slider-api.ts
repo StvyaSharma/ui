@@ -172,6 +172,13 @@ function submitted(state: State) {
     : String(state.value)
 }
 
+function thumbUnder(event: PointerEvent, control: HTMLElement) {
+  const pressed = (event.target as Element).closest?.<HTMLElement>(
+    '[data-slot="slider-thumb"]'
+  )
+  return pressed && control.contains(pressed) ? pressed : undefined
+}
+
 type Gesture = {
   // Null while a press on stacked thumbs waits for the first move to pick one.
   index: number | null
@@ -259,17 +266,14 @@ function sliderApiBody(
     start: number | number[],
     reason: SliderValueChangeReason,
     event?: Event,
-    thumb: number | null = null,
-    notify = true
+    thumb: number | null = null
   ) {
     const value = store.get().value
     if (sameValue(start, value)) {
       return
     }
     commitValue("value", value, { reason, event, thumb })
-    if (notify) {
-      dispatchChange(formElement(), ["change"])
-    }
+    dispatchChange(formElement(), ["change"])
   }
 
   const thumbInput = (index: number) =>
@@ -305,19 +309,18 @@ function sliderApiBody(
     focus: (thumb = 0) => thumbInput(thumb)?.focus(),
     internal: {
       // A press on the web: the track's box is read once, so moves never read layout.
-      press(event: PointerEvent, control: HTMLElement) {
+      press(
+        event: PointerEvent,
+        control: HTMLElement,
+        pressedThumb = thumbUnder(event, control),
+        thumb = pressedThumb
+          ? Number(pressedThumb.getAttribute("data-index") ?? 0)
+          : null
+      ) {
         if (!drags.accepts(event) || isLocked(store.get()) || gesture) {
           return
         }
         const vertical = store.get().orientation === "vertical"
-        const pressed = (event.target as Element).closest<HTMLElement>(
-          '[data-slot="slider-thumb"]'
-        )
-        const pressedThumb =
-          pressed && control.contains(pressed) ? pressed : undefined
-        const thumb = pressedThumb
-          ? Number(pressedThumb.getAttribute("data-index") ?? 0)
-          : null
         const rect = travel(
           (element("track") ?? control).getBoundingClientRect(),
           vertical,
@@ -423,17 +426,15 @@ function sliderApiBody(
         if (store.get().readOnly) {
           return
         }
-        const start = store.get().value
+        const next = moveThumb(values(), index, target, range())
+        const reason = "accessibility-adjust"
         // The thumb's range input fired `input`, and fires `change`, which
         // bubble to the form already, so the slider adds none of its own.
-        setValues(
-          moveThumb(values(), index, target, range()),
-          "accessibility-adjust",
-          event,
-          index,
-          false
-        )
-        commit(start, "accessibility-adjust", event, index, false)
+        if (setValues(next, reason, event, index, false)) {
+          // A controlled value only arrives with the owner's next render.
+          const value = shaped(next as number[], store.get().value)
+          commitValue("value", value, { reason, event, thumb: index })
+        }
       },
       keydown(event: KeyboardEvent, index: number, input: HTMLElement) {
         const state = store.get()

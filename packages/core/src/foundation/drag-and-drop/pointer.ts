@@ -55,6 +55,11 @@ type BindDragOptions = {
   cancelOnEscape?: boolean
 }
 
+// React Native has no document to listen on, so its presses follow themselves.
+type NativePress = PointerEvent & {
+  follow?: (options: BindDragOptions) => () => void
+}
+
 /**
  * Follows the pointer that pressed `el` until it lifts, for a drag of your
  * own: a slider, a splitter, an item dragged to a new place. Uses pointer
@@ -86,6 +91,10 @@ function bindDrag(
   options: BindDragOptions
 ) {
   followed.add(down)
+  const { follow } = down as NativePress
+  if (follow) {
+    return follow(options)
+  }
   const view = el.ownerDocument.defaultView ?? window
   const pointerId = down.pointerId
   let frame = 0
@@ -497,6 +506,7 @@ export {
   isDrag,
   isDragPress,
   lostPointer,
+  type NativePress,
   type PointerSample,
   repeatWhileHeld,
   swallowNextClick,

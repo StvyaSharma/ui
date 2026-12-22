@@ -103,13 +103,12 @@ function nativeStyle(css: string) {
 
 // React Native reads no state out for these roles, and does for the plain ones.
 const spokenRoles: Record<string, string> = {
-  gridcell: "button",
   menuitemcheckbox: "checkbox",
   menuitemradio: "radio",
 }
 
 /** A slot's HTML attributes as React Native props. Those with no native meaning are left out. */
-function nativeProps(slotAttrs: Attrs) {
+function nativeProps(slotAttrs: Attrs, pressable = false) {
   const props: Record<string, any> = {}
   for (const name in slotAttrs) {
     const value = slotAttrs[name]
@@ -117,7 +116,8 @@ function nativeProps(slotAttrs: Attrs) {
       continue
     }
     if (name === "role") {
-      props.role = spokenRoles[value] ?? value
+      const cell = pressable ? "button" : "cell"
+      props.role = value === "gridcell" ? cell : (spokenRoles[value] ?? value)
     } else if (flags.has(name)) {
       props[name] = value === "true"
     } else if (numbers.has(name)) {
@@ -129,7 +129,7 @@ function nativeProps(slotAttrs: Attrs) {
     } else if (name === "aria-pressed" || name === "aria-current") {
       props["aria-selected"] ??= value !== "false"
     } else if (name === "style") {
-      props.style = nativeStyle(value)
+      props.style = { ...nativeStyle(value), ...props.style }
     } else if (name === "disabled") {
       props["aria-disabled"] = true
     } else if (name === "hidden") {
@@ -192,7 +192,8 @@ function elementPropsFromAttrs(
       slotAttrs,
       (name) => user[name] != null,
       (name) => user[name]
-    )
+    ),
+    press !== undefined
   )
   for (const name in own) {
     result[name] =

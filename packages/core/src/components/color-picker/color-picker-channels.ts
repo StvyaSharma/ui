@@ -160,11 +160,16 @@ const cssOf = (color: Color) =>
 
 // A track's background: the color as the channel runs from its start to its
 // end, the rest held. Hues take more stops, so the gradient follows the wheel.
-function channelGradient(color: Color, spec: ChannelSpec, direction: string) {
+function channelGradient(
+  color: Color,
+  spec: ChannelSpec,
+  direction: string,
+  write = cssOf
+) {
   const count = spec.unit === "°" ? 13 : spec.index === 3 ? 2 : 5
   const stops = Array.from({ length: count }, (_, at) => {
     const stop = withChannel(color, spec, (spec.max * at) / (count - 1))
-    return cssOf(spec.index === 3 ? stop : { ...stop, alpha: 1 })
+    return write(spec.index === 3 ? stop : { ...stop, alpha: 1 })
   })
   return `linear-gradient(${direction}, ${stops.join(", ")})`
 }

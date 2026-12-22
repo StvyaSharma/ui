@@ -64,6 +64,12 @@ type CarouselMeasure = {
   first?: number
 }
 
+/** What scrolls the slides in React Native. */
+type NativeScroller = Pick<
+  CarouselMotion,
+  "position" | "isHeld" | "isMoving" | "moveTo"
+>
+
 type State = {
   page: number
   playing: boolean
@@ -893,6 +899,27 @@ function carouselApiBody(
       bindRoot,
       bindViewport,
       onViewportKeyDown,
+      // React Native measures and scrolls the slides itself, and says when to pause.
+      native: {
+        connect(scroller: NativeScroller) {
+          motion = scroller as unknown as CarouselMotion
+          return () => {
+            motion = undefined
+          }
+        },
+        layout(measure: CarouselMeasure) {
+          readDirection()
+          applyLayout(measure)
+        },
+        // Where each page rests, in the order they rest.
+        positions: () =>
+          visual.map((index) => clamp(layout[index].position, 0, maxScroll)),
+        scrolled: updateInView,
+        rested: onScrollRest,
+        setPaused: autoplay.setPaused,
+        rotate: runRotation,
+      },
+      store,
       bindItem(el: HTMLElement, key: string) {
         resizeObserver?.observe(el)
         queueMeasure()
