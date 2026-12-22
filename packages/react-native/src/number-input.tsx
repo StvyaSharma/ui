@@ -6,13 +6,15 @@ import {
   type NumberInputState,
 } from "@ui-sdk/core/number-input"
 import * as React from "react"
-import type { GestureResponderEvent } from "react-native"
+import { Platform, type GestureResponderEvent } from "react-native"
+import { useRead } from "./follow"
 import {
   controlRender,
   useFieldControl,
   useFieldControlId,
 } from "./field-context"
 import { pressEvent } from "./press-event"
+import { prevented } from "./render-element"
 import { inputEvent, type Native, useFieldFocus } from "./text-control"
 import {
   createParts,
@@ -68,24 +70,24 @@ function NumberInputControl({
   const { instance, api } = useHandle(numberInput)
   const { commitText, type } = api.internal
   const focus = useFieldFocus(props)
-  const text = React.useSyncExternalStore(
-    instance.subscribe,
-    () => instance.get().text
+  const text = useRead(instance, (state) => state.text)
+  const editable = useRead(
+    instance,
+    (state) => !state.disabled && !state.readOnly
   )
-  const { disabled, readOnly, min } = instance.get()
+  const signed = useRead(instance, (state) => state.min < 0)
   return usePart(
     numberInput,
     "control",
     {},
     {
       autoCorrect: false,
-      // iOS has no minus on its number pads.
-      keyboardType: min < 0 ? "numbers-and-punctuation" : "decimal-pad",
+      keyboardType: signed ? signedPad : "decimal-pad",
       accessibilityActions: [{ name: "increment" }, { name: "decrement" }],
       ...props,
       ...focus,
       value: text,
-      editable: !disabled && !readOnly,
+      editable,
       onAccessibilityAction(event) {
         onAccessibilityAction?.(event)
         const { actionName } = event.nativeEvent
@@ -110,6 +112,9 @@ function NumberInputControl({
     "input"
   )
 }
+
+// iOS has no minus on its number pads, and Android doesn't know the keyboard that does.
+const signedPad = Platform.OS === "ios" ? "numbers-and-punctuation" : "numeric"
 
 type Api = ReturnType<typeof useHandle<typeof numberInput>>["api"]
 
@@ -136,10 +141,15 @@ function useStepButton(
       ...props,
       onPress(event) {
         onPress?.(event)
-        step(api, direction, event)
+        if (!prevented(event)) {
+          step(api, direction, event)
+        }
       },
       onLongPress(event) {
         onLongPress?.(event)
+        if (prevented(event)) {
+          return
+        }
         step(api, direction, event)
         repeating.current = setInterval(() => step(api, direction, event), 60)
       },

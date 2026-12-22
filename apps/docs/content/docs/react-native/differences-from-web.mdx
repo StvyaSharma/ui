@@ -20,12 +20,12 @@ Part names, options, change reasons, `details.cancel()`, controlled props, and c
 
 ## What Isn't Here
 
-These options have no meaning on a phone, so the types leave them out:
+These options have no meaning on a phone. The types leave them out, except where noted:
 
-- **Forms**: `form`, and a hidden input for each control.
+- **Forms**: `form`, and a hidden input for each control. Checkbox, Radio, Rating, Segmented Control, and Switch still accept `form`, and it does nothing.
 - **Popups**: `container`, `presentation`, `modal`, and `inline`. A popup always opens over the whole screen.
 - **Mounting**: `keepMounted` on popups.
-- **Hover and keys**: `openOnHover`, `delay`, `shortcut`, and `Shortcut` parts.
+- **Hover and keys**: `openOnHover`, `delay`, `shortcut`, and `Shortcut` parts. Rating still accepts `previewOnHover`, and it does nothing.
 - **Preferences**: the `Preferences` component, which puts attributes on the page. [`usePreference`](/docs/react-native/custom-parts#read-a-preference) works.
 
 Arrow keys and other hardware keyboard navigation aren't supported yet.

@@ -19,8 +19,11 @@ function thumbPlace(percent: number, { vertical = false, edge = false } = {}) {
       ? {
           position: "absolute",
           bottom: at,
-          left: "50%",
-          transform: [{ translateX: "-50%" }, { translateY: `${back}%` }],
+          start: "50%",
+          transform: [
+            { translateX: I18nManager.isRTL ? "50%" : "-50%" },
+            { translateY: `${back}%` },
+          ],
         }
       : {
           position: "absolute",

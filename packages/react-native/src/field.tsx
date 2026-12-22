@@ -32,6 +32,9 @@ const DescribedContext = React.createContext<
   FieldHandle | FieldSetHandle | null
 >(null)
 
+// Whether the field was on screen before, so an error that mounts later is announced.
+const ShownContext = React.createContext({ current: false })
+
 // A part tells its field its id, so the control can take its text.
 function useRegister(register: () => (() => void) | undefined, id: string) {
   React.useEffect(register, [id])
@@ -54,11 +57,20 @@ function Field({
     [field, name, disabled]
   )
   React.useLayoutEffect(() => field.api.internal.wire({}), [field.api])
+  const shown = React.useRef(false)
+  React.useEffect(() => {
+    shown.current = true
+    return () => {
+      shown.current = false
+    }
+  }, [])
   return (
     <FieldContext.Provider value={context}>
-      <DescribedContext.Provider value={field}>
-        {usePart(field, "root", {}, props, "view")}
-      </DescribedContext.Provider>
+      <ShownContext.Provider value={shown}>
+        <DescribedContext.Provider value={field}>
+          {usePart(field, "root", {}, props, "view")}
+        </DescribedContext.Provider>
+      </ShownContext.Provider>
     </FieldContext.Provider>
   )
 }
@@ -149,7 +161,8 @@ function FieldError({
     () => (isShown ? field.api.internal.register("errors", id) : undefined),
     `${id} ${isShown}`
   )
-  useAnnouncement(isShown ? props.children : undefined)
+  const shown = React.useContext(ShownContext)
+  useAnnouncement(isShown ? props.children : undefined, shown)
   return error
 }
 

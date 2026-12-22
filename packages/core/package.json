@@ -113,6 +113,7 @@
     "./history": "./src/page/history/history.ts",
     "./gesture": "./src/foundation/motion/gesture.ts",
     "./renderer": "./src/renderer.ts",
+    "./renderer/native": "./src/renderer-native.ts",
     "./testing": "./src/testing.ts",
     "./internal/*": "./src/*.ts",
     "./layer.css": "./src/layer.css",
@@ -443,6 +444,10 @@
       "./renderer": {
         "types": "./dist/renderer.d.ts",
         "default": "./dist/renderer.js"
+      },
+      "./renderer/native": {
+        "types": "./dist/renderer-native.d.ts",
+        "default": "./dist/renderer-native.js"
       },
       "./testing": {
         "types": "./dist/testing.d.ts",

@@ -3,7 +3,7 @@ import {
   chooseSnapTarget,
   findSnapIndex,
   resolveSnapPoints,
-} from "@ui-sdk/core/renderer"
+} from "@ui-sdk/core/renderer/native"
 import * as React from "react"
 import {
   Animated,
@@ -162,13 +162,29 @@ function DrawerSheet({
     settle(speed)
   }
 
-  const latest = React.useRef({ hidden, at, release, resolved, size })
+  const latest = React.useRef({
+    hidden,
+    at,
+    release,
+    resolved,
+    size,
+    vertical,
+    away,
+  })
   React.useLayoutEffect(() => {
-    latest.current = { hidden, at, release, resolved, size }
+    latest.current = {
+      hidden,
+      at,
+      release,
+      resolved,
+      size,
+      vertical,
+      away,
+    }
   })
   const [pan] = React.useState(() => {
     const along = ({ dx, dy }: { dx: number; dy: number }) =>
-      (vertical ? dy : dx) * away
+      (latest.current.vertical ? dy : dx) * latest.current.away
     const finish = (
       event: GestureResponderEvent,
       gesture: { dx: number; dy: number; vx: number; vy: number }
@@ -179,9 +195,10 @@ function DrawerSheet({
         along({ dx: gesture.vx, dy: gesture.vy })
       )
     return PanResponder.create({
-      onMoveShouldSetPanResponder: (_, { dx, dy }) =>
-        Math.abs(vertical ? dy : dx) > 8 &&
-        Math.abs(vertical ? dy : dx) > Math.abs(vertical ? dx : dy),
+      onMoveShouldSetPanResponder(_, { dx, dy }) {
+        const [along, across] = latest.current.vertical ? [dy, dx] : [dx, dy]
+        return Math.abs(along) > 8 && Math.abs(along) > Math.abs(across)
+      },
       onPanResponderGrant: () => events.drag(true),
       onPanResponderMove(_, gesture) {
         const { size: full, resolved: points } = latest.current

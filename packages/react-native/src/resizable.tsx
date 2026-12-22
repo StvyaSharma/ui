@@ -295,7 +295,7 @@ function ResizableHandle({
         dragBy((((along(sample) - from) * sign) / space) * 100, sample.event),
       onEnd: (end) => endDrag(end),
     })
-  })
+  }, disabled || context.state.disabled)
   React.useLayoutEffect(() => {
     handles.set(id, drag.ref.current)
     schedule()
@@ -319,14 +319,13 @@ function ResizableHandle({
     accessibilityRole: "adjustable",
     accessibilityActions: [...stepActions, { name: "toggle" }],
     hitSlop: 12,
-    ...props,
+    ...drag.on(props),
     role: undefined,
     "aria-valuemin": value ? Math.round(value.min) : undefined,
     "aria-valuemax": value ? Math.round(value.max) : undefined,
     "aria-valuenow": value ? Math.round(value.now) : undefined,
     // iOS reads a percentage of its own from a range that starts above 0.
     "aria-valuetext": value ? `${Math.round(value.now)}%` : undefined,
-    ...drag.handlers,
     ref: ref ? mergeRefs(ref, drag.ref) : drag.ref,
     onAccessibilityAction(event) {
       const el = undefined as unknown as HTMLElement

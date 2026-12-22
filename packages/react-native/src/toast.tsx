@@ -1,9 +1,9 @@
+import { type ToastRegionInternalOptions } from "@ui-sdk/core/renderer"
 import {
   swipeDirections,
   swipeOffset,
   swipeOutcome,
-  type ToastRegionInternalOptions,
-} from "@ui-sdk/core/renderer"
+} from "@ui-sdk/core/renderer/native"
 import {
   createToaster as createCoreToaster,
   toast as coreToast,
@@ -163,9 +163,12 @@ function Toast(props: PartProps<"view", ToastState>) {
     { id },
     {
       ...props,
-      onAccessibilityEscape: () =>
-        dismissible !== false &&
-        void api.internal.close(id, "escape-key", pressEvent()),
+      onAccessibilityEscape() {
+        props.onAccessibilityEscape?.()
+        if (dismissible !== false) {
+          api.internal.close(id, "escape-key", pressEvent())
+        }
+      },
     }
   )
   return element && <Animated.View {...swipe}>{element}</Animated.View>
@@ -231,6 +234,8 @@ function useSwipe(
       onPanResponderTerminate: (_, gesture) => end(false, gesture),
     })
   })
+  // A toast that goes mid-swipe hears no release.
+  React.useEffect(() => () => region.api.resume("swipe"), [region.api])
   return {
     ...pan.panHandlers,
     style: { transform: offset.getTranslateTransform() },

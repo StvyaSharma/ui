@@ -179,7 +179,7 @@ function ContextTriggerPart({
           return
         }
         const { pageX: x, pageY: y } = event.nativeEvent
-        anchorAt(menu, x, y)
+        anchorAt(menu, x, y, event.currentTarget)
         menu.api.internal.contextOpen(
           { x, y },
           { event: pressEvent(event), by: "touch", key: id, payload }

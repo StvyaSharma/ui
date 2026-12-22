@@ -23,7 +23,7 @@ import {
   channelOf,
   defaultAxes,
   withChannel,
-} from "@ui-sdk/core/renderer"
+} from "@ui-sdk/core/renderer/native"
 import * as React from "react"
 import { I18nManager, StyleSheet, View, type ViewProps } from "react-native"
 import { useDrag } from "./drag"
@@ -117,13 +117,13 @@ function ColorPickerArea({
   ...props
 }: PartProps<"view", ColorPickerState> & ColorPickerAreaProps) {
   const picker = usePicker()
-  const drag = useDrag((event, el) =>
-    picker.api.internal.areaPointerdown(event, el, x, y)
+  const drag = useDrag(
+    (event, el) => picker.api.internal.areaPointerdown(event, el, x, y),
+    picker.state.disabled
   )
   const axes = React.useMemo(() => ({ x, y }), [x, y])
   const area = usePart(picker, "area", axes, {
-    ...props,
-    ...drag.handlers,
+    ...drag.on(props),
     ref: ref ? mergeRefs(ref, drag.ref) : drag.ref,
     style: under(({ color, space }: ColorPickerState) => {
       const own = defaultAxes[space]
@@ -258,16 +258,17 @@ function ColorPickerSlider({
   const picker = usePicker()
   // Its own key, so a picker can hold several.
   const id = React.useId()
-  const drag = useDrag((event, el) =>
-    picker.api.internal.sliderPointerdown(event, el, channel, orientation)
+  const drag = useDrag(
+    (event, el) =>
+      picker.api.internal.sliderPointerdown(event, el, channel, orientation),
+    picker.state.disabled
   )
   const context = React.useMemo(
     () => ({ id, channel, orientation }),
     [id, channel, orientation]
   )
   const slider = usePart(picker, "slider", context, {
-    ...props,
-    ...drag.handlers,
+    ...drag.on(props),
     ref: ref ? mergeRefs(ref, drag.ref) : drag.ref,
     style: under((state: ColorPickerSliderState) => {
       const spec = channelOf(state.space, state.channel)
@@ -390,7 +391,11 @@ function ColorPickerChannelInput({
   const digits = Math.max(0, -Math.floor(Math.log10(step)))
   const commit = () => {
     if (draft !== null) {
-      setChannelValue(channel, parseFloat(draft), inputEvent())
+      setChannelValue(
+        channel,
+        parseFloat(draft.replace(",", ".")),
+        inputEvent()
+      )
     }
     setDraft(null)
   }

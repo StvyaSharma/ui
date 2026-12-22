@@ -426,13 +426,17 @@ function sliderApiBody(
         if (store.get().readOnly) {
           return
         }
+        const start = store.get().value
         const next = moveThumb(values(), index, target, range())
         const reason = "accessibility-adjust"
         // The thumb's range input fired `input`, and fires `change`, which
         // bubble to the form already, so the slider adds none of its own.
         if (setValues(next, reason, event, index, false)) {
-          // A controlled value only arrives with the owner's next render.
-          const value = shaped(next as number[], store.get().value)
+          // A controlled value can wait for the owner's next render.
+          const now = store.get().value
+          const value = sameValue(start, now)
+            ? shaped(next as number[], now)
+            : now
           commitValue("value", value, { reason, event, thumb: index })
         }
       },

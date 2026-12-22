@@ -11,4 +11,13 @@ function useFollow(group: PrimitiveHandle<any> | null) {
   )
 }
 
-export { useFollow }
+/** A value of an instance's state, current through option changes too. */
+const useRead = <State, Value>(
+  {
+    subscribe,
+    get,
+  }: { subscribe: (listener: () => void) => () => void; get: () => State },
+  read: (state: State) => Value
+) => React.useSyncExternalStore(subscribe, () => read(get()))
+
+export { useFollow, useRead }

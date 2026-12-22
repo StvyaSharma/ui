@@ -1,11 +1,7 @@
 // React Native's half of `use-primitive.tsx`, which is copied from `@ui-sdk/react`.
 import type { Attrs, Part } from "@ui-sdk/core"
-import {
-  handlers as partHandlers,
-  provideNative,
-  setAnnouncer,
-  yieldToAuthor,
-} from "@ui-sdk/core/renderer"
+import { handlers as partHandlers, yieldToAuthor } from "@ui-sdk/core/renderer"
+import { provideNative, setAnnouncer } from "@ui-sdk/core/renderer/native"
 import type * as React from "react"
 import {
   AccessibilityInfo,
@@ -172,6 +168,9 @@ function elementPropsFromAttrs(
 ) {
   const result: Record<string, any> = {}
   const press = pressHandlerOf(part)
+  if (user.accessibilityLabel != null && user["aria-label"] == null) {
+    user = { ...user, "aria-label": user.accessibilityLabel }
+  }
   for (const key in user) {
     if (user[key] !== undefined && !(skipRender && key === "render")) {
       result[key] = user[key]

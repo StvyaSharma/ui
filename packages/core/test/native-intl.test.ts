@@ -28,6 +28,9 @@ test.each([
   ["ja-JP", { style: "currency", currency: "JPY" }],
   ["tr-TR", { style: "percent" }],
   ["en-US", { style: "unit", unit: "kilobyte" }],
+  ["en-DE", { style: "currency", currency: "EUR" }],
+  ["en-FR", { style: "currency", currency: "EUR" }],
+  ["en-SE", { style: "currency", currency: "EUR" }],
 ] satisfies [string, Intl.NumberFormatOptions | undefined][])(
   "reads the parts of a %s number with %o",
   (locale, options) => {
@@ -49,7 +52,19 @@ test.each([
 
 test("finds where a language's weeks come from without Intl.Locale", () => {
   const region = (tag: string) => native.localeTag(tag).maximize().region
-  for (const tag of ["en", "en-US", "en-GB", "zh-Hant-TW", "pt", "ar", "he"]) {
+  for (const tag of [
+    "en",
+    "en-US",
+    "en-GB",
+    "zh-Hant-TW",
+    "zh-Hant",
+    "pt",
+    "ar",
+    "he",
+    "fil",
+    "zu",
+    "ckb",
+  ]) {
     expect(region(tag)).toBe(new Intl.Locale(tag).maximize().region)
   }
   expect(region("fr")).toBeUndefined()
@@ -58,6 +73,7 @@ test("finds where a language's weeks come from without Intl.Locale", () => {
 test("splits names into letters with their marks", () => {
   expect(native.graphemes("Mié")).toEqual(["M", "i", "é"])
   expect(native.graphemes("จันทร์").slice(0, 2)).toEqual(["จั", "น"])
+  expect(native.graphemes("शुक्र")).toEqual(["शु", "क्र"])
 })
 
 test("asks for the Gregorian calendar in the tag", () => {

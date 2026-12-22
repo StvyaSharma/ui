@@ -331,7 +331,7 @@ function adapterEntries(adapter) {
     // `renderer` is for the renderers themselves and `testing` for tests, so neither ships in an app.
     (key) =>
       key !== "." &&
-      key !== "./renderer" &&
+      !key.startsWith("./renderer") &&
       key !== "./testing" &&
       !key.endsWith(".css") &&
       !key.includes("*") &&

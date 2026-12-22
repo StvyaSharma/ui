@@ -157,6 +157,7 @@ function TreeRow({
   branch,
   disabled,
   label,
+  accessibilityActions = [],
   onAccessibilityAction,
   ...props
 }: TreeItemElementProps & { parent: string | null }) {
@@ -176,8 +177,8 @@ function TreeRow({
     "item",
     { value, parent, branch, disabled, label },
     {
-      accessibilityActions: actions,
       ...props,
+      accessibilityActions: [...actions, ...accessibilityActions],
       onAccessibilityAction(event) {
         onAccessibilityAction?.(event)
         const { actionName } = event.nativeEvent

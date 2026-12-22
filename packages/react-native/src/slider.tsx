@@ -8,6 +8,7 @@ import {
 } from "@ui-sdk/core/slider"
 import * as React from "react"
 import { StyleSheet, type HostInstance } from "react-native"
+import { useRead } from "./follow"
 import { isWithin, useDrag } from "./drag"
 import { controlRender, useFieldControl, withLabel } from "./field-context"
 import { mergeRefs } from "./render-element"
@@ -134,24 +135,27 @@ function Slider<Value extends number | number[] = number | number[]>({
 function SliderControl({ ref, ...props }: PartProps<"view", SliderState>) {
   const slider = useSlider("SliderControl")
   const { api, track, thumbs } = slider
-  const drag = useDrag((event, control) => {
-    const pressed = [...thumbs].find(([, el]) =>
-      isWithin(el.getBoundingClientRect(), event, 8)
-    )
-    api.internal.press(
-      event,
-      (track.current as unknown as HTMLElement | null) ?? control,
-      (pressed?.[1] ?? thumbs.values().next().value) as unknown as HTMLElement,
-      pressed?.[0] ?? null
-    )
-  })
+  const drag = useDrag(
+    (event, control) => {
+      const pressed = [...thumbs].find(([, el]) =>
+        isWithin(el.getBoundingClientRect(), event, 8)
+      )
+      api.internal.press(
+        event,
+        (track.current as unknown as HTMLElement | null) ?? control,
+        (pressed?.[1] ??
+          thumbs.values().next().value) as unknown as HTMLElement,
+        pressed?.[0] ?? null
+      )
+    },
+    useRead(slider.instance, (state) => state.disabled)
+  )
   return usePart(
     slider,
     "control",
     {},
     {
-      ...props,
-      ...drag.handlers,
+      ...drag.on(props),
       ref: ref ? mergeRefs(ref, drag.ref) : drag.ref,
     }
   )
@@ -188,14 +192,18 @@ function SliderThumb({
   ref,
   style,
   children,
-  "aria-label": label,
+  accessibilityLabel,
+  "aria-label": label = accessibilityLabel,
   "aria-labelledby": labelledBy,
   accessibilityHint,
   ...props
 }: PartProps<"view", SliderThumbState> & SliderThumbProps) {
   const slider = useSlider("SliderThumb")
   const { thumbs } = slider
-  const { thumbAlignment } = slider.instance.get()
+  const isEdge = useRead(
+    slider.instance,
+    (state) => state.thumbAlignment === "edge"
+  )
   const register = React.useCallback(
     (el: HostInstance | null) => {
       if (!el) {
@@ -215,7 +223,7 @@ function SliderThumb({
       ({ percent, orientation }) =>
         thumbPlace(percent, {
           vertical: orientation === "vertical",
-          edge: thumbAlignment === "edge",
+          edge: isEdge,
         }),
       style
     ),

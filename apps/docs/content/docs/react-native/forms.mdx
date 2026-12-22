@@ -30,9 +30,11 @@ function NameField({ error }: { error?: string }) {
 }
 ```
 
-A screen reader says the label as the field's name, then the description and error. Pressing the label focuses the field.
+A screen reader says the label as the field's name, then the description and error.
 
 Checkbox, Switch, Select, Number Input, and the other controls join the field they're in, so they need no `FieldControl`.
+
+When the label shows its words through a component, like a translation, repeat them in the label's `aria-label`. iOS can't read them otherwise.
 
 ## Use Your Own Control
 

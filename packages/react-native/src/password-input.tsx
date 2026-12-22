@@ -4,6 +4,7 @@ import {
   type PasswordInputState,
 } from "@ui-sdk/core/password-input"
 import * as React from "react"
+import { useRead } from "./follow"
 import {
   controlRender,
   useFieldControl,
@@ -54,17 +55,14 @@ function PasswordInputControl({
 }: Native<PasswordInputState>) {
   const field = useFieldControl()
   const { instance, api } = useHandle(passwordInput)
-  const read = () => instance.get()
-  const text = React.useSyncExternalStore(
-    instance.subscribe,
-    () => read().value
-  )
-  const visible = React.useSyncExternalStore(
-    instance.subscribe,
-    () => read().visible
-  )
+  const {
+    value: text,
+    visible,
+    disabled,
+    readOnly,
+    autoComplete,
+  } = useRead(instance, (state) => state)
   const [, putBack] = React.useReducer((count: number) => count + 1, 0)
-  const { disabled, readOnly, autoComplete } = read()
   return usePart(
     passwordInput,
     "control",

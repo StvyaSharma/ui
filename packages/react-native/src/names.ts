@@ -3,6 +3,7 @@
 import * as React from "react"
 
 const textById = new Map<string, string>()
+const wordless = new Set<string>()
 const listeners = new Set<() => void>()
 
 function subscribe(listener: () => void) {
@@ -32,7 +33,12 @@ function textOf(node: React.ReactNode): string {
 /** Makes a text part's words the name of the parts that point at its id. */
 function useTextFor(id: string | undefined, children: React.ReactNode) {
   const text = textOf(children)
+  const isWordless = !text && React.isValidElement(children)
   React.useLayoutEffect(() => {
+    if (id && isWordless) {
+      wordless.add(id)
+      return () => void wordless.delete(id)
+    }
     if (!id || !text) {
       return
     }
@@ -42,7 +48,7 @@ function useTextFor(id: string | undefined, children: React.ReactNode) {
       textById.delete(id)
       listeners.forEach((listener) => listener())
     }
-  }, [id, text])
+  }, [id, text, isWordless])
 }
 
 const textsOf = (ids: string | undefined) =>
@@ -52,18 +58,40 @@ const textsOf = (ids: string | undefined) =>
     .filter(Boolean)
     .join(", ")
 
+const warned = new Set<string>()
+
+// A label that shows its words through a component of its own, like a translation.
+function warnUnnamed(ids: string) {
+  if (textsOf(ids) || !ids.split(" ").some((id) => wordless.has(id))) {
+    return
+  }
+  if (!warned.has(ids)) {
+    warned.add(ids)
+    console.warn(
+      `[ui-sdk] The label "${ids}" shows its text through a component, so iOS can't read it. Give the label an \`aria-label\` with the same words.`
+    )
+  }
+}
+
 /** The props with the part's name and hint filled in. The author's own win. */
 function useNames(props: Record<string, any>) {
-  const {
-    "aria-labelledby": labelledBy,
-    "aria-describedby": describedBy,
-    ...rest
-  } = props
+  const { "aria-describedby": describedBy, ...rest } = props
+  const labelledBy = props["aria-labelledby"] as string | undefined
+  const isNamed = props["aria-label"] !== undefined
   const label = React.useSyncExternalStore(subscribe, () => textsOf(labelledBy))
   const hint = React.useSyncExternalStore(subscribe, () => textsOf(describedBy))
-  if (label && rest["aria-label"] === undefined) {
+  // Android can still follow the id to a label whose words can't be read here.
+  if (label || isNamed) {
+    delete rest["aria-labelledby"]
+  }
+  if (label && !isNamed) {
     rest["aria-label"] = label
   }
+  React.useEffect(() => {
+    if (__DEV__ && labelledBy && !isNamed) {
+      warnUnnamed(labelledBy)
+    }
+  }, [labelledBy, isNamed])
   if (hint && rest.accessibilityHint === undefined) {
     rest.accessibilityHint = hint
   }

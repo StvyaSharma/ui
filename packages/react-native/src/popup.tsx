@@ -5,7 +5,7 @@ import {
   computePlacement,
   type PositionOptions,
   type Rect,
-} from "@ui-sdk/core/renderer"
+} from "@ui-sdk/core/renderer/native"
 import * as React from "react"
 import {
   AccessibilityInfo,
@@ -61,7 +61,12 @@ function rectOf(anchor: Anchor | null | undefined) {
     : emptyRect
 }
 
-type Anchors = { all: Set<HostInstance>; last?: Anchor }
+type Anchors = {
+  all: Set<HostInstance>
+  last?: Anchor
+  /** The element pressed, when `last` is a point on it. */
+  from?: unknown
+}
 const anchors = new WeakMap<object, Anchors>()
 
 function anchorsOf({ instance }: Handle) {
@@ -79,11 +84,16 @@ function anchorOf(handle: Handle) {
 }
 
 /** Places the popup at a point of the screen, like where a long press was. */
-function anchorAt(handle: Handle, x: number, y: number) {
-  anchorsOf(handle).last = {
+function anchorAt(handle: Handle, x: number, y: number, from: unknown) {
+  const known = anchorsOf(handle)
+  known.last = {
     getBoundingClientRect: () => ({ x, y, width: 0, height: 0 }),
   }
+  known.from = from
 }
+
+/** Where the screen reader goes back to. */
+const returnTo = (handle: Handle) => anchorsOf(handle).from ?? anchorOf(handle)
 
 /** A trigger's `ref` and `onPress`, which make it what the popup opens beside and returns to. */
 function useTrigger(
@@ -110,7 +120,9 @@ function useTrigger(
   )
   /** Makes it what the popup opens beside, for one that something else than a press opens. */
   const anchor = () => {
-    anchorsOf(handle).last = own.current ?? undefined
+    const known = anchorsOf(handle)
+    known.last = own.current ?? undefined
+    known.from = undefined
   }
   return {
     ref,
@@ -382,7 +394,7 @@ function PopupModal({
     setLast(element)
   }
   const restore = () =>
-    moveReader(finalFocus ? finalFocus.current : anchorOf(handle))
+    moveReader(finalFocus ? finalFocus.current : returnTo(handle))
   const latestRestore = React.useRef(restore)
   React.useLayoutEffect(() => {
     latestRestore.current = restore

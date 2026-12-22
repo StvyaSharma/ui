@@ -14,9 +14,10 @@ import {
   StyleSheet,
   View,
   type HostInstance,
+  type ViewProps,
   type ViewStyle,
 } from "react-native"
-import { pointerEvent, useDrag } from "./drag"
+import { pointerEvent, useDrag, withHandlers } from "./drag"
 import { keyEvent } from "./press-event"
 import { mergeRefs } from "./render-element"
 import {
@@ -138,32 +139,35 @@ function ImageCropperViewport({
       }
     }
   }
+  let resolved: ViewProps["style"]
   return usePart(
     cropper,
     "viewport",
     {},
     {
-      ...props,
+      ...withHandlers(props, {
+        ...(isFrame && { onStartShouldSetResponder: () => true }),
+        onResponderTerminationRequest: () => false,
+        onResponderGrant(native) {
+          follow(native)
+          return true
+        },
+        onResponderStart: follow,
+        onResponderMove: follow,
+        onResponderEnd: follow,
+        onResponderTerminate(native) {
+          fingers.clear()
+          panCancel(pointerEvent(native))
+        },
+      }),
       ref: ref ? mergeRefs(ref, el) : el,
-      style: under(styles.viewport, style),
-      onStartShouldSetResponder: isFrame ? () => true : undefined,
-      onResponderTerminationRequest: () => false,
-      onResponderGrant(native) {
-        follow(native)
-        return true
-      },
-      onResponderStart: follow,
-      onResponderMove: follow,
-      onResponderEnd: follow,
-      onResponderTerminate(native) {
-        fingers.clear()
-        panCancel(pointerEvent(native))
+      style(state) {
+        resolved = typeof style === "function" ? style(state) : style
+        return [styles.viewport, resolved]
       },
       onLayout(event) {
         onLayout?.(event)
-        const own = StyleSheet.flatten(
-          typeof style === "function" ? undefined : style
-        ) as ViewStyle | undefined
+        const own = StyleSheet.flatten(resolved) as ViewStyle | undefined
         const across = own?.paddingHorizontal ?? own?.padding
         const down = own?.paddingVertical ?? own?.padding
         const left = lengthOf(own?.paddingLeft, own?.paddingStart, across)
@@ -270,7 +274,10 @@ function ImageCropperSelection({
   const { keydown, selectionPointerdown } = cropper.api.internal
   const { crop } = now
   const { mode } = cropper.state
-  const drag = useDrag((event, el) => selectionPointerdown(event, el, "move"))
+  const drag = useDrag(
+    (event, el) => selectionPointerdown(event, el, "move"),
+    cropper.state.disabled
+  )
   return usePart(cropper, "selection", {}, {
     accessible: true,
     accessibilityActions: [
@@ -279,10 +286,9 @@ function ImageCropperSelection({
     ],
     "aria-valuetext":
       crop && `${crop.width} by ${crop.height} pixels, at ${crop.x}, ${crop.y}`,
-    ...props,
+    ...drag.on(props),
     // In a frame, presses reach the viewport under it.
     pointerEvents: mode === "frame" ? "none" : props.pointerEvents,
-    ...drag.handlers,
     ref: ref ? mergeRefs(ref, drag.ref) : drag.ref,
     style: (state) => [
       styles.placed,
@@ -366,7 +372,10 @@ function ImageCropperHandle({
   const { cropper, now, at } = useCropper()
   const { keydown, selectionPointerdown } = cropper.api.internal
   const { crop } = now
-  const drag = useDrag((event, el) => selectionPointerdown(event, el, position))
+  const drag = useDrag(
+    (event, el) => selectionPointerdown(event, el, position),
+    cropper.state.disabled
+  )
   const [across, down, grow, shrink] = spots[position]
   return usePart(
     cropper,
@@ -377,8 +386,7 @@ function ImageCropperHandle({
       accessibilityActions: stepActions,
       hitSlop: 12,
       "aria-valuetext": crop && `${crop.width} by ${crop.height} pixels`,
-      ...props,
-      ...drag.handlers,
+      ...drag.on(props),
       ref: ref ? mergeRefs(ref, drag.ref) : drag.ref,
       style: (state) => [
         styles.handle,

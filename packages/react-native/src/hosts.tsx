@@ -42,6 +42,26 @@ function withText(children: React.ReactNode) {
   return nodes
 }
 
+// A label's own `aria-label` says it when its words are in a component.
+const wordsOf = (props: HostProps) => props["aria-label"] ?? props.children
+
+const named = new Set(["button", "text"])
+
+/** What a host adds to a part's props, for an element of the app's own. */
+function useHostProps(tag: string, props: HostProps) {
+  const words = named.has(tag) ? wordsOf(props) : undefined
+  useTextFor(words === undefined ? undefined : props.id, words)
+  const own = useNames(props)
+  return tag === "button"
+    ? {
+        accessible: true,
+        role: "button",
+        ...own,
+        disabled: own.disabled || own["aria-disabled"],
+      }
+    : own
+}
+
 function HostView(props: HostProps) {
   return (
     <View accessible={spoken.has(props.role) || undefined} {...useNames(props)}>
@@ -54,7 +74,7 @@ function HostText({
   ref,
   ...props
 }: HostProps & { ref?: React.ComponentProps<typeof Text>["ref"] }) {
-  useTextFor(props.id, props.children)
+  useTextFor(props.id, wordsOf(props))
   const named = useNames(props) as TextProps
   // iOS calls text that takes a press a link, which a label isn't.
   const role = named.onPress && !named.role ? "text" : undefined
@@ -63,7 +83,7 @@ function HostText({
 
 function HostButton(props: HostProps) {
   const { disabled, ...named } = useNames(props)
-  useTextFor(props.id, props["aria-label"] ?? props.children)
+  useTextFor(props.id, wordsOf(props))
   return (
     <Pressable
       accessible
@@ -104,4 +124,4 @@ const hosts = {
   view: HostView,
 }
 
-export { hosts }
+export { hosts, useHostProps }

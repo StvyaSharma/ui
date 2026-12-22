@@ -19,8 +19,8 @@ import {
   type AnimationProps,
 } from "./popup-parts"
 import { keyEvent, pressEvent } from "./press-event"
-import { mergeRefs } from "./render-element"
-import { inputEvent } from "./text-control"
+import { mergeRefs, setRef } from "./render-element"
+import { inputEvent, useFieldFocus } from "./text-control"
 import { usePart, type PartProps, type PrimitiveHandle } from "./use-primitive"
 
 type Handle = PrimitiveHandle<Primitive>
@@ -59,6 +59,8 @@ type SearchFieldProps = {
   /** Takes what was typed. `searches` is set for a field the app put inside the popup itself. */
   onType: (text: string, event: Event, searches: boolean) => void
   props: InputProps
+  /** The page's own field, which an app's `ref` holds while the popup is closed. */
+  resting?: React.RefObject<HostInstance | null>
 }
 
 /** The `Input` part: the field in the page, or the live one inside the popup. */
@@ -73,11 +75,18 @@ function SearchField(field: SearchFieldProps) {
 function RestingField({ handle, text, onType, props }: SearchFieldProps) {
   const { ref, onPress: _, render, ...rest } = props
   const store = React.useContext(FieldPropsContext)
+  const own = React.useRef<HostInstance>(null)
+  const focus = useFieldFocus(props)
   React.useLayoutEffect(() => {
-    store.set({ handle, text, onType, props })
+    store.set({
+      handle,
+      text,
+      onType,
+      props: { ...props, ...focus },
+      resting: own,
+    })
   })
   React.useLayoutEffect(() => () => store.set(null), [store])
-  const own = React.useRef<HostInstance>(null)
   const trigger = useTrigger(handle)
   const refs = mergeRefs(own, trigger.ref)
   return usePart(
@@ -95,6 +104,8 @@ function RestingField({ handle, text, onType, props }: SearchFieldProps) {
         own.current?.blur()
         apiOf(handle).show({ reason: "trigger-press", event: pressEvent() })
       },
+      // It gives its focus away as the popup opens, which isn't the user leaving.
+      onBlur: undefined,
       render: controlRender(useFieldControl(props), "input", render),
     },
     "input"
@@ -106,11 +117,25 @@ function LiveField({
   text,
   onType,
   props,
+  resting,
   searches = false,
 }: SearchFieldProps & { searches?: boolean }) {
   const { ref, onChangeText, onSubmitEditing, ...rest } = props
   const live = React.useContext(InPopupContext)! as React.RefObject<any>
   const [, putBack] = React.useReducer((count: number) => count + 1, 0)
+  // The app's ref moves to this field and back, since React would only clear it.
+  React.useLayoutEffect(() => {
+    if (!resting || !ref) {
+      return
+    }
+    const cleanup = setRef(ref, live.current)
+    return () => {
+      if (typeof cleanup === "function") {
+        cleanup()
+      }
+      setRef(ref, resting.current)
+    }
+  }, [ref, resting, live])
   return usePart(
     handle,
     "input",
@@ -123,7 +148,7 @@ function LiveField({
       autoFocus: Platform.OS !== "android",
       submitBehavior: "submit",
       ...rest,
-      ref: ref ? mergeRefs(ref, live) : live,
+      ref: ref && !resting ? mergeRefs(ref, live) : live,
       value: text,
       onChangeText(next) {
         onChangeText?.(next)

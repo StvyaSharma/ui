@@ -1,5 +1,5 @@
 import * as React from "react"
-import { hosts } from "./hosts"
+import { hosts, useHostProps } from "./hosts"
 
 // Whether a handler marked its event handled.
 function prevented(event: unknown) {
@@ -110,6 +110,27 @@ type RenderProp<State = {}> =
 // React Native has no Server Components, so an element is never lazy.
 const resolveLazy = <Render,>(render: Render) => render
 
+// A component, since resolving the part's name to text takes hooks.
+function Rendered({
+  tag,
+  own,
+  render,
+  state,
+}: {
+  tag: string
+  own: Record<string, any>
+  render: RenderProp<any>
+  state: unknown
+}) {
+  const props = useHostProps(tag, own)
+  return typeof render === "function"
+    ? render(props, state)
+    : React.cloneElement(
+        render,
+        mergeProps(props, render.props as Record<string, any>)
+      )
+}
+
 /**
  * Renders the element of a part: the host for its tag, or what `render` gives.
  * @experimental
@@ -126,14 +147,8 @@ function renderElement<State>(
   if (typeof props.children === "function") {
     props = { ...props, children: props.children(state) }
   }
-  if (typeof render === "function") {
-    return render(props, state)
-  }
   if (render) {
-    return React.cloneElement(
-      render,
-      mergeProps(props, render.props as Record<string, any>)
-    )
+    return <Rendered tag={tag} own={props} render={render} state={state} />
   }
   return React.createElement(hosts[tag as keyof typeof hosts], props)
 }
@@ -145,5 +160,6 @@ export {
   prevented,
   renderElement,
   resolveLazy,
+  setRef,
   type RenderProp,
 }

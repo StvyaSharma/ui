@@ -8,7 +8,7 @@ import path from "node:path"
 import ts from "typescript"
 
 // Entries that aren't public API: core's entry for framework renderers.
-const notPublic = ["./renderer"]
+const notPublic = ["./renderer", "./renderer/native"]
 
 // Packages whose public entries make up the surface.
 const documentedPackages = [

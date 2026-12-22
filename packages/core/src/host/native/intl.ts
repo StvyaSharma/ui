@@ -9,24 +9,32 @@ const minus = /[-−]/u
 
 const decimals = new Map<string, string>()
 
-// The mark between 1 and 5 in "1.5".
-function decimalOf(locale: string) {
-  let mark = decimals.get(locale)
+// The mark between 1 and 5 in "1.5", which some locales write differently in money.
+function decimalOf(formatter: Intl.NumberFormat) {
+  const { locale, style, currency, unit } = formatter.resolvedOptions()
+  const key = `${locale} ${style} ${currency} ${unit}`
+  let mark = decimals.get(key)
   if (mark === undefined) {
-    const text = new Intl.NumberFormat(locale, {
-      minimumFractionDigits: 1,
-    }).format(1.5)
-    mark = [...text].find(
-      (char) => !digits.test(char) && !invisible.test(char)
-    )!
-    decimals.set(locale, mark)
+    const chars = [
+      ...new Intl.NumberFormat(locale, {
+        style,
+        currency,
+        unit,
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      }).format(style === "percent" ? 0.015 : 1.5),
+    ]
+    mark = chars
+      .slice(chars.findIndex((char) => digits.test(char)))
+      .find((char) => !digits.test(char) && !invisible.test(char))!
+    decimals.set(key, mark)
   }
   return mark
 }
 
 function readParts(formatter: Intl.NumberFormat, value: number) {
-  const { locale, style } = formatter.resolvedOptions()
-  const decimal = decimalOf(locale)
+  const { style } = formatter.resolvedOptions()
+  const decimal = decimalOf(formatter)
   const chars = [...formatter.format(value)]
   const first = chars.findIndex((char) => digits.test(char))
   const last = chars.map((char) => digits.test(char)).lastIndexOf(true)
@@ -65,8 +73,12 @@ const numberParts = (formatter: Intl.NumberFormat, value: number) =>
     ? formatter.formatToParts(value)
     : readParts(formatter, value)
 
+// The marks that join a letter to the next in Indic scripts, Khmer and Burmese.
+const cluster =
+  /\P{M}[\p{M}\u200c\u200d]*(?:(?<=[\u094d\u09cd\u0acd\u0b4d\u0c4d\u0d4d\u1039\u17d2])\p{Lo}[\p{M}\u200c\u200d]*)*/gu
+
 // A letter with its marks, which is what a weekday's name is made of.
-const graphemes = (text: string) => text.match(/\P{M}\p{M}*/gu) ?? []
+const graphemes = (text: string) => text.match(cluster) ?? []
 
 // A locale with the Gregorian calendar, and Latin digits, in its tag. Hermes
 // ignores the options that ask for them on iOS.
@@ -84,32 +96,94 @@ function gregorian(locale: string | undefined, latin = false) {
 
 // Where a tag that names no region is most likely from, when its week doesn't start on Monday.
 const likely: Record<string, string> = {
+  af: "ZA",
   am: "ET",
   ar: "EG",
+  ars: "SA",
+  as: "IN",
+  bgc: "IN",
+  bho: "IN",
   bn: "BD",
+  brx: "IN",
+  ccp: "BD",
+  ceb: "PH",
+  chr: "US",
+  ckb: "IQ",
+  csw: "CA",
+  dav: "KE",
+  doi: "IN",
+  dz: "BT",
+  ebu: "KE",
   en: "US",
   fa: "IR",
+  fil: "PH",
   gu: "IN",
+  guz: "KE",
+  haw: "US",
   he: "IL",
   hi: "IN",
   id: "ID",
+  is: "IS",
   ja: "JP",
+  jv: "ID",
+  kab: "DZ",
+  kam: "KE",
+  kgp: "BR",
+  ki: "KE",
+  kln: "KE",
   km: "KH",
   kn: "IN",
   ko: "KR",
+  kok: "IN",
+  ks: "IN",
+  kxv: "IN",
+  lkt: "US",
   lo: "LA",
+  lrc: "IR",
+  luo: "KE",
+  luy: "KE",
+  mai: "IN",
+  mas: "KE",
+  mer: "KE",
+  mgh: "MZ",
   ml: "IN",
+  mni: "IN",
   mr: "IN",
+  mt: "MT",
   my: "MM",
+  mzn: "IR",
+  nd: "ZW",
   ne: "NP",
+  nso: "ZA",
+  om: "ET",
+  or: "IN",
   pa: "IN",
+  ps: "AF",
   pt: "BR",
-  sw: "TZ",
+  qu: "PE",
+  raj: "IN",
+  sa: "IN",
+  saq: "KE",
+  sat: "IN",
+  sd: "PK",
+  seh: "MZ",
+  shn: "MM",
+  sn: "ZW",
+  st: "ZA",
+  su: "ID",
+  syr: "IQ",
   ta: "IN",
   te: "IN",
   th: "TH",
+  ti: "ET",
+  tn: "ZA",
   ur: "PK",
-  vi: "VN",
+  vmw: "MZ",
+  xh: "ZA",
+  xnr: "IN",
+  yrl: "BR",
+  yue: "HK",
+  zu: "ZA",
 }
 
 const named = /^[a-z]{2,3}(?:-[a-z]{4})?-([a-z]{2}|\d{3})\b/i
@@ -121,7 +195,9 @@ const localeTag = (tag: string) =>
     maximize: () => ({
       region:
         named.exec(tag)?.[1]?.toUpperCase() ??
-        likely[tag.split("-")[0]!.toLowerCase()],
+        (/^zh-hant\b/i.test(tag)
+          ? "TW"
+          : likely[tag.split("-")[0]!.toLowerCase()]),
     }),
   }) as Intl.Locale
 

@@ -14,6 +14,7 @@ import {
 } from "@ui-sdk/core/carousel"
 import * as React from "react"
 import { AppState, I18nManager, Platform, type ViewStyle } from "react-native"
+import { useRead } from "./follow"
 import { useControllerEntry } from "./controller-target"
 import { useReducedMotion } from "./motion"
 import { Connected, useListed } from "./popup"
@@ -199,8 +200,11 @@ function CarouselViewport({
   const context = useCarousel("CarouselViewport")
   const { api, instance, track } = context
   const { native, store } = api.internal
-  const { dragFree, drag, skipSnaps, disabled, orientation } = instance.get()
-  const horizontal = !isVertical({ orientation })
+  const dragFree = useRead(instance, (state) => state.dragFree)
+  const skipSnaps = useRead(instance, (state) => state.skipSnaps)
+  const disabled = useRead(instance, (state) => state.disabled)
+  const canDrag = useRead(instance, (state) => state.drag && !state.disabled)
+  const horizontal = !useRead(instance, isVertical)
   const isReduced = useReducedMotion()
   const el = React.useRef<Scroller>(null)
   const reduced = React.useRef(isReduced)
@@ -281,10 +285,7 @@ function CarouselViewport({
       scroll.stop()
     }
   }, [native, scroll])
-  const pages = React.useSyncExternalStore(
-    instance.subscribe,
-    () => instance.get().pages
-  )
+  const pages = useRead(instance, (state) => state.pages)
   const offsets = React.useMemo(() => [...native.positions()], [native, pages])
   return usePart(
     context,
@@ -300,7 +301,7 @@ function CarouselViewport({
         ? mergeRefs(ref as React.Ref<unknown>, el)
         : (el as React.Ref<never>),
       horizontal: horizontal && !disabled,
-      scrollEnabled: drag && !disabled,
+      scrollEnabled: canDrag,
       snapToOffsets: dragFree || offsets.length < 2 ? undefined : offsets,
       disableIntervalMomentum: !skipSnaps,
       onLayout(event) {
@@ -380,8 +381,9 @@ function CarouselItem({
     },
     [id, slides]
   )
-  const { slidesPerPage, disabled, orientation } = instance.get()
-  const vertical = isVertical({ orientation })
+  const slidesPerPage = useRead(instance, (state) => state.slidesPerPage)
+  const disabled = useRead(instance, (state) => state.disabled)
+  const vertical = useRead(instance, isVertical)
   const share =
     size && !disabled
       ? size / (slidesPerPage === "auto" ? 1 : slidesPerPage)

@@ -7,6 +7,7 @@ import {
 } from "@ui-sdk/core/otp-input"
 import * as React from "react"
 import { StyleSheet } from "react-native"
+import { useRead } from "./follow"
 import { controlRender, useFieldControl } from "./field-context"
 import { inputEvent, type Native, useFieldFocus } from "./text-control"
 import {
@@ -53,13 +54,16 @@ function Control({ inputRef, ...props }: InputProps) {
   const { instance, api } = useHandle(otpInput)
   const { store, enter, showCaret } = api.internal
   const { onFocus, onBlur } = useFieldFocus(props)
-  const text = React.useSyncExternalStore(
-    instance.subscribe,
-    () => instance.get().value
-  )
   const [, putBack] = React.useReducer((count: number) => count + 1, 0)
-  const { autoComplete, disabled, inputMode, maxLength, pattern, readOnly } =
-    instance.get()
+  const {
+    value: text,
+    autoComplete,
+    disabled,
+    inputMode,
+    maxLength,
+    pattern,
+    readOnly,
+  } = useRead(instance, (state) => state)
   // The caret stays after the last character: the text is too small to aim a touch into.
   React.useLayoutEffect(showCaret, [text, maxLength])
   return usePart(
@@ -115,7 +119,8 @@ function OTPInput({
   onSubmitEditing,
   returnKeyType,
   accessibilityHint,
-  "aria-label": label,
+  accessibilityLabel,
+  "aria-label": label = accessibilityLabel,
   "aria-labelledby": labelledBy,
   children,
   ...props
