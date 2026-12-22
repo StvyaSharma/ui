@@ -10,4 +10,8 @@ const isRTL = (_el?: unknown) => nativeRuntime()?.isRTL() ?? false
 
 const cssSupports = (_property: string, _value: string) => false
 
-export { cssSupports, isAndroid, isBrowser, isIOS, isRTL }
+let locale: string | undefined
+const deviceLocale = () =>
+  (locale ??= Intl.DateTimeFormat().resolvedOptions().locale)
+
+export { cssSupports, deviceLocale, isAndroid, isBrowser, isIOS, isRTL }

@@ -103,6 +103,7 @@ function nativeStyle(css: string) {
 
 // React Native reads no state out for these roles, and does for the plain ones.
 const spokenRoles: Record<string, string> = {
+  gridcell: "button",
   menuitemcheckbox: "checkbox",
   menuitemradio: "radio",
 }

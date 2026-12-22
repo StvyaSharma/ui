@@ -32,11 +32,11 @@ function pressEvent(native?: GestureResponderEvent) {
   } as unknown as Event
 }
 
-/** The keyboard's return key, as the event core's key handlers read. */
-const enterEvent = () =>
+/** A key, as the event core's key handlers read. */
+const keyEvent = (key: string) =>
   Object.defineProperties(pressEvent(), {
     type: { value: "keydown" },
-    key: { value: "Enter" },
-  })
+    key: { value: key },
+  }) as KeyboardEvent
 
-export { enterEvent, pressEvent }
+export { keyEvent, pressEvent }

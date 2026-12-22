@@ -474,6 +474,8 @@ function datePickerApiBody(
     focus: calendar.focus,
     internal: {
       ...calendar.internal,
+      store,
+      textOf: (index: number) => textOf(store.get(), index),
       show: control.show,
       hide: control.hide,
       popup,

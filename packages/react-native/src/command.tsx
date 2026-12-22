@@ -21,7 +21,7 @@ import {
 } from "./children"
 import { MatchedText, useListItem } from "./list-parts"
 import { useControllerEntry, useFlag, useListed } from "./popup"
-import { enterEvent } from "./press-event"
+import { keyEvent } from "./press-event"
 import { listProps } from "./search-popup"
 import { inputEvent, type Native } from "./text-control"
 import {
@@ -161,7 +161,7 @@ function CommandInput({
       },
       onSubmitEditing(event) {
         onSubmitEditing?.(event)
-        api.internal.onInputKeyDown(enterEvent() as KeyboardEvent)
+        api.internal.onInputKeyDown(keyEvent("Enter"))
       },
     },
     "input"

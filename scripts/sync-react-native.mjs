@@ -5,6 +5,7 @@ import { readFileSync, writeFileSync } from "node:fs"
 import path from "node:path"
 
 const shared = [
+  "calendar-context.ts",
   "children.tsx",
   "controller-target.ts",
   "field-context.ts",

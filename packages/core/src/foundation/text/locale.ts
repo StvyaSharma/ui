@@ -3,6 +3,8 @@
 // `lang="en_US"` is common, and headless Chromium on Linux reports
 // `navigator.language` as `en-US@posix`.
 
+import { deviceLocale } from "../platform/env"
+
 /**
  * A language tag Intl accepts, read from a BCP 47 or POSIX one (`en_US`), or undefined.
  * @stable
@@ -59,6 +61,6 @@ function bindPageLocale(el: Element, set: (locale: string | null) => void) {
 const localeOf = (state: {
   locale?: string | null | undefined
   pageLocale?: string | null
-}) => state.locale ?? state.pageLocale ?? "en-US"
+}) => state.locale ?? state.pageLocale ?? deviceLocale() ?? "en-US"
 
 export { bindPageLocale, localeOf, pageLocale, toLocale, userLocale }

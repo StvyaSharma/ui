@@ -18,7 +18,7 @@ import {
   popupContent,
   type AnimationProps,
 } from "./popup-parts"
-import { enterEvent, pressEvent } from "./press-event"
+import { keyEvent, pressEvent } from "./press-event"
 import { mergeRefs } from "./render-element"
 import { inputEvent } from "./text-control"
 import { usePart, type PartProps, type PrimitiveHandle } from "./use-primitive"
@@ -126,7 +126,7 @@ function LiveField({
       },
       onSubmitEditing(event) {
         onSubmitEditing?.(event)
-        apiOf(handle).onInputKeyDown(enterEvent() as KeyboardEvent)
+        apiOf(handle).onInputKeyDown(keyEvent("Enter"))
       },
     },
     "input"

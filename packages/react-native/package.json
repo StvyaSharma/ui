@@ -27,10 +27,13 @@
     "./autocomplete": "./src/autocomplete.tsx",
     "./avatar": "./src/avatar.tsx",
     "./button": "./src/button.tsx",
+    "./calendar": "./src/calendar.tsx",
     "./checkbox": "./src/checkbox.tsx",
     "./collapsible": "./src/collapsible.tsx",
     "./combobox": "./src/combobox.tsx",
     "./command": "./src/command.tsx",
+    "./date-input": "./src/date-input.tsx",
+    "./date-picker": "./src/date-picker.tsx",
     "./dialog": "./src/dialog.tsx",
     "./drawer": "./src/drawer.tsx",
     "./field": "./src/field.tsx",
@@ -55,6 +58,7 @@
     "./switch": "./src/switch.tsx",
     "./tabs": "./src/tabs.tsx",
     "./textarea": "./src/textarea.tsx",
+    "./time-input": "./src/time-input.tsx",
     "./timeline": "./src/timeline.tsx",
     "./toast": "./src/toast.tsx",
     "./toggle": "./src/toggle.tsx",
@@ -124,6 +128,10 @@
         "types": "./dist/button.d.ts",
         "default": "./dist/button.js"
       },
+      "./calendar": {
+        "types": "./dist/calendar.d.ts",
+        "default": "./dist/calendar.js"
+      },
       "./checkbox": {
         "types": "./dist/checkbox.d.ts",
         "default": "./dist/checkbox.js"
@@ -139,6 +147,14 @@
       "./command": {
         "types": "./dist/command.d.ts",
         "default": "./dist/command.js"
+      },
+      "./date-input": {
+        "types": "./dist/date-input.d.ts",
+        "default": "./dist/date-input.js"
+      },
+      "./date-picker": {
+        "types": "./dist/date-picker.d.ts",
+        "default": "./dist/date-picker.js"
       },
       "./dialog": {
         "types": "./dist/dialog.d.ts",
@@ -235,6 +251,10 @@
       "./textarea": {
         "types": "./dist/textarea.d.ts",
         "default": "./dist/textarea.js"
+      },
+      "./time-input": {
+        "types": "./dist/time-input.d.ts",
+        "default": "./dist/time-input.js"
       },
       "./timeline": {
         "types": "./dist/timeline.d.ts",

@@ -750,7 +750,10 @@ function calendarApi<
       },
       bindRoot(el: HTMLElement) {
         bindPageLocale(el, (pageLocale) => store.set({ pageLocale }))
-        // Today on the client only, so server markup and hydration agree.
+        api.internal.readToday()
+      },
+      // Today on the client only, so server markup and hydration agree.
+      readToday() {
         if (options().today === undefined) {
           store.set({ today: todayDate(options().timeZone) })
         }

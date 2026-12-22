@@ -660,7 +660,10 @@ function dateInputApiBody(
     /** Focuses a segment, like `"month"`, or the first one. */
     focus: focusSegment,
     internal: {
+      store,
+      segments: () => segmentsFor(store.get()),
       keydown,
+      remove,
       beforeinput,
       adopt,
       paste,

@@ -31,4 +31,7 @@ function cssSupports(property: string, value: string) {
   )
 }
 
-export { cssSupports, isAndroid, isBrowser, isIOS, isRTL }
+// The page's `lang` says it on the web.
+const deviceLocale = () => undefined as string | undefined
+
+export { cssSupports, deviceLocale, isAndroid, isBrowser, isIOS, isRTL }
