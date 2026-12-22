@@ -50,7 +50,10 @@ function HostView(props: HostProps) {
   )
 }
 
-function HostText({ ref, ...props }: HostProps & { ref?: React.Ref<any> }) {
+function HostText({
+  ref,
+  ...props
+}: HostProps & { ref?: React.ComponentProps<typeof Text>["ref"] }) {
   useTextFor(props.id, props.children)
   const named = useNames(props) as TextProps
   // iOS calls text that takes a press a link, which a label isn't.

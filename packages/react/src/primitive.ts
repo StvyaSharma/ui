@@ -7,6 +7,7 @@ export { PartAttributesProvider } from "./part-attributes"
 export {
   createParts,
   type GenericPartComponent,
+  type GenericRootComponent,
   type PartComponent,
   usePart,
   usePrimitive,
@@ -14,4 +15,5 @@ export {
   type PartProps,
   type Parts,
   type PrimitiveHandle,
+  type RootComponent,
 } from "./use-primitive"

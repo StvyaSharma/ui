@@ -292,7 +292,7 @@ function popupContent(
       base,
       typeof style === "function" ? style(state) : style,
     ],
-  }
+  } as PartProps<"view", any>
 }
 
 function useArrowProps({ style, onLayout, ...props }: PartProps<"view", any>) {

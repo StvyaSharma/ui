@@ -36,7 +36,8 @@ setAnnouncer((text, priority) =>
   })
 )
 
-type HostElement = HostInstance
+// An interface, so declaration files name it.
+interface HostElement extends HostInstance {}
 
 const elements = new WeakMap<Part, HostElement>()
 

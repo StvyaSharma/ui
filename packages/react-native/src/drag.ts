@@ -1,7 +1,8 @@
 // Lets core's drags follow a finger, through React Native's responder system.
 import type { BindDragOptions, NativePress } from "@ui-sdk/core/renderer"
 import * as React from "react"
-import type { GestureResponderEvent, HostInstance } from "react-native"
+import type { GestureResponderEvent } from "react-native"
+import type { HostElement } from "./element-props"
 import { pressEvent } from "./press-event"
 
 /** A finger's place, as the event core's pointer handlers read. */
@@ -33,7 +34,7 @@ type Follow = BindDragOptions & { x: number; y: number; started: boolean }
  * end. `ref` goes to the element the drag is measured against.
  */
 function useDrag(press: (event: NativePress, el: HTMLElement) => void) {
-  const ref = React.useRef<HostInstance>(null)
+  const ref = React.useRef<HostElement>(null)
   const latest = React.useRef(press)
   React.useLayoutEffect(() => {
     latest.current = press

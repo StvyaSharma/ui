@@ -1201,13 +1201,32 @@ type PropsIn<P extends Primitive, S extends SlotName<P>, A> = [A] extends [
 type RootOf<P extends Primitive, T extends Tag | undefined> = [
   GenericOf<P>,
 ] extends [never]
-  ? (props: RootPropsIn<P, never, T>) => React.ReactElement | null
-  : <
-      A extends GenericOf<P>["T"] = DefaultOf<GenericOf<P>, "T">,
-      B extends GenericOf<P>["U"] = DefaultOf<GenericOf<P>, "U">,
-    >(
-      props: GenericRootProps<P, Applied<GenericOf<P>, A, B>, T>
-    ) => React.ReactElement | null
+  ? RootComponent<P, T>
+  : GenericRootComponent<P, T>
+
+/**
+ * The root's component, from `createParts`: the options of primitive `P`, and
+ * the props of its element, a `T`.
+ * @stable
+ */
+interface RootComponent<P extends Primitive, T extends Tag | undefined> {
+  (props: RootPropsIn<P, never, T>): React.ReactElement | null
+}
+
+/**
+ * A root's component whose options take the primitive's type parameters, like
+ * `value`, from `createParts`.
+ * @stable
+ */
+interface GenericRootComponent<P extends Primitive, T extends Tag | undefined> {
+  <
+    A extends GenericOf<P>["T"] = DefaultOf<GenericOf<P>, "T">,
+    B extends GenericOf<P>["U"] = DefaultOf<GenericOf<P>, "U">,
+  >(
+    props: GenericRootProps<P, Applied<GenericOf<P>, A, B>, T>
+  ): React.ReactElement | null
+}
+
 // Indexed, not matched with a conditional, so TypeScript infers the parameters from the props.
 type GenericRootProps<
   P extends Primitive,
@@ -1451,6 +1470,7 @@ export {
   mergeProps,
   mergeRefs,
   type GenericPartComponent,
+  type GenericRootComponent,
   type PartAttributes,
   keepOwn,
   startGiving,
@@ -1459,6 +1479,7 @@ export {
   type Parts,
   presentIn,
   type PrimitiveHandle,
+  type RootComponent,
   readIn,
   reading,
   renderElement,

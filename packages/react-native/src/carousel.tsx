@@ -13,13 +13,7 @@ import {
   type CarouselViewportState,
 } from "@ui-sdk/core/carousel"
 import * as React from "react"
-import {
-  AppState,
-  I18nManager,
-  Platform,
-  type ScrollView,
-  type ViewStyle,
-} from "react-native"
+import { AppState, I18nManager, Platform, type ViewStyle } from "react-native"
 import { useControllerEntry } from "./controller-target"
 import { useReducedMotion } from "./motion"
 import { Connected, useListed } from "./popup"
@@ -74,6 +68,10 @@ const endOf = (slides: Map<string, Slide>) =>
 
 const isVertical = ({ orientation }: { orientation: string }) =>
   orientation === "vertical"
+
+type Scroller = {
+  scrollTo: (to: { x: number; y: number; animated: boolean }) => void
+}
 
 /**
  * The props of `Carousel`.
@@ -204,7 +202,7 @@ function CarouselViewport({
   const { dragFree, drag, skipSnaps, disabled, orientation } = instance.get()
   const horizontal = !isVertical({ orientation })
   const isReduced = useReducedMotion()
-  const el = React.useRef<React.ComponentRef<typeof ScrollView>>(null)
+  const el = React.useRef<Scroller>(null)
   const reduced = React.useRef(isReduced)
   React.useLayoutEffect(() => {
     reduced.current = isReduced
@@ -298,7 +296,9 @@ function CarouselViewport({
       scrollEventThrottle: 16,
       decelerationRate: "fast",
       ...props,
-      ref: ref ? mergeRefs(ref as React.Ref<unknown>, el) : el,
+      ref: ref
+        ? mergeRefs(ref as React.Ref<unknown>, el)
+        : (el as React.Ref<never>),
       horizontal: horizontal && !disabled,
       scrollEnabled: drag && !disabled,
       snapToOffsets: dragFree || offsets.length < 2 ? undefined : offsets,

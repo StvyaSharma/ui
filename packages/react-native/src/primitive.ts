@@ -8,9 +8,11 @@ export {
   usePart,
   usePrimitive,
   type GenericPartComponent,
+  type GenericRootComponent,
   type PartComponent,
   type PartProps,
   type Parts,
   type PrimitiveHandle,
   type RenderProp,
+  type RootComponent,
 } from "./use-primitive"
