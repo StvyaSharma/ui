@@ -12,6 +12,9 @@ function subscribe(listener: () => void) {
   }
 }
 
+// What `notLabel` marks a part with, like an item's check.
+const notLabelKey = Symbol.for("ui-sdk.not-label")
+
 // check-code: allow return-type recursive, so TypeScript cannot infer it.
 function textOf(node: React.ReactNode): string {
   if (typeof node === "string" || typeof node === "number") {
@@ -20,7 +23,8 @@ function textOf(node: React.ReactNode): string {
   if (Array.isArray(node)) {
     return node.map(textOf).join("")
   }
-  return React.isValidElement<{ children?: React.ReactNode }>(node)
+  return React.isValidElement<{ children?: React.ReactNode }>(node) &&
+    !(node.type as { [notLabelKey]?: boolean })[notLabelKey]
     ? textOf(node.props.children)
     : ""
 }

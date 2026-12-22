@@ -152,11 +152,19 @@ export {
   renderedAt,
 } from "./foundation/platform/platform"
 export { isButtonType, takesButtonType } from "./foundation/kernel/button-type"
+export { chooseSnapTarget } from "./foundation/motion/projection"
+export {
+  findSnapIndex,
+  resolveSnapPoints,
+} from "./foundation/motion/snap-points"
 export {
   computePlacement,
   type PositionOptions,
   type Rect,
 } from "./foundation/platform/position"
+export { setAnnouncer } from "./foundation/platform/announce"
+export { swipeDirections } from "./components/toast/toast-dom"
+export { swipeOffset, swipeOutcome } from "./components/toast/swipe"
 export { writeStyle } from "./foundation/platform/style"
 export { parseRange } from "./foundation/number/parse"
 export { type NativeRuntime, provideNative } from "./host/native/runtime"

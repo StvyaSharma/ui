@@ -25,6 +25,7 @@ import { deriveFromOptions, deriveState } from "../../foundation/kernel/derive"
 import { createChange } from "../../foundation/kernel/input-source"
 import { drawerPreset } from "../../foundation/popups/popup-presets"
 import { whenKept } from "../../foundation/kernel/keep"
+import { isBrowser } from "../../foundation/platform/env"
 
 // The sheet's code loads apart from the page's, from the moment a drawer is
 // made in a browser, so it's there long before anyone opens one.
@@ -131,7 +132,9 @@ function drawerApiBody(
   // What moves the sheet, while the content is bound.
   let sheet: Sheet | undefined
   whenKept(() => {
-    loadSheet()
+    if (isBrowser) {
+      loadSheet()
+    }
   })
 
   // Drawer options are Dialog's, with a wider `onDismissAttempt` that accepts every dialog reason.
@@ -448,6 +451,8 @@ function drawerApiBody(
     ) => snapTo(point, reason, event),
     internal: {
       ...dialog.internal,
+      // What a renderer that moves its own sheet reports, like React Native's.
+      events,
       attach,
       detach,
       stepHandle,

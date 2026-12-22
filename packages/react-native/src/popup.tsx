@@ -27,7 +27,7 @@ import { useControllerTarget } from "./controller-target"
 import { pressEvent } from "./press-event"
 import { HandleScope, useNearest, type PrimitiveHandle } from "./use-primitive"
 
-type DismissReason = "escape-key" | "outside-press"
+type DismissReason = "back" | "escape-key" | "outside-press"
 type Anchor = { getBoundingClientRect: () => Rect }
 type Handle = PrimitiveHandle<Primitive>
 
@@ -105,10 +105,15 @@ function useTrigger(
     },
     [handle]
   )
+  /** Makes it what the popup opens beside, for one that something else than a press opens. */
+  const anchor = () => {
+    anchorsOf(handle).last = own.current ?? undefined
+  }
   return {
     ref,
+    anchor,
     onPress(event: GestureResponderEvent) {
-      anchorsOf(handle).last = own.current ?? undefined
+      anchor()
       onPress?.(event)
     },
   }
@@ -150,7 +155,7 @@ function useListed(handle: Handle, field: string, key: string) {
   }, [store, field, key])
 }
 
-// The screen's height above the keyboard.
+/** The screen's height above the keyboard. */
 function useVisibleHeight(height: number) {
   const [top, setTop] = React.useState<number>()
   React.useEffect(() => {
@@ -291,6 +296,8 @@ type PopupProps = ReaderFocusProps & {
   backdrop?: React.ReactNode
   onDismiss: (reason: DismissReason, event: Event) => void
   animation?: ModalProps["animationType"]
+  /** Moves the content in and out on its own, like a drawer's sheet. */
+  wrap?: (content: React.ReactNode) => React.ReactNode
   /** Where the content sits when it isn't placed beside its trigger. */
   layout?: ViewStyle
   placement?: PlacementProps
@@ -305,12 +312,18 @@ function PopupModal({
   onDismiss,
   animation = "none",
   layout,
+  wrap = (content) => content,
   placement,
   matchWidth,
   initialFocus,
   finalFocus,
 }: PopupProps) {
-  const open = !!element
+  const { instance } = handle
+  const mounted = React.useSyncExternalStore(
+    instance.subscribe,
+    () => (instance.get() as { mounted: boolean }).mounted
+  )
+  const open = mounted && !!element
   // iOS animates the last content out.
   const [last, setLast] = React.useState(element)
   if (open && element !== last) {
@@ -346,7 +359,9 @@ function PopupModal({
       animationType={animation}
       statusBarTranslucent
       navigationBarTranslucent
-      onRequestClose={() => dismiss("escape-key")}
+      onRequestClose={() =>
+        dismiss(Platform.OS === "android" ? "back" : "escape-key")
+      }
       onShow={() => moveReader((initialFocus ?? content).current)}
       onDismiss={() => latestRestore.current()}
     >
@@ -378,10 +393,10 @@ function PopupModal({
             style={[
               styles.fill,
               layout,
-              { paddingBottom: window.height - height },
+              { marginBottom: window.height - height },
             ]}
           >
-            {shown}
+            {wrap(shown)}
           </View>
         )}
       </View>
@@ -470,4 +485,5 @@ export {
   useFlag,
   useListed,
   useTrigger,
+  useVisibleHeight,
 }

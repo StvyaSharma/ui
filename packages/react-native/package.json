@@ -29,9 +29,11 @@
     "./checkbox": "./src/checkbox.tsx",
     "./collapsible": "./src/collapsible.tsx",
     "./dialog": "./src/dialog.tsx",
+    "./drawer": "./src/drawer.tsx",
     "./field": "./src/field.tsx",
     "./input": "./src/input.tsx",
     "./label": "./src/label.tsx",
+    "./listbox": "./src/listbox.tsx",
     "./menu": "./src/menu.tsx",
     "./meter": "./src/meter.tsx",
     "./popover": "./src/popover.tsx",
@@ -40,13 +42,16 @@
     "./radio": "./src/radio.tsx",
     "./rating": "./src/rating.tsx",
     "./segmented-control": "./src/segmented-control.tsx",
+    "./select": "./src/select.tsx",
     "./separator": "./src/separator.tsx",
     "./stepper": "./src/stepper.tsx",
     "./switch": "./src/switch.tsx",
     "./tabs": "./src/tabs.tsx",
     "./textarea": "./src/textarea.tsx",
+    "./toast": "./src/toast.tsx",
     "./toggle": "./src/toggle.tsx",
     "./toolbar": "./src/toolbar.tsx",
+    "./tooltip": "./src/tooltip.tsx",
     "./package.json": "./package.json"
   },
   "files": [
@@ -118,6 +123,10 @@
         "types": "./dist/dialog.d.ts",
         "default": "./dist/dialog.js"
       },
+      "./drawer": {
+        "types": "./dist/drawer.d.ts",
+        "default": "./dist/drawer.js"
+      },
       "./field": {
         "types": "./dist/field.d.ts",
         "default": "./dist/field.js"
@@ -129,6 +138,10 @@
       "./label": {
         "types": "./dist/label.d.ts",
         "default": "./dist/label.js"
+      },
+      "./listbox": {
+        "types": "./dist/listbox.d.ts",
+        "default": "./dist/listbox.js"
       },
       "./menu": {
         "types": "./dist/menu.d.ts",
@@ -162,6 +175,10 @@
         "types": "./dist/segmented-control.d.ts",
         "default": "./dist/segmented-control.js"
       },
+      "./select": {
+        "types": "./dist/select.d.ts",
+        "default": "./dist/select.js"
+      },
       "./separator": {
         "types": "./dist/separator.d.ts",
         "default": "./dist/separator.js"
@@ -182,6 +199,10 @@
         "types": "./dist/textarea.d.ts",
         "default": "./dist/textarea.js"
       },
+      "./toast": {
+        "types": "./dist/toast.d.ts",
+        "default": "./dist/toast.js"
+      },
       "./toggle": {
         "types": "./dist/toggle.d.ts",
         "default": "./dist/toggle.js"
@@ -189,6 +210,10 @@
       "./toolbar": {
         "types": "./dist/toolbar.d.ts",
         "default": "./dist/toolbar.js"
+      },
+      "./tooltip": {
+        "types": "./dist/tooltip.d.ts",
+        "default": "./dist/tooltip.js"
       },
       "./package.json": "./package.json"
     }

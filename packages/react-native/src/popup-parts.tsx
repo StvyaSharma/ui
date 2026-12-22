@@ -131,6 +131,9 @@ function popupParts(
     animation: ModalProps["animationType"]
     layout?: ViewStyle
     placement?: PlacementProps
+    wrap?: (content: React.ReactNode) => React.ReactNode
+    /** Takes a dismissal over, like a drawer that steps down first. */
+    intercept?: (handle: Handle, reason: DismissReason, event: Event) => boolean
   }
 ) {
   const primitive = source as Primitive
@@ -205,7 +208,12 @@ function popupParts(
         element={element}
         content={content}
         backdrop={backdrop && <BackdropPart {...backdrop} />}
-        onDismiss={(reason, event) => hideOf(handle)({ reason, event })}
+        onDismiss={(reason, event) => {
+          if (!defaults.intercept?.(handle, reason, event)) {
+            hideOf(handle)({ reason, event })
+          }
+        }}
+        wrap={defaults.wrap}
         animation={animation}
         layout={defaults.layout}
         initialFocus={initialFocus}

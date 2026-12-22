@@ -3,10 +3,12 @@ import type { Attrs, Part } from "@ui-sdk/core"
 import {
   handlers as partHandlers,
   provideNative,
+  setAnnouncer,
   yieldToAuthor,
 } from "@ui-sdk/core/renderer"
 import type * as React from "react"
 import {
+  AccessibilityInfo,
   I18nManager,
   Platform,
   type GestureResponderEvent,
@@ -28,6 +30,11 @@ import {
 } from "./render-element"
 
 provideNative({ os: Platform.OS, isRTL: () => I18nManager.isRTL })
+setAnnouncer((text, priority) =>
+  AccessibilityInfo.announceForAccessibilityWithOptions(text, {
+    queue: priority === "polite",
+  })
+)
 
 type HostElement = HostInstance
 

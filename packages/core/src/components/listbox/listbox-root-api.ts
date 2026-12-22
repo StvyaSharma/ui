@@ -441,6 +441,7 @@ function listboxApiBody(
     // Internal. Used by slots and adapters.
     internal: {
       options,
+      store,
       listbox,
       selection,
       icons,
