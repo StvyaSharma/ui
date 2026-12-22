@@ -24,10 +24,13 @@
   "exports": {
     "./accordion": "./src/accordion.tsx",
     "./alert-dialog": "./src/alert-dialog.tsx",
+    "./autocomplete": "./src/autocomplete.tsx",
     "./avatar": "./src/avatar.tsx",
     "./button": "./src/button.tsx",
     "./checkbox": "./src/checkbox.tsx",
     "./collapsible": "./src/collapsible.tsx",
+    "./combobox": "./src/combobox.tsx",
+    "./command": "./src/command.tsx",
     "./dialog": "./src/dialog.tsx",
     "./drawer": "./src/drawer.tsx",
     "./field": "./src/field.tsx",
@@ -109,6 +112,10 @@
         "types": "./dist/alert-dialog.d.ts",
         "default": "./dist/alert-dialog.js"
       },
+      "./autocomplete": {
+        "types": "./dist/autocomplete.d.ts",
+        "default": "./dist/autocomplete.js"
+      },
       "./avatar": {
         "types": "./dist/avatar.d.ts",
         "default": "./dist/avatar.js"
@@ -124,6 +131,14 @@
       "./collapsible": {
         "types": "./dist/collapsible.d.ts",
         "default": "./dist/collapsible.js"
+      },
+      "./combobox": {
+        "types": "./dist/combobox.d.ts",
+        "default": "./dist/combobox.js"
+      },
+      "./command": {
+        "types": "./dist/command.d.ts",
+        "default": "./dist/command.js"
       },
       "./dialog": {
         "types": "./dist/dialog.d.ts",

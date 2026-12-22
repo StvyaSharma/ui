@@ -532,6 +532,7 @@ function autocompleteApiBody(
     // Internal. Used by slots and adapters.
     internal: {
       ...core,
+      store,
       options,
       popup,
       presentation,

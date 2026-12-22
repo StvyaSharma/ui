@@ -14,7 +14,7 @@ function inputEvent(nativeEvent?: unknown) {
   return {
     type: "touchend",
     isTrusted: true,
-    nativeEvent,
+    nativeEvent: nativeEvent ?? {},
     defaultPrevented: false,
     preventDefault() {},
     stopPropagation() {},

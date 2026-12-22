@@ -474,6 +474,7 @@ function commandApiBody(
     // Internal. Used by slots and adapters.
     internal: {
       ...core,
+      store,
       options,
       itemProps,
       run,

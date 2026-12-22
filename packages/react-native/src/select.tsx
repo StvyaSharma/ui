@@ -56,6 +56,7 @@ import {
 } from "./popup"
 import { popupContent, useArrowProps, type AnimationProps } from "./popup-parts"
 import { mergeRefs } from "./render-element"
+import { DataList, listProps } from "./search-popup"
 import { inputEvent, type Native } from "./text-control"
 import {
   createParts,
@@ -271,8 +272,8 @@ function ValuePart({
 }
 
 /**
- * The popup that holds the items, positioned against the trigger and at least as wide. Put a `ScrollView`
- * inside for a list that can outgrow the screen.
+ * The popup that holds the items, positioned against the trigger and at least as wide. Put
+ * the items in a `SelectList` when they can outgrow the screen.
  * @experimental
  */
 function SelectContent({
@@ -302,7 +303,9 @@ function SelectContent({
       ? children(state)
       : (children ??
         (state.items && select.state.items && (
-          <SelectItems items={state.items} />
+          <DataList>
+            <SelectItems items={state.items} />
+          </DataList>
         )))
   const element = usePart(
     select,
@@ -334,17 +337,23 @@ function SelectContent({
 }
 
 /**
- * The listbox, when the content holds more than items, like a `SelectInput`. Without children, it renders the select's `items` that match.
+ * The listbox, which scrolls, when the content holds more than items, like a `SelectInput`. Without children, it renders the select's `items` that match.
  * @experimental
  */
 function SelectList({
   children = listItems,
   ...props
-}: PartProps<"view", SelectContentState>) {
+}: PartProps<"scroll", SelectContentState>) {
   const select = useSelect()
   select.instance.use(selectSearch)
   useFlag(select, "listed")
-  return usePart(select, "list", {}, { ...props, children })
+  return usePart(
+    select,
+    "list",
+    {},
+    { ...listProps, ...props, children },
+    "scroll"
+  )
 }
 
 // From the part's state, so new items re-render the list. Without items it's empty.

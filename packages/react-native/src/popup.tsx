@@ -40,6 +40,9 @@ type PlacementProps = Omit<PositionOptions, "arrow"> & {
   anchor?: AnchorRef
 }
 
+/** A placement that puts the popup over its anchor instead of beside it, like a search over its field. */
+type Placement = PlacementProps & { covers?: boolean }
+
 /** Where the screen reader goes as a popup opens and closes. */
 type ReaderFocusProps = {
   /** What the screen reader reads first, instead of the popup itself. */
@@ -202,7 +205,7 @@ function Placed({
   ...props
 }: ViewProps & {
   anchor: () => Anchor | null | undefined
-  placement: PlacementProps
+  placement: Placement
   matchWidth?: boolean
 }) {
   const box = React.useRef<HostInstance>(null)
@@ -217,6 +220,7 @@ function Placed({
     alignOffset = 0,
     collisionPadding = 8,
     arrowPadding = 6,
+    covers = false,
   } = placement
   const place = () => {
     const at = rectOf(anchor())
@@ -230,7 +234,7 @@ function Placed({
         // Kept while it's open, so a list that gets shorter stays on its side.
         side: spot?.side ?? side,
         align,
-        sideOffset,
+        sideOffset: covers ? -at.height : sideOffset,
         alignOffset,
         collisionPadding,
         rtl: I18nManager.isRTL,
@@ -300,7 +304,7 @@ type PopupProps = ReaderFocusProps & {
   wrap?: (content: React.ReactNode) => React.ReactNode
   /** Where the content sits when it isn't placed beside its trigger. */
   layout?: ViewStyle
-  placement?: PlacementProps
+  placement?: Placement
   matchWidth?: boolean
 }
 

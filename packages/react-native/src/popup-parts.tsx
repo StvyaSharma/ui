@@ -34,8 +34,9 @@ type AnimationProps = {
   animation?: ModalProps["animationType"]
 }
 
-// A backdrop sits beside the content in the app's tree, and has to render in the content's modal.
-function createBackdropStore() {
+// The props of a part that sits beside the content in the app's tree and
+// renders in the content's modal, like a backdrop.
+function createPropsStore() {
   let props: AnyProps | null = null
   const listeners = new Set<() => void>()
   return {
@@ -54,10 +55,10 @@ function createBackdropStore() {
 }
 
 const BackdropContext = React.createContext<ReturnType<
-  typeof createBackdropStore
+  typeof createPropsStore
 > | null>(null)
 
-const noBackdrop = createBackdropStore()
+const noBackdrop = createPropsStore()
 
 const hideOf = (handle: Handle) => {
   const { internal } = handle.api as {
@@ -144,7 +145,7 @@ function popupParts(
   }: AnyProps & { children?: React.ReactNode }) {
     const handle = usePrimitive(primitive, options as {})
     useControllerEntry(options.controller, handle)
-    const [store] = React.useState(createBackdropStore)
+    const [store] = React.useState(createPropsStore)
     return (
       <HandleScope handle={handle}>
         <BackdropContext.Provider value={store}>
@@ -307,6 +308,7 @@ const styles = StyleSheet.create({ content: { flexShrink: 1 } })
 
 export {
   type AnimationProps,
+  createPropsStore,
   popupContent,
   popupParts,
   popupTrigger,

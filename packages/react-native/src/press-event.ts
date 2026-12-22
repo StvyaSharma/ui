@@ -21,7 +21,7 @@ function pressEvent(native?: GestureResponderEvent) {
     clientY: pageY,
     target: native?.currentTarget ?? null,
     currentTarget: native?.currentTarget ?? null,
-    nativeEvent: native,
+    nativeEvent: native ?? {},
     get defaultPrevented() {
       return isPrevented
     },
@@ -32,4 +32,11 @@ function pressEvent(native?: GestureResponderEvent) {
   } as unknown as Event
 }
 
-export { pressEvent }
+/** The keyboard's return key, as the event core's key handlers read. */
+const enterEvent = () =>
+  Object.defineProperties(pressEvent(), {
+    type: { value: "keydown" },
+    key: { value: "Enter" },
+  })
+
+export { enterEvent, pressEvent }

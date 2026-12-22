@@ -16,7 +16,7 @@ type ItemMeta = {
 
 type ListApi = {
   internal: {
-    keyOf: (value: unknown) => string
+    keyOf?: (value: unknown) => string
     listbox: {
       register: (key: string, el: any, meta: () => ItemMeta) => () => void
     }
@@ -58,7 +58,7 @@ function useListItem(
     ref,
   }: { children?: unknown; ref?: React.Ref<HostInstance> | undefined }
 ) {
-  const { keyOf, listbox } = api.internal
+  const { keyOf = String, listbox } = api.internal
   const key = keyOf(value)
   const latest = React.useRef<ItemMeta>({ value })
   React.useLayoutEffect(() => {
