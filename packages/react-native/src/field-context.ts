@@ -2,6 +2,7 @@
 import type { field } from "@ui-sdk/core/field"
 import { fieldControlId, madeLabel, renderVersion } from "@ui-sdk/core/renderer"
 import * as React from "react"
+import { createContext } from "./contexts"
 import { resolveLazy } from "./render-element"
 import {
   renderElement,
@@ -18,7 +19,7 @@ type FieldContextValue = PrimitiveHandle<typeof field> & {
   disabled?: boolean
 }
 
-const FieldContext = React.createContext<FieldContextValue | null>(null)
+const FieldContext = createContext<FieldContextValue | null>(null)
 
 const noop = () => () => {}
 const zero = () => 0

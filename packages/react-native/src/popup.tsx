@@ -1,5 +1,5 @@
-// Hosts popups in React Native's `Modal`, which keeps the app's React context
-// and puts the popup over everything, another popup included.
+// Hosts popups in React Native's `Modal`, which holds the screen reader and
+// covers everything, or in the overlay, which leaves the page under it usable.
 import type { Primitive } from "@ui-sdk/core"
 import {
   computePlacement,
@@ -9,6 +9,7 @@ import {
 import * as React from "react"
 import {
   AccessibilityInfo,
+  Animated,
   I18nManager,
   Keyboard,
   Modal,
@@ -23,11 +24,22 @@ import {
   type ViewProps,
   type ViewStyle,
 } from "react-native"
+import { createContext } from "./contexts"
 import { useControllerTarget } from "./controller-target"
+import {
+  createHost,
+  Hosted,
+  Portal,
+  useLayerHost,
+  useOnTop,
+  type DismissReason,
+  type Layer,
+} from "./layers"
+import { useGestures } from "./gestures-context"
+import { useReducedMotion } from "./motion"
 import { pressEvent } from "./press-event"
 import { HandleScope, useNearest, type PrimitiveHandle } from "./use-primitive"
 
-type DismissReason = "back" | "escape-key" | "outside-press"
 type Anchor = { getBoundingClientRect: () => Rect }
 type Handle = PrimitiveHandle<Primitive>
 
@@ -81,6 +93,21 @@ function anchorsOf({ instance }: Handle) {
 function anchorOf(handle: Handle) {
   const { all, last } = anchorsOf(handle)
   return last ?? all.values().next().value
+}
+
+/** Whether a place is on one of the popup's triggers, or what it opened beside. */
+function isOnTrigger(handle: Handle, x: number, y: number) {
+  const { all, last } = anchorsOf(handle)
+  return [...all, last].some((el) => {
+    const rect = rectOf(el as Anchor | undefined)
+    return (
+      rect.width > 0 &&
+      x >= rect.x &&
+      x <= rect.x + rect.width &&
+      y >= rect.y &&
+      y <= rect.y + rect.height
+    )
+  })
 }
 
 /** Places the popup at a point of the screen, like where a long press was. */
@@ -213,7 +240,7 @@ type Spot = {
 const clamp = (value: number, padding: number, size: number) =>
   Math.min(Math.max(value, padding), Math.max(padding, size - padding))
 
-const SpotContext = React.createContext<Spot | null>(null)
+const SpotContext = createContext<Spot | null>(null)
 
 const sameSpot = (a: Spot | null, b: Spot) =>
   !!a && (Object.keys(b) as (keyof Spot)[]).every((key) => a[key] === b[key])
@@ -222,12 +249,15 @@ function Placed({
   anchor,
   placement,
   matchWidth,
+  follows,
   children,
   ...props
 }: ViewProps & {
   anchor: () => Anchor | null | undefined
   placement: Placement
   matchWidth?: boolean
+  /** Moves with its anchor, which can scroll while the page stays usable. */
+  follows?: boolean
 }) {
   const box = React.useRef<HostInstance>(null)
   const window = useWindowDimensions()
@@ -284,6 +314,26 @@ function Placed({
     alignOffset,
     collisionPadding,
   ])
+  const latest = React.useRef({ anchor, place })
+  React.useLayoutEffect(() => {
+    latest.current = { anchor, place }
+  })
+  React.useEffect(() => {
+    if (!follows) {
+      return
+    }
+    let last = rectOf(latest.current.anchor())
+    const check = () => {
+      const now = rectOf(latest.current.anchor())
+      if (now.x !== last.x || now.y !== last.y || now.width !== last.width) {
+        last = now
+        latest.current.place()
+      }
+      frame = requestAnimationFrame(check)
+    }
+    let frame = requestAnimationFrame(check)
+    return () => cancelAnimationFrame(frame)
+  }, [follows])
   // React Native swaps `left` and `right` in right to left, so it's placed from the start edge.
   const start = !spot
     ? 0
@@ -327,6 +377,26 @@ type PopupProps = ReaderFocusProps & {
   layout?: ViewStyle
   placement?: Placement
   matchWidth?: boolean
+}
+
+/** What a popup opens beside. */
+const anchorIn = (handle: Handle, placement: Placement) => () =>
+  (placement.anchor ? placement.anchor.current : anchorOf(handle)) as
+    Anchor | null | undefined
+
+/** Whether the popup is open, and its content, which stays while it animates out. */
+function useShown(handle: Handle, element: React.ReactNode) {
+  const { instance } = handle
+  const mounted = React.useSyncExternalStore(
+    instance.subscribe,
+    () => (instance.get() as { mounted: boolean }).mounted
+  )
+  const open = mounted && !!element
+  const [last, setLast] = React.useState(element)
+  if (open && element !== last) {
+    setLast(element)
+  }
+  return { open, shown: open ? element : last }
 }
 
 // Counts the popups a popup holds while iOS shows them.
@@ -381,18 +451,11 @@ function PopupModal({
   initialFocus,
   finalFocus,
 }: PopupProps) {
-  const { instance } = handle
-  const mounted = React.useSyncExternalStore(
-    instance.subscribe,
-    () => (instance.get() as { mounted: boolean }).mounted
-  )
-  const open = mounted && !!element
+  const { open, shown } = useShown(handle, element)
   const stay = useStaysFor(open)
-  // iOS animates the last content out.
-  const [last, setLast] = React.useState(element)
-  if (open && element !== last) {
-    setLast(element)
-  }
+  const [host] = React.useState(createHost)
+  const { Root } = useGestures()
+  useOnTop(host, open)
   const restore = () =>
     moveReader(finalFocus ? finalFocus.current : returnTo(handle))
   const latestRestore = React.useRef(restore)
@@ -415,7 +478,6 @@ function PopupModal({
     accessibilityViewIsModal: true,
     onAccessibilityEscape: () => dismiss("escape-key"),
   }
-  const shown = open ? element : last
   return (
     <Modal
       visible={stay.shown}
@@ -423,9 +485,11 @@ function PopupModal({
       animationType={animation}
       statusBarTranslucent
       navigationBarTranslucent
-      onRequestClose={() =>
-        dismiss(Platform.OS === "android" ? "back" : "escape-key")
-      }
+      onRequestClose={() => {
+        if (!host.back()) {
+          dismiss(Platform.OS === "android" ? "back" : "escape-key")
+        }
+      }}
       onShow={() => focusFirst((initialFocus ?? content).current)}
       onDismiss={() => {
         stay.letGo()
@@ -433,43 +497,169 @@ function PopupModal({
       }}
     >
       <HoldContext.Provider value={stay.count}>
-        <View collapsable={false} style={styles.fill}>
-          {backdrop}
-          <Pressable
-            accessible={false}
-            testID="ui-sdk-outside"
-            style={StyleSheet.absoluteFill}
-            onPress={(event) => onDismiss("outside-press", pressEvent(event))}
-          />
-          {placement ? (
-            <Placed
-              {...scope}
-              anchor={() =>
-                placement.anchor
-                  ? (placement.anchor.current as Anchor | null)
-                  : (anchorOf(handle) as Anchor | undefined)
-              }
-              placement={placement}
-              matchWidth={matchWidth}
-            >
-              {shown}
-            </Placed>
-          ) : (
-            <View
-              {...scope}
-              pointerEvents="box-none"
-              style={[
-                styles.fill,
-                layout,
-                { marginBottom: window.height - height },
-              ]}
-            >
-              {wrap(shown)}
-            </View>
-          )}
-        </View>
+        <Hosted host={host}>
+          <Root>
+            {backdrop}
+            <Pressable
+              accessible={false}
+              testID="ui-sdk-outside"
+              style={StyleSheet.absoluteFill}
+              onPress={(event) => {
+                if (!host.took()) {
+                  onDismiss("outside-press", pressEvent(event))
+                }
+              }}
+            />
+            {placement ? (
+              <Placed
+                {...scope}
+                anchor={anchorIn(handle, placement)}
+                placement={placement}
+                matchWidth={matchWidth}
+              >
+                {shown}
+              </Placed>
+            ) : (
+              <View
+                {...scope}
+                pointerEvents="box-none"
+                style={[
+                  styles.fill,
+                  layout,
+                  { marginBottom: window.height - height },
+                ]}
+              >
+                {wrap(shown)}
+              </View>
+            )}
+          </Root>
+        </Hosted>
       </HoldContext.Provider>
     </Modal>
+  )
+}
+
+type LayerProps = PopupProps & {
+  placement: Placement
+  /** Whether it takes the keyboard as it opens, unlike a tooltip, or a search whose field has it. */
+  focuses?: boolean
+}
+
+/** A popup over the page that leaves it usable: the next touch outside closes the popup and still lands. */
+function PopupLayer({
+  host,
+  ...props
+}: LayerProps & { host: NonNullable<ReturnType<typeof useLayerHost>> }) {
+  const { handle, element, animation = "none" } = props
+  const { open, shown } = useShown(handle, element)
+  const isReduced = useReducedMotion()
+  const moves = animation !== "none" && !isReduced
+  const [progress] = React.useState(() => new Animated.Value(0))
+  const [isUp, setUp] = React.useState(open)
+  if (open && !isUp) {
+    setUp(true)
+  }
+  React.useLayoutEffect(() => {
+    const animated = Animated.timing(progress, {
+      toValue: open ? 1 : 0,
+      duration: moves ? 150 : 0,
+      useNativeDriver: true,
+    })
+    animated.start(({ finished }) => {
+      if (finished && !open) {
+        setUp(false)
+      }
+    })
+    return () => animated.stop()
+  }, [open, moves, progress])
+  return isUp ? (
+    <Portal host={host} kind="popup">
+      <LayerContent
+        {...props}
+        host={host}
+        open={open}
+        shown={shown}
+        progress={progress}
+      />
+    </Portal>
+  ) : null
+}
+
+function LayerContent({
+  host,
+  open,
+  shown,
+  progress,
+  handle,
+  content,
+  onDismiss,
+  animation,
+  placement,
+  matchWidth,
+  initialFocus,
+  focuses = true,
+}: LayerProps & {
+  host: NonNullable<ReturnType<typeof useLayerHost>>
+  open: boolean
+  shown: React.ReactNode
+  progress: Animated.Value
+}) {
+  const latest = React.useRef(onDismiss)
+  React.useLayoutEffect(() => {
+    latest.current = onDismiss
+  })
+  const [layer] = React.useState<Layer>(() => ({
+    owns: (x, y) => isOnTrigger(handle, x, y),
+    dismiss: (reason, event) => latest.current(reason, event),
+  }))
+  React.useEffect(
+    () => (open ? host.open(layer) : undefined),
+    [host, layer, open]
+  )
+  React.useEffect(() => {
+    if (open && focuses) {
+      focusFirst((initialFocus ?? content).current)
+    }
+  }, [open, focuses, initialFocus, content])
+  const { height } = useWindowDimensions()
+  const slide = progress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [height, 0],
+  })
+  return (
+    <Animated.View
+      pointerEvents={open ? "box-none" : "none"}
+      style={[
+        StyleSheet.absoluteFill,
+        animation === "slide"
+          ? { transform: [{ translateY: slide }] }
+          : { opacity: progress },
+      ]}
+    >
+      <Placed
+        follows
+        anchor={anchorIn(handle, placement)}
+        placement={placement}
+        matchWidth={matchWidth}
+        onAccessibilityEscape={() => onDismiss("escape-key", pressEvent())}
+        onStartShouldSetResponderCapture={(event) => {
+          host.touched(event, layer)
+          return false
+        }}
+      >
+        {shown}
+      </Placed>
+    </Animated.View>
+  )
+}
+
+/** A popup that leaves the page usable where there's an overlay for it, and is a modal elsewhere. */
+function Popup({ modal, ...props }: LayerProps & { modal?: boolean }) {
+  const host = useLayerHost()
+  return host && !modal ? (
+    <PopupLayer host={host} {...props} />
+  ) : (
+    <PopupModal {...props} />
   )
 }
 
@@ -548,6 +738,7 @@ export {
   type DismissReason,
   moveReader,
   type PlacementProps,
+  Popup,
   PopupModal,
   type ReaderFocusProps,
   useArrowStyle,

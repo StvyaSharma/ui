@@ -1,16 +1,17 @@
 // Copied from packages/react/src/toolbar-context.ts by scripts/sync-react-native.mjs. Edit it there.
 import type { toolbar } from "@ui-sdk/core/toolbar"
 import * as React from "react"
+import { createContext } from "./contexts"
 import { reading, type PrimitiveHandle } from "./use-primitive"
 
 // The toolbar's context, apart from the toolbar, so a toggle or a toggle group
 // can join one without bundling it.
-const ToolbarContext = React.createContext<PrimitiveHandle<
-  typeof toolbar
-> | null>(null)
+const ToolbarContext = createContext<PrimitiveHandle<typeof toolbar> | null>(
+  null
+)
 
 // Whether the toolbar group an item, toggle or toggle group sits in is disabled.
-const ToolbarGroupContext = React.createContext(false)
+const ToolbarGroupContext = createContext(false)
 
 // The arrow keys and tab stop of the toolbar a toggle or a toggle group sits in, if any.
 function useToolbarScope() {

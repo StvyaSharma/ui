@@ -6,14 +6,18 @@ import {
   type SliderThumbState,
   type SliderValueState,
 } from "@ui-sdk/core/slider"
+import { percentOf } from "@ui-sdk/core/renderer/native"
 import * as React from "react"
-import { StyleSheet, type HostInstance } from "react-native"
+import { I18nManager, StyleSheet, type HostInstance } from "react-native"
+import { createContext } from "./contexts"
 import { useRead } from "./follow"
-import { isWithin, useDrag } from "./drag"
+import { isWithin, plainBox, useDrag } from "./drag"
 import { controlRender, useFieldControl, withLabel } from "./field-context"
+import { useGestures, type Live } from "./gestures-context"
+import { thumbPlace } from "./motions"
 import { mergeRefs } from "./render-element"
 import { inputEvent } from "./text-control"
-import { stepActions, stepWith, thumbPlace, under, withAfter } from "./track"
+import { stepActions, stepWith, under, withAfter } from "./track"
 import {
   createParts,
   extendHandle,
@@ -34,9 +38,10 @@ type SliderContextValue = PrimitiveHandle<typeof sliderPrimitive> & {
   field: ReturnType<typeof useFieldControl>
   track: React.RefObject<HostInstance | null>
   thumbs: Map<number, HostInstance>
+  live: Live | null
 }
 
-const SliderContext = React.createContext<SliderContextValue | null>(null)
+const SliderContext = createContext<SliderContextValue | null>(null)
 
 function useSlider(part: string) {
   const context = React.useContext(SliderContext)
@@ -110,9 +115,20 @@ function Slider<Value extends number | number[] = number | number[]>({
   const range = Array.isArray(shape) && shape.length > 1
   const track = React.useRef<HostInstance>(null)
   const [thumbs] = React.useState(() => new Map<number, HostInstance>())
+  const { instance } = slider
+  const live = useGestures().useLive(instance.subscribe, () => {
+    const state = instance.get()
+    return [state.value].flat().map((at) => percentOf(at, state))
+  })
   const context = React.useMemo(
-    () => extendHandle(slider, { field: range ? null : field, track, thumbs }),
-    [slider, range, field, thumbs]
+    () =>
+      extendHandle(slider, {
+        field: range ? null : field,
+        track,
+        thumbs,
+        live,
+      }),
+    [slider, range, field, thumbs, live]
   )
   const root = {
     ...props,
@@ -134,7 +150,7 @@ function Slider<Value extends number | number[] = number | number[]>({
  */
 function SliderControl({ ref, ...props }: PartProps<"view", SliderState>) {
   const slider = useSlider("SliderControl")
-  const { api, track, thumbs } = slider
+  const { api, instance, track, thumbs, live } = slider
   const drag = useDrag(
     (event, control) => {
       const pressed = [...thumbs].find(([, el]) =>
@@ -148,9 +164,26 @@ function SliderControl({ ref, ...props }: PartProps<"view", SliderState>) {
         pressed?.[0] ?? null
       )
     },
-    useRead(slider.instance, (state) => state.disabled)
+    {
+      disabled: useRead(instance, (state) => state.disabled),
+      live,
+      motion() {
+        const drag = api.internal.dragging()
+        if (!drag || drag.index === null) {
+          return null
+        }
+        return {
+          ...drag,
+          kind: "slider",
+          index: drag.index,
+          track: plainBox(drag.track),
+          rtl: I18nManager.isRTL,
+          vertical: instance.get().orientation === "vertical",
+        }
+      },
+    }
   )
-  return usePart(
+  const control = usePart(
     slider,
     "control",
     {},
@@ -159,6 +192,7 @@ function SliderControl({ ref, ...props }: PartProps<"view", SliderState>) {
       ref: ref ? mergeRefs(ref, drag.ref) : drag.ref,
     }
   )
+  return drag.wrap(control)
 }
 
 /**
@@ -180,7 +214,15 @@ function SliderTrack({ ref, ...props }: PartProps<"view", SliderState>) {
  * The filled part of the track: up to a single thumb, or between a range's thumbs.
  * @experimental
  */
-const SliderIndicator = parts.Indicator
+function SliderIndicator(props: PartProps<"view", SliderState>) {
+  const { instance, live } = useSlider("SliderIndicator")
+  const vertical = useRead(
+    instance,
+    (state) => state.orientation === "vertical"
+  )
+  const own = useGestures().useLivePart(live, { kind: "fill", vertical })
+  return <parts.Indicator {...props} {...(own && { live: own })} />
+}
 
 /**
  * A thumb. Its `aria-label`, `aria-labelledby` and `accessibilityHint` go to the element screen readers hear,
@@ -199,11 +241,18 @@ function SliderThumb({
   ...props
 }: PartProps<"view", SliderThumbState> & SliderThumbProps) {
   const slider = useSlider("SliderThumb")
-  const { thumbs } = slider
-  const isEdge = useRead(
-    slider.instance,
-    (state) => state.thumbAlignment === "edge"
+  const { instance, thumbs, live } = slider
+  const edge = useRead(instance, (state) => state.thumbAlignment === "edge")
+  const vertical = useRead(
+    instance,
+    (state) => state.orientation === "vertical"
   )
+  const place = { vertical, edge, rtl: I18nManager.isRTL }
+  const own = useGestures().useLivePart(live, {
+    kind: "thumb",
+    index,
+    ...place,
+  })
   const register = React.useCallback(
     (el: HostInstance | null) => {
       if (!el) {
@@ -219,14 +268,8 @@ function SliderThumb({
   return usePart(slider, "thumb", thumb, {
     ...props,
     ref: ref ? mergeRefs(ref, register) : register,
-    style: under(
-      ({ percent, orientation }) =>
-        thumbPlace(percent, {
-          vertical: orientation === "vertical",
-          edge: isEdge,
-        }),
-      style
-    ),
+    ...(own && { live: own }),
+    style: under(({ percent }) => thumbPlace(percent, place), style),
     children: withAfter(
       children,
       <ThumbInput

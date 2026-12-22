@@ -27,6 +27,7 @@ import {
   menuContextTrigger,
 } from "@ui-sdk/core/renderer"
 import * as React from "react"
+import { createContext } from "./contexts"
 import {
   hasChild,
   NotPlaced,
@@ -71,9 +72,9 @@ const parts = createParts(menuPrimitive, {
 // Radio items take their group's name, and read its value as it renders.
 sharesProps(menuPrimitive, "radio-group")
 
-const GroupContext = React.createContext<string | null>(null)
+const GroupContext = createContext<string | null>(null)
 // The checkbox or radio item an indicator belongs to.
-const ItemContext = React.createContext<{
+const ItemContext = createContext<{
   item: "checkbox-item" | "radio-item"
   itemKey: string
   group?: string

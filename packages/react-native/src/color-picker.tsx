@@ -22,16 +22,21 @@ import {
   channelGradient,
   channelOf,
   defaultAxes,
+  readChannel,
+  type StepRange,
   withChannel,
 } from "@ui-sdk/core/renderer/native"
 import * as React from "react"
 import { I18nManager, StyleSheet, View, type ViewProps } from "react-native"
+import { createContext } from "./contexts"
 import { useDrag } from "./drag"
 import { controlRender, useFieldControl } from "./field-context"
+import { useGestures, type Live } from "./gestures-context"
+import { thumbPlace } from "./motions"
 import { keyEvent } from "./press-event"
 import { mergeRefs } from "./render-element"
 import { inputEvent, type Native, useFieldFocus } from "./text-control"
-import { stepActions, stepWith, thumbPlace, under } from "./track"
+import { stepActions, stepWith, under } from "./track"
 import {
   createParts,
   useHandle,
@@ -47,10 +52,17 @@ const usePicker = () => useHandle(colorPicker)
 // React Native reads no OKLCH, so colors are drawn in hex.
 const hexOf = (color: Color) => formatColor(toGamut(color, "srgb"), "hex")
 
-const AreaContext = React.createContext<ColorPickerAreaProps>({})
-const SliderContext = React.createContext<
-  ColorPickerSliderProps & { id: string }
+type WithLive = { live?: Live | null }
+
+const AreaContext = createContext<ColorPickerAreaProps & WithLive>({})
+const SliderContext = createContext<
+  ColorPickerSliderProps & WithLive & { id: string }
 >({ id: "" })
+
+type ChannelSpec = ReturnType<typeof channelOf>
+
+const gridOf = ({ max, step }: ChannelSpec) =>
+  ({ min: 0, max, step }) satisfies StepRange
 
 /**
  * The props of `ColorPicker`.
@@ -117,11 +129,42 @@ function ColorPickerArea({
   ...props
 }: PartProps<"view", ColorPickerState> & ColorPickerAreaProps) {
   const picker = usePicker()
+  const { store } = picker.api.internal
+  const specs = () => {
+    const { color, space } = store.get()
+    const own = defaultAxes[space]
+    return {
+      color,
+      across: channelOf(space, x ?? own.x),
+      up: channelOf(space, y ?? own.y),
+    }
+  }
+  const live = useGestures().useLive(store.subscribe, () => {
+    const { color, across, up } = specs()
+    return [
+      readChannel(color, across) / across.max,
+      1 - readChannel(color, up) / up.max,
+    ]
+  })
   const drag = useDrag(
     (event, el) => picker.api.internal.areaPointerdown(event, el, x, y),
-    picker.state.disabled
+    {
+      disabled: picker.state.disabled,
+      live,
+      motion() {
+        const { across, up } = specs()
+        return {
+          kind: "area",
+          track: drag.box(),
+          rtl: I18nManager.isRTL,
+          x: gridOf(across),
+          y: gridOf(up),
+        }
+      },
+    }
   )
   const axes = React.useMemo(() => ({ x, y }), [x, y])
+  const context = React.useMemo(() => ({ ...axes, live }), [axes, live])
   const area = usePart(picker, "area", axes, {
     ...drag.on(props),
     ref: ref ? mergeRefs(ref, drag.ref) : drag.ref,
@@ -137,7 +180,11 @@ function ColorPickerArea({
       }
     }, style),
   })
-  return <AreaContext.Provider value={axes}>{area}</AreaContext.Provider>
+  return (
+    <AreaContext.Provider value={context}>
+      {drag.wrap(area)}
+    </AreaContext.Provider>
+  )
 }
 
 /**
@@ -152,7 +199,8 @@ function ColorPickerAreaThumb({
 }: PartProps<"view", ColorPickerState>) {
   const picker = usePicker()
   const { api } = picker
-  const { x, y } = React.useContext(AreaContext)
+  const { x, y, live } = React.useContext(AreaContext)
+  const own = useGestures().useLivePart(live ?? null, { kind: "point" })
   const { space } = picker.state
   const across = channelOf(space, x ?? defaultAxes[space].x).label
   const press = (key: string) => {
@@ -174,6 +222,7 @@ function ColorPickerAreaThumb({
         { name: "less", label: `${across} −` },
       ],
       ...props,
+      ...(own && { live: own }),
       style: under(styles.areaThumb, style),
       onAccessibilityAction(event) {
         stepWith(
@@ -258,16 +307,29 @@ function ColorPickerSlider({
   const picker = usePicker()
   // Its own key, so a picker can hold several.
   const id = React.useId()
+  const { sliderPointerdown, sliderValue, store } = picker.api.internal
+  const live = useGestures().useLive(store.subscribe, () => [
+    (sliderValue(channel) / channelOf(store.get().space, channel).max) * 100,
+  ])
   const drag = useDrag(
-    (event, el) =>
-      picker.api.internal.sliderPointerdown(event, el, channel, orientation),
-    picker.state.disabled
+    (event, el) => sliderPointerdown(event, el, channel, orientation),
+    {
+      disabled: picker.state.disabled,
+      live,
+      motion: () => ({
+        kind: "channel",
+        track: drag.box(),
+        rtl: I18nManager.isRTL,
+        vertical: orientation === "vertical",
+      }),
+    }
   )
-  const context = React.useMemo(
+  const part = React.useMemo(
     () => ({ id, channel, orientation }),
     [id, channel, orientation]
   )
-  const slider = usePart(picker, "slider", context, {
+  const context = React.useMemo(() => ({ ...part, live }), [part, live])
+  const slider = usePart(picker, "slider", part, {
     ...drag.on(props),
     ref: ref ? mergeRefs(ref, drag.ref) : drag.ref,
     style: under((state: ColorPickerSliderState) => {
@@ -288,7 +350,9 @@ function ColorPickerSlider({
     }, style),
   })
   return (
-    <SliderContext.Provider value={context}>{slider}</SliderContext.Provider>
+    <SliderContext.Provider value={context}>
+      {drag.wrap(slider)}
+    </SliderContext.Provider>
   )
 }
 
@@ -302,16 +366,25 @@ function ColorPickerSliderThumb({
   ...props
 }: PartProps<"view", ColorPickerSliderState>) {
   const { api } = usePicker()
-  const slider = React.useContext(SliderContext)
+  const { live, ...slider } = React.useContext(SliderContext)
+  const place = {
+    vertical: slider.orientation === "vertical",
+    edge: false,
+    rtl: I18nManager.isRTL,
+  }
+  const own = useGestures().useLivePart(live ?? null, {
+    kind: "thumb",
+    index: 0,
+    ...place,
+  })
   return usePart(colorPicker, "slider-thumb", slider, {
     accessible: true,
     accessibilityActions: stepActions,
     ...props,
+    ...(own && { live: own }),
     style: under((state: ColorPickerSliderState) => {
       const { max } = channelOf(state.space, state.channel)
-      return thumbPlace((state.channelValue / max) * 100, {
-        vertical: state.orientation === "vertical",
-      })
+      return thumbPlace((state.channelValue / max) * 100, place)
     }, style),
     onAccessibilityAction: stepWith((direction) => {
       const key = direction > 0 ? "ArrowUp" : "ArrowDown"

@@ -10,6 +10,7 @@ import {
 } from "@ui-sdk/core/tree"
 import * as React from "react"
 import { View } from "react-native"
+import { createContext } from "./contexts"
 import { pressEvent } from "./press-event"
 import {
   createParts,
@@ -28,7 +29,7 @@ const parts = createParts(treePrimitive, {
 })
 
 // The item the items in a group belong to.
-const ItemContext = React.createContext<string | null>(null)
+const ItemContext = createContext<string | null>(null)
 
 type WebOnly = "focusableWhenDisabled" | "hiddenUntilFound" | "keepMounted"
 

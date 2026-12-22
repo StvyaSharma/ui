@@ -1,10 +1,5 @@
 import type { ToastRegionInternalOptions } from "@ui-sdk/core/renderer"
 import {
-  swipeDirections,
-  swipeOffset,
-  swipeOutcome,
-} from "@ui-sdk/core/renderer/native"
-import {
   createToaster as createCoreToaster,
   toast as coreToast,
   toastRegion,
@@ -19,15 +14,12 @@ import {
   type Toaster,
 } from "@ui-sdk/core/toast"
 import * as React from "react"
-import {
-  Animated,
-  AppState,
-  I18nManager,
-  PanResponder,
-  StyleSheet,
-  type ViewStyle,
-} from "react-native"
+import { AppState, StyleSheet, type ViewStyle } from "react-native"
+import { createContext } from "./contexts"
+import { useGestures } from "./gestures-context"
+import { Portal, useTopHost } from "./layers"
 import { pressEvent } from "./press-event"
+import { ResponderSwipe } from "./toast-swipe"
 import {
   usePart,
   usePrimitive,
@@ -35,7 +27,7 @@ import {
   type PrimitiveHandle,
 } from "./use-primitive"
 
-const ToastContext = React.createContext<{
+const ToastContext = createContext<{
   region: PrimitiveHandle<typeof toastRegion>
   toast: ToastData<React.ReactNode>
 } | null>(null)
@@ -65,8 +57,8 @@ type ToastRegionProps = Omit<PartProps<"view", ToastRegionState>, "children"> &
   }
 
 /**
- * Shows a toaster's toasts. Place it once, last in the app's root view, which it covers without taking its
- * touches. A dialog or another popup opens over it.
+ * Shows a toaster's toasts, over an open dialog too. Place it once, last in the app's root view, which it
+ * covers without taking its touches, or anywhere in an `OverlayRoot`.
  * @experimental
  */
 function ToastRegion({
@@ -114,7 +106,8 @@ function ToastRegion({
         </ToastContext.Provider>
       )
     })
-  return usePart(
+  const host = useTopHost()
+  const element = usePart(
     region,
     "region",
     {},
@@ -129,6 +122,13 @@ function ToastRegion({
       ],
       children: list,
     }
+  )
+  return host ? (
+    <Portal host={host} kind="toast">
+      {element}
+    </Portal>
+  ) : (
+    element
   )
 }
 
@@ -156,7 +156,7 @@ function Toast(props: PartProps<"view", ToastState>) {
   const { region, toast } = useToast("Toast")
   const { api } = region
   const { id, dismissible } = toast
-  const swipe = useSwipe(region, id, dismissible !== false)
+  const { Swipe = ResponderSwipe } = useGestures()
   const element = usePart(
     region,
     "root",
@@ -171,75 +171,13 @@ function Toast(props: PartProps<"view", ToastState>) {
       },
     }
   )
-  return element && <Animated.View {...swipe}>{element}</Animated.View>
-}
-
-function useSwipe(
-  region: PrimitiveHandle<typeof toastRegion>,
-  id: string,
-  enabled: boolean
-) {
-  const latest = React.useRef(enabled)
-  React.useLayoutEffect(() => {
-    latest.current = enabled
-  })
-  const [offset] = React.useState(() => new Animated.ValueXY())
-  const [pan] = React.useState(() => {
-    const { api, instance } = region
-    const directions = () => {
-      const { side, align } = instance.get()
-      return swipeDirections(side, align, I18nManager.isRTL)
-    }
-    const axisOf = (x: number, y: number) =>
-      Math.abs(x) > Math.abs(y) ? "x" : "y"
-    let axis: "x" | "y" = "y"
-    const end = (
-      dismiss: boolean,
-      { dx, dy, vx, vy }: { dx: number; dy: number; vx: number; vy: number }
-    ) => {
-      api.resume("swipe")
-      const direction =
-        dismiss &&
-        swipeOutcome({
-          x: axis === "x" ? dx : 0,
-          y: axis === "y" ? dy : 0,
-          velocityX: vx,
-          velocityY: vy,
-          directions: directions(),
-        })
-      if (!direction || !api.internal.close(id, "swipe", pressEvent())) {
-        Animated.spring(offset, {
-          toValue: { x: 0, y: 0 },
-          useNativeDriver: false,
-        }).start()
-      }
-    }
-    return PanResponder.create({
-      onMoveShouldSetPanResponder(_, { dx, dy }) {
-        axis = axisOf(dx, dy)
-        const isAllowed = directions().some(
-          (direction) =>
-            (direction === "left" || direction === "right") === (axis === "x")
-        )
-        return (
-          latest.current &&
-          isAllowed &&
-          Math.max(Math.abs(dx), Math.abs(dy)) > 8
-        )
-      },
-      onPanResponderGrant: () => api.pause("swipe"),
-      onPanResponderMove: (_, { dx, dy }) =>
-        offset.setValue(swipeOffset(dx, dy, axis, directions())),
-      onPanResponderRelease: (_, gesture) => end(true, gesture),
-      onPanResponderTerminate: (_, gesture) => end(false, gesture),
-    })
-  })
-  // A toast that goes mid-swipe hears no release.
-  React.useEffect(() => () => region.api.resume("swipe"), [region.api])
-  return {
-    ...pan.panHandlers,
-    style: { transform: offset.getTranslateTransform() },
-  }
+  return (
+    element && (
+      <Swipe region={region} id={id} isDismissible={dismissible !== false}>
+        {element}
+      </Swipe>
+    )
+  )
 }
 
 /**

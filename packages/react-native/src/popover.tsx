@@ -14,6 +14,7 @@ import type { PartProps } from "./use-primitive"
 const parts = popupParts(popover, {
   animation: "none",
   placement: { side: "bottom", align: "center" },
+  floats: true,
 })
 
 /**
@@ -22,16 +23,12 @@ const parts = popupParts(popover, {
  */
 type PopoverProps = Omit<
   PopoverOptions,
-  | "closeDelay"
-  | "container"
-  | "delay"
-  | "modal"
-  | "openOnHover"
-  | "presentation"
+  "closeDelay" | "container" | "delay" | "openOnHover" | "presentation"
 > & { children?: React.ReactNode }
 
 /**
- * Rich content in a floating panel, opened from a button. Put its trigger and content inside.
+ * Rich content in a floating panel, opened from a button. Put its trigger and content inside. In an
+ * `OverlayRoot` the page stays usable around it, unless it's `modal` or a screen reader runs.
  * @experimental
  */
 const Popover = parts.Root as React.FC<PopoverProps>

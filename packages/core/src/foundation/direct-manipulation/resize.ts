@@ -184,6 +184,7 @@ function resizeBox(
   dy: number,
   limits: ResizeLimits = {}
 ) {
+  "worklet"
   const area = limits.bounds
   const left = area?.left ?? -Infinity
   const top = area?.top ?? -Infinity

@@ -7,6 +7,7 @@ import {
   type RatingState,
 } from "@ui-sdk/core/rating"
 import * as React from "react"
+import { createContext } from "./contexts"
 import {
   controlRender,
   FieldContext,
@@ -15,9 +16,7 @@ import {
 } from "./field-context"
 import { usePart, usePrimitive, type PartProps } from "./use-primitive"
 
-const ItemContext = React.createContext<{ index: number; step: number } | null>(
-  null
-)
+const ItemContext = createContext<{ index: number; step: number } | null>(null)
 
 /**
  * A score picked from a row of stars, a radio per star or half star, with a

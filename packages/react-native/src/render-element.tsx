@@ -148,7 +148,9 @@ function renderElement<State>(
     props = { ...props, children: props.children(state) }
   }
   if (render) {
-    return <Rendered tag={tag} own={props} render={render} state={state} />
+    // The app's own element follows state, since it may not take an animated style.
+    const { live: _, ...own } = props
+    return <Rendered tag={tag} own={own} render={render} state={state} />
   }
   return React.createElement(hosts[tag as keyof typeof hosts], props)
 }

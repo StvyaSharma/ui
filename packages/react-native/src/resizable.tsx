@@ -9,7 +9,9 @@ import {
 } from "@ui-sdk/core/resizable"
 import * as React from "react"
 import { I18nManager, type HostInstance, type ViewStyle } from "react-native"
+import { createContext } from "./contexts"
 import { useDrag } from "./drag"
+import { useGestures, type Live } from "./gestures-context"
 import { keyEvent } from "./press-event"
 import { mergeRefs } from "./render-element"
 import { stepActions, stepWith, under } from "./track"
@@ -34,9 +36,10 @@ type Group = {
   schedule: () => void
 }
 
-type ResizableContextValue = PrimitiveHandle<typeof resizable> & Group
+type ResizableContextValue = PrimitiveHandle<typeof resizable> &
+  Group & { live: Live | null }
 
-const ResizableContext = React.createContext<ResizableContextValue | null>(null)
+const ResizableContext = createContext<ResizableContextValue | null>(null)
 
 function useGroup(part: string) {
   const context = React.useContext(ResizableContext)
@@ -133,9 +136,14 @@ function Resizable({
     debug,
   })
   const [group] = React.useState(() => connect(handle))
+  const { instance } = handle
+  const live = useGestures().useLive(
+    instance.subscribe,
+    () => instance.get().layout
+  )
   const context = React.useMemo(
-    () => extendHandle(handle, group),
-    [handle, group]
+    () => extendHandle(handle, { ...group, live }),
+    [handle, group, live]
   )
   return (
     <ResizableContext.Provider value={context}>
@@ -176,7 +184,7 @@ function ResizablePanel({
   ...props
 }: PartProps<"view", ResizablePanelState> & ResizablePanelProps) {
   const context = useGroup("ResizablePanel")
-  const { instance, panels, schedule } = context
+  const { instance, live, panels, schedule } = context
   const madeId = React.useId()
   const id = ownId ?? madeId
   const own = {
@@ -212,8 +220,13 @@ function ResizablePanel({
     instance.subscribe,
     () => instance.get().sizes[id]
   )
+  const index = React.useSyncExternalStore(instance.subscribe, () =>
+    instance.get().ids.indexOf(id)
+  )
+  const place = useGestures().useLivePart(live, { kind: "panel", index })
   return usePart(context, "panel", own, {
     ...props,
+    ...(place && { live: place }),
     "aria-hidden": size === 0 || undefined,
     ref: ref ? mergeRefs(ref, el) : el,
     style: under(
@@ -264,7 +277,7 @@ function ResizableHandle({
   ...props
 }: PartProps<"view", ResizableHandleState> & ResizableHandleProps) {
   const context = useGroup("ResizableHandle")
-  const { api, instance, handles, panels, schedule } = context
+  const { api, instance, handles, live, panels, schedule } = context
   const {
     commitKeys,
     dragBy,
@@ -277,25 +290,39 @@ function ResizableHandle({
   } = api.internal
   const madeId = React.useId()
   const id = ownId ?? madeId
-  const drag = useDrag((event) => {
-    const index = handleIndex(id)
-    const space = [...panels.values()].reduce(
-      (sum, { length }) => sum + length,
-      0
-    )
-    if (disabled || index === null || space < 1 || !startDrag(index, id)) {
-      return
+  // Where the drag started, and the pixels panels share, negative where they start on the right.
+  const path = React.useRef({ from: 0, space: 1, vertical: false })
+  const drag = useDrag(
+    (event) => {
+      const index = handleIndex(id)
+      const space = [...panels.values()].reduce(
+        (sum, { length }) => sum + length,
+        0
+      )
+      if (disabled || index === null || space < 1 || !startDrag(index, id)) {
+        return
+      }
+      const vertical = instance.get().orientation === "vertical"
+      const along = ({ x, y }: { x: number; y: number }) => (vertical ? y : x)
+      const from = along({ x: event.clientX, y: event.clientY })
+      const signed = !vertical && I18nManager.isRTL ? -space : space
+      path.current = { from, space: signed, vertical }
+      event.follow?.({
+        onMove: (sample) =>
+          dragBy(((along(sample) - from) / signed) * 100, sample.event),
+        onEnd: (end) => endDrag(end),
+      })
+    },
+    {
+      disabled: disabled || context.state.disabled,
+      hitSlop: 12,
+      live,
+      motion() {
+        const now = api.internal.dragging()
+        return now ? { kind: "panels", ...now, ...path.current } : null
+      },
     }
-    const isVertical = instance.get().orientation === "vertical"
-    const sign = !isVertical && I18nManager.isRTL ? -1 : 1
-    const along = ({ x, y }: { x: number; y: number }) => (isVertical ? y : x)
-    const from = along({ x: event.clientX, y: event.clientY })
-    event.follow?.({
-      onMove: (sample) =>
-        dragBy((((along(sample) - from) * sign) / space) * 100, sample.event),
-      onEnd: (end) => endDrag(end),
-    })
-  }, disabled || context.state.disabled)
+  )
   React.useLayoutEffect(() => {
     handles.set(id, drag.ref.current)
     schedule()
@@ -314,32 +341,38 @@ function ResizableHandle({
       : I18nManager.isRTL
         ? ["ArrowLeft", "ArrowRight"]
         : ["ArrowRight", "ArrowLeft"]
-  return usePart(context, "handle", { id, disabled } as ResizableHandleProps, {
-    accessible: true,
-    accessibilityRole: "adjustable",
-    accessibilityActions: [...stepActions, { name: "toggle" }],
-    hitSlop: 12,
-    ...drag.on(props),
-    role: undefined,
-    "aria-valuemin": value ? Math.round(value.min) : undefined,
-    "aria-valuemax": value ? Math.round(value.max) : undefined,
-    "aria-valuenow": value ? Math.round(value.now) : undefined,
-    // iOS reads a percentage of its own from a range that starts above 0.
-    "aria-valuetext": value ? `${Math.round(value.now)}%` : undefined,
-    ref: ref ? mergeRefs(ref, drag.ref) : drag.ref,
-    onAccessibilityAction(event) {
-      const el = undefined as unknown as HTMLElement
-      stepWith((direction) => {
-        if (!disabled) {
-          keydown(keyEvent(direction > 0 ? more : less), id, el)
-          commitKeys()
+  const element = usePart(
+    context,
+    "handle",
+    { id, disabled } as ResizableHandleProps,
+    {
+      accessible: true,
+      accessibilityRole: "adjustable",
+      accessibilityActions: [...stepActions, { name: "toggle" }],
+      hitSlop: 12,
+      ...drag.on(props),
+      role: undefined,
+      "aria-valuemin": value ? Math.round(value.min) : undefined,
+      "aria-valuemax": value ? Math.round(value.max) : undefined,
+      "aria-valuenow": value ? Math.round(value.now) : undefined,
+      // iOS reads a percentage of its own from a range that starts above 0.
+      "aria-valuetext": value ? `${Math.round(value.now)}%` : undefined,
+      ref: ref ? mergeRefs(ref, drag.ref) : drag.ref,
+      onAccessibilityAction(event) {
+        const el = undefined as unknown as HTMLElement
+        stepWith((direction) => {
+          if (!disabled) {
+            keydown(keyEvent(direction > 0 ? more : less), id, el)
+            commitKeys()
+          }
+        }, onAccessibilityAction)(event)
+        if (event.nativeEvent.actionName === "toggle" && !disabled) {
+          toggle(id, keyEvent("Enter"))
         }
-      }, onAccessibilityAction)(event)
-      if (event.nativeEvent.actionName === "toggle" && !disabled) {
-        toggle(id, keyEvent("Enter"))
-      }
-    },
-  })
+      },
+    }
+  )
+  return drag.wrap(element)
 }
 
 export {

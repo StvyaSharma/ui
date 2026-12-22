@@ -1,8 +1,10 @@
 import type { Primitive } from "@ui-sdk/core"
 import * as React from "react"
 import { StyleSheet, type ModalProps, type ViewStyle } from "react-native"
+import { createContext } from "./contexts"
 import {
   Connected,
+  Popup,
   PopupModal,
   useArrowStyle,
   useControllerEntry,
@@ -54,7 +56,7 @@ function createPropsStore() {
   }
 }
 
-const BackdropContext = React.createContext<ReturnType<
+const BackdropContext = createContext<ReturnType<
   typeof createPropsStore
 > | null>(null)
 
@@ -133,6 +135,8 @@ function popupParts(
     layout?: ViewStyle
     placement?: PlacementProps
     wrap?: (content: React.ReactNode) => React.ReactNode
+    /** Leaves the page usable unless its `modal` option is set, where there's an overlay. */
+    floats?: boolean
     /** Takes a dismissal over, like a drawer that steps down first. */
     intercept?: (handle: Handle, reason: DismissReason, event: Event) => boolean
   }
@@ -207,33 +211,41 @@ function popupParts(
       ) as PartProps<"view">
     )
     const { placement } = defaults
-    return (
-      <PopupModal
-        handle={handle}
-        element={element}
-        content={content}
-        backdrop={backdrop && <BackdropPart {...backdrop} />}
-        onDismiss={(reason, event) => {
-          if (!defaults.intercept?.(handle, reason, event)) {
-            hideOf(handle)({ reason, event })
-          }
-        }}
-        wrap={defaults.wrap}
-        animation={animation}
-        layout={defaults.layout}
-        initialFocus={initialFocus}
-        finalFocus={finalFocus}
-        placement={
-          placement && {
-            side: side ?? placement.side,
-            align: align ?? placement.align,
-            sideOffset,
-            alignOffset,
-            collisionPadding,
-            arrowPadding,
-            anchor,
-          }
+    const popup = {
+      handle,
+      element,
+      content,
+      onDismiss(reason: DismissReason, event: Event) {
+        if (!defaults.intercept?.(handle, reason, event)) {
+          hideOf(handle)({ reason, event })
         }
+      },
+      animation,
+      initialFocus,
+      finalFocus,
+    }
+    const beside = placement && {
+      side: side ?? placement.side,
+      align: align ?? placement.align,
+      sideOffset,
+      alignOffset,
+      collisionPadding,
+      arrowPadding,
+      anchor,
+    }
+    return beside && defaults.floats ? (
+      <Popup
+        {...popup}
+        placement={beside}
+        modal={!!(handle.instance.get() as { modal?: unknown }).modal}
+      />
+    ) : (
+      <PopupModal
+        {...popup}
+        backdrop={backdrop && <BackdropPart {...backdrop} />}
+        wrap={defaults.wrap}
+        layout={defaults.layout}
+        placement={beside}
       />
     )
   }

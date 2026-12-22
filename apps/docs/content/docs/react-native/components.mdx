@@ -490,7 +490,7 @@ Popover
     └── PopoverClose
 ```
 
-Always modal, and it opens on a press only.
+It opens on a press only, and covers the page unless your app has an [`OverlayRoot`](/docs/react-native/popups#leave-the-app-usable).
 
 Options and state: [React's Popover](/docs/react/components/popover).
 
@@ -710,7 +710,7 @@ ToastRegion
     └── ToastClose
 ```
 
-Render `ToastRegion` [once in your root view](/docs/react-native/installation#set-up-toasts), then call `toast("Saved")` from anywhere. `createToaster` makes a second queue for another region. An open dialog covers the toasts, because it opens in a window above the app.
+Render `ToastRegion` [once in your root view](/docs/react-native/installation#set-up-toasts), then call `toast("Saved")` from anywhere. `createToaster` makes a second queue for another region. An open dialog covers the toasts, because it opens in a window above the app, unless your app has an [`OverlayRoot`](/docs/react-native/popups#leave-the-app-usable).
 
 Options and state: [React's Toast](/docs/react/components/toast).
 

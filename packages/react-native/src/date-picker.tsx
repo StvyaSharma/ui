@@ -12,6 +12,7 @@ import {
 } from "@ui-sdk/core/date-picker"
 import * as React from "react"
 import { StyleSheet, View } from "react-native"
+import { createContext } from "./contexts"
 import {
   CalendarGrid,
   CalendarHeading,
@@ -42,7 +43,7 @@ import {
 const parts = createParts(datePickerPrimitive, { clear: "button" })
 
 const DatePickerFieldContext =
-  React.createContext<ReturnType<typeof useFieldControl>>(null)
+  createContext<ReturnType<typeof useFieldControl>>(null)
 
 const useDatePicker = () => useHandle(datePickerPrimitive)
 

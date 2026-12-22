@@ -1,5 +1,6 @@
 // Copied from packages/react/src/children.tsx by scripts/sync-react-native.mjs. Edit it there.
 import * as React from "react"
+import { createContext } from "./contexts"
 
 // Whether an element of this type is among the children, at any depth the
 // markup shows: inside fragments and wrapping elements too. A root that
@@ -73,7 +74,7 @@ function createPlacing(rerender: () => void) {
 }
 
 type Placing = ReturnType<typeof createPlacing>
-const PlacedContext = React.createContext<Placing | null>(null)
+const PlacedContext = createContext<Placing | null>(null)
 
 /**
  * For a root that renders its own content part when the app places none: the

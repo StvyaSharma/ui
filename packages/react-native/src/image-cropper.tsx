@@ -13,11 +13,15 @@ import {
   Platform,
   StyleSheet,
   View,
+  type GestureResponderEvent,
   type HostInstance,
   type ViewProps,
   type ViewStyle,
 } from "react-native"
-import { pointerEvent, useDrag, withHandlers } from "./drag"
+import { createContext } from "./contexts"
+import { fingerEvent, useDrag, withHandlers } from "./drag"
+import { useGestures, type Finger, type Live } from "./gestures-context"
+import { cropPlaces, type CropView, type Motion } from "./motions"
 import { keyEvent } from "./press-event"
 import { mergeRefs } from "./render-element"
 import {
@@ -36,16 +40,29 @@ import {
   usePart,
   usePrimitive,
   type PartProps,
+  type PrimitiveHandle,
 } from "./use-primitive"
 
 const parts = createParts(imageCropper, { rotate: "button" })
+
+const LiveContext = createContext<Live | null>(null)
+
+type Internals = PrimitiveHandle<typeof imageCropper>["api"]["internal"]
+
+/** What places a crop, once there is an image and somewhere to show it. */
+function viewOf({ limits, store }: Internals) {
+  const { box, crop, mode, natural } = store.get()
+  return box && crop && natural
+    ? ({ box, mode, natural, limits: limits() } satisfies CropView)
+    : null
+}
 
 // Where the image and the crop show, which core moves without telling the parts.
 function useCropper() {
   const cropper = useHandle(imageCropper)
   const { layout, store } = cropper.api.internal
   const now = React.useSyncExternalStore(store.subscribe, store.get)
-  return { cropper, now, at: layout() }
+  return { cropper, now, at: layout(), live: React.useContext(LiveContext) }
 }
 
 /**
@@ -93,7 +110,49 @@ function ImageCropper({
     controller,
     debug,
   })
-  return usePart(cropper, "root", {}, props)
+  const { internal } = cropper.api
+  const { store } = internal
+  const live = useGestures().useLive(store.subscribe, () => {
+    const view = viewOf(internal)
+    return view ? cropPlaces(store.get().crop!, view) : []
+  })
+  return (
+    <LiveContext.Provider value={live}>
+      {usePart(cropper, "root", {}, props)}
+    </LiveContext.Provider>
+  )
+}
+
+/** Drags the selection by `handle`, or all of it with `"move"`. */
+function useSelectionDrag(handle: ImageCropperHandlePosition | "move") {
+  const { cropper, live } = useCropper()
+  const { internal } = cropper.api
+  const start = React.useRef<Pick<
+    Extract<Motion, { kind: "crop" }>,
+    "crop" | "from" | "scale"
+  > | null>(null)
+  return useDrag(
+    (event, el) => {
+      const { crop } = internal.store.get()
+      const scale = internal.layout()?.scale
+      const from = { x: event.clientX, y: event.clientY }
+      start.current = crop && scale ? { crop, from, scale } : null
+      internal.selectionPointerdown(event, el, handle)
+    },
+    {
+      // A frame's fingers are the viewport's, which Android would hear here too.
+      disabled: cropper.state.disabled || cropper.state.mode === "frame",
+      hitSlop: handle === "move" ? undefined : 12,
+      live,
+      motion() {
+        const view = viewOf(internal)
+        // Core waits for the finger to move a little before it drags.
+        return view && start.current && internal.store.get().dragging
+          ? { kind: "crop", handle, ...start.current, ...view }
+          : null
+      },
+    }
+  )
 }
 
 const lengthOf = (...values: unknown[]) => {
@@ -113,34 +172,56 @@ function ImageCropperViewport({
   ...props
 }: PartProps<"view", ImageCropperState>) {
   const cropper = useHandle(imageCropper)
-  const { panCancel, panEnd, panMove, panStart, setBox } = cropper.api.internal
+  const { internal } = cropper.api
+  const { panCancel, panEnd, panMove, panning, panStart, setBox } = internal
   const el = React.useRef<HostInstance>(null)
   const { mode } = cropper.state
   const isFrame = mode === "frame"
-  // The fingers on it, told apart by React Native's identifiers.
-  const [fingers] = React.useState(() => new Set<number>())
-  const follow = (native: Parameters<typeof pointerEvent>[0]) => {
-    const { touches } = native.nativeEvent
-    const down = touches.map((touch) => pointerEvent(native, touch))
-    const ids = new Set(down.map(({ pointerId }) => pointerId))
-    for (const id of [...fingers]) {
-      if (!ids.has(id)) {
+  // The fingers on it, by their identifiers, where each was last.
+  const [fingers] = React.useState(() => new Map<number, Finger>())
+  const follow = (down: Finger[], canceled = false) => {
+    if (canceled) {
+      fingers.clear()
+      panCancel(fingerEvent({ x: 0, y: 0, id: 0 }))
+      return
+    }
+    for (const [id, finger] of [...fingers]) {
+      if (!down.some((other) => other.id === id)) {
         fingers.delete(id)
-        const { pageX, pageY } = native.nativeEvent
-        panEnd(pointerEvent(native, { pageX, pageY, identifier: id }))
+        panEnd(fingerEvent(finger))
       }
     }
-    for (const event of down) {
-      if (fingers.has(event.pointerId)) {
-        panMove(event)
+    for (const finger of down) {
+      const isNew = !fingers.has(finger.id)
+      fingers.set(finger.id, finger)
+      if (!isNew) {
+        panMove(fingerEvent(finger))
       } else if (el.current) {
-        fingers.add(event.pointerId)
-        panStart(event, el.current as unknown as HTMLElement)
+        panStart(fingerEvent(finger), el.current as unknown as HTMLElement)
       }
     }
   }
+  const hear = ({ nativeEvent }: GestureResponderEvent) =>
+    follow(
+      nativeEvent.touches.map(({ pageX, pageY, identifier }) => ({
+        x: pageX,
+        y: pageY,
+        id: Number(identifier) || 0,
+      }))
+    )
+  const gestures = useGestures()
+  const wrap = gestures.useTouches(el, {
+    disabled: !isFrame || cropper.state.disabled,
+    follow,
+    live: React.useContext(LiveContext),
+    motion() {
+      const view = viewOf(internal)
+      const pan = panning()
+      return view && pan ? { kind: "frame", pan, ...view } : null
+    },
+  })
   let resolved: ViewProps["style"]
-  return usePart(
+  const viewport = usePart(
     cropper,
     "viewport",
     {},
@@ -148,18 +229,18 @@ function ImageCropperViewport({
       ...withHandlers(props, {
         ...(isFrame && { onStartShouldSetResponder: () => true }),
         onResponderTerminationRequest: () => false,
-        onResponderGrant(native) {
-          follow(native)
-          return true
-        },
-        onResponderStart: follow,
-        onResponderMove: follow,
-        onResponderEnd: follow,
-        onResponderTerminate(native) {
-          fingers.clear()
-          panCancel(pointerEvent(native))
-        },
+        ...(!gestures.isOn && {
+          onResponderGrant(native: GestureResponderEvent) {
+            hear(native)
+            return true
+          },
+          onResponderStart: hear,
+          onResponderMove: hear,
+          onResponderEnd: hear,
+          onResponderTerminate: () => follow([], true),
+        }),
       }),
+      collapsable: false,
       ref: ref ? mergeRefs(ref, el) : el,
       style(state) {
         resolved = typeof style === "function" ? style(state) : style
@@ -185,6 +266,7 @@ function ImageCropperViewport({
       },
     }
   )
+  return wrap(viewport)
 }
 
 /**
@@ -197,8 +279,12 @@ function ImageCropperImage({
   onError,
   ...props
 }: Omit<PartProps<"image", ImageCropperState>, "source" | "src">) {
-  const { cropper, now, at } = useCropper()
+  const { cropper, now, at, live } = useCropper()
   const { api, instance } = cropper
+  const own = useGestures().useLivePart(live, {
+    kind: "image",
+    turned: (now.crop?.rotation ?? 0) % 180 !== 0,
+  })
   const { failed, loaded } = api.internal
   const { crop, natural, src } = now
   const place =
@@ -222,6 +308,7 @@ function ImageCropperImage({
     {
       ...props,
       source: src ? { uri: src } : undefined,
+      ...(own && { live: own }),
       resizeMode: "stretch",
       style: (state) => [
         styles.placed,
@@ -270,15 +357,13 @@ function ImageCropperSelection({
   onAccessibilityAction,
   ...props
 }: PartProps<"view", ImageCropperState>) {
-  const { cropper, now, at } = useCropper()
-  const { keydown, selectionPointerdown } = cropper.api.internal
+  const { cropper, now, at, live } = useCropper()
+  const { keydown } = cropper.api.internal
   const { crop } = now
   const { mode } = cropper.state
-  const drag = useDrag(
-    (event, el) => selectionPointerdown(event, el, "move"),
-    cropper.state.disabled
-  )
-  return usePart(cropper, "selection", {}, {
+  const drag = useSelectionDrag("move")
+  const own = useGestures().useLivePart(live, { kind: "selection" })
+  const selection = usePart(cropper, "selection", {}, {
     accessible: true,
     accessibilityActions: [
       ...stepActions,
@@ -287,6 +372,7 @@ function ImageCropperSelection({
     "aria-valuetext":
       crop && `${crop.width} by ${crop.height} pixels, at ${crop.x}, ${crop.y}`,
     ...drag.on(props),
+    ...(own && { live: own }),
     // In a frame, presses reach the viewport under it.
     pointerEvents: mode === "frame" ? "none" : props.pointerEvents,
     ref: ref ? mergeRefs(ref, drag.ref) : drag.ref,
@@ -308,6 +394,7 @@ function ImageCropperSelection({
       }
     },
   } as PartProps<"view", ImageCropperState>)
+  return drag.wrap(selection)
 }
 
 /**
@@ -369,15 +456,13 @@ function ImageCropperHandle({
   onAccessibilityAction,
   ...props
 }: PartProps<"view", ImageCropperHandleState> & ImageCropperHandleProps) {
-  const { cropper, now, at } = useCropper()
-  const { keydown, selectionPointerdown } = cropper.api.internal
+  const { cropper, now, at, live } = useCropper()
+  const { keydown } = cropper.api.internal
   const { crop } = now
-  const drag = useDrag(
-    (event, el) => selectionPointerdown(event, el, position),
-    cropper.state.disabled
-  )
+  const drag = useSelectionDrag(position)
   const [across, down, grow, shrink] = spots[position]
-  return usePart(
+  const own = useGestures().useLivePart(live, { kind: "handle", across, down })
+  const handle = usePart(
     cropper,
     "handle",
     { position, id: position } as ImageCropperHandleProps,
@@ -387,6 +472,7 @@ function ImageCropperHandle({
       hitSlop: 12,
       "aria-valuetext": crop && `${crop.width} by ${crop.height} pixels`,
       ...drag.on(props),
+      ...(own && { live: own }),
       ref: ref ? mergeRefs(ref, drag.ref) : drag.ref,
       style: (state) => [
         styles.handle,
@@ -403,6 +489,7 @@ function ImageCropperHandle({
       ),
     } as PartProps<"view", ImageCropperHandleState>
   )
+  return drag.wrap(handle)
 }
 
 /**

@@ -23,19 +23,23 @@ import type {
   ImageCropperShape,
 } from "./image-cropper"
 import {
+  centerOf,
   complete,
   fitCrop,
   flipCrop,
   initialCrop,
   layoutOf,
   limitCrop,
+  panCrop,
   resizeCrop,
   rotateCrop,
   sameCrop,
+  spread,
   zoomCrop,
   zoomOf,
   type Crop,
   type Limits,
+  type Pan,
   type Rect,
   type Size,
 } from "./image-cropper-geometry"
@@ -300,6 +304,9 @@ function imageCropperApiBody(
     internal: {
       store,
       layout: () => layout(store.get()),
+      limits: () => limitsOf(store.get()),
+      // The pan or pinch that's under way, for a renderer that draws it ahead of state.
+      panning: () => gesture,
       // The image's natural size, once it loads. A new image starts its own crop.
       loaded(img: Pick<HTMLImageElement, "naturalWidth" | "naturalHeight">) {
         const natural = { width: img.naturalWidth, height: img.naturalHeight }
@@ -486,47 +493,14 @@ function imageCropperApiBody(
           return
         }
         pointers.set(moved.pointerId, { x: moved.clientX, y: moved.clientY })
-        const { crop, center, distance, scale, selection } = gesture
         const points = [...pointers.values()]
-        const middle = centerOf(points)
-        if (points.length > 1 && distance) {
+        if (points.length > 1 && gesture.distance) {
           pan.reason = "pinch"
-          // The image point under the fingers' first middle stays under their middle.
-          const anchor = {
-            x: crop.x + (center.x - selection.left) / scale,
-            y: crop.y + (center.y - selection.top) / scale,
-          }
-          const zoomed = zoomCrop(
-            crop,
-            now.natural,
-            zoomOf(crop, now.natural) * (spread(points) / distance),
-            limitsOf(now),
-            anchor
-          )
-          const k = selection.width / zoomed.width
-          const panned = {
-            x: anchor.x - (middle.x - selection.left) / k - zoomed.x,
-            y: anchor.y - (middle.y - selection.top) / k - zoomed.y,
-          }
-          setCrop(
-            resizeCrop(
-              zoomed,
-              now.natural,
-              "move",
-              panned.x,
-              panned.y,
-              limitsOf(now)
-            ),
-            { reason: "pinch", event: moved }
-          )
-        } else {
-          const dx = (center.x - middle.x) / scale
-          const dy = (center.y - middle.y) / scale
-          setCrop(
-            resizeCrop(crop, now.natural, "move", dx, dy, limitsOf(now)),
-            { reason: "drag", event: moved }
-          )
         }
+        setCrop(panCrop(gesture, points, now.natural, limitsOf(now)), {
+          reason: points.length > 1 && gesture.distance ? "pinch" : "drag",
+          event: moved,
+        })
       },
       panEnd(lifted: PointerEvent) {
         pointers.delete(lifted.pointerId)
@@ -684,13 +658,7 @@ function imageCropperApiBody(
 
   // Pointers pressed on a frame's viewport, for a pan and a pinch.
   const pointers = new Map<number, { x: number; y: number }>()
-  let gesture: {
-    crop: Crop
-    center: { x: number; y: number }
-    distance: number
-    scale: number
-    selection: Rect
-  } | null = null
+  let gesture: Pan | null = null
   let pan:
     { el: HTMLElement; from: Crop | null; reason: "drag" | "pinch" } | undefined
   let stopListening = () => {}
@@ -797,14 +765,6 @@ const isHandle = (event: Event) =>
   !!(event.target as Element | null)?.closest?.(
     '[data-slot="image-cropper-handle"]'
   )
-
-const centerOf = (points: { x: number; y: number }[]) => ({
-  x: points.reduce((sum, point) => sum + point.x, 0) / points.length,
-  y: points.reduce((sum, point) => sum + point.y, 0) / points.length,
-})
-
-const spread = (points: { x: number; y: number }[]) =>
-  Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y)
 
 /**
  * `imageCropper`'s api, which its slots and controller call. Adapters expose it as `api`.

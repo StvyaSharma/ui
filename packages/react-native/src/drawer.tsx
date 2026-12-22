@@ -12,7 +12,9 @@ import {
   type DrawerTriggerProps,
 } from "@ui-sdk/core/drawer"
 import * as React from "react"
+import { createContext } from "./contexts"
 import { DrawerSheet } from "./drawer-sheet"
+import { useGestures } from "./gestures-context"
 import type { ReaderFocusProps } from "./popup"
 import { popupParts, type AnimationProps } from "./popup-parts"
 import {
@@ -22,7 +24,7 @@ import {
   type PrimitiveHandle,
 } from "./use-primitive"
 
-const SheetContext = React.createContext<
+const SheetContext = createContext<
   Pick<DrawerOptions, "side" | "snapPoints" | "dismissible">
 >({})
 
@@ -42,10 +44,11 @@ const parts = popupParts(drawer, {
 
 function Sheet({ children }: { children: React.ReactNode }) {
   const handle = useHandle(drawer)
+  const { Sheet: Drawn = DrawerSheet } = useGestures()
   return (
-    <DrawerSheet handle={handle} {...React.useContext(SheetContext)}>
+    <Drawn handle={handle} {...React.useContext(SheetContext)}>
       {children}
-    </DrawerSheet>
+    </Drawn>
   )
 }
 

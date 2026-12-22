@@ -177,7 +177,17 @@
       "count": 2
     }
   },
+  "packages/react-native/src/drag.ts": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
   "packages/react-native/src/drawer-sheet.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "packages/react-native/src/gesture-touches.tsx": {
     "react-hooks/refs": {
       "count": 1
     }
@@ -187,7 +197,7 @@
       "count": 1
     },
     "react-hooks/refs": {
-      "count": 4
+      "count": 5
     }
   },
   "packages/react-native/src/list-parts.tsx": {
@@ -217,7 +227,7 @@
   },
   "packages/react-native/src/search-popup.tsx": {
     "react-hooks/refs": {
-      "count": 2
+      "count": 3
     }
   },
   "packages/react-native/src/segmented-input.tsx": {
@@ -235,7 +245,7 @@
       "count": 4
     }
   },
-  "packages/react-native/src/toast.tsx": {
+  "packages/react-native/src/toast-swipe.tsx": {
     "react-hooks/refs": {
       "count": 1
     }

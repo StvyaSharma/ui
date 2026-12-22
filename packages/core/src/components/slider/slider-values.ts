@@ -16,27 +16,13 @@ type SliderRange = StepRange & {
   largeStep: number
 }
 
-// Where one thumb may go: between its neighbours, kept apart by the minimum
-// distance, and never past the bounds. When the thumbs are too close to keep
-// the distance, like `[0, 0]` set from outside, the bounds win.
-function thumbBounds(
-  values: readonly number[],
-  index: number,
-  range: SliderRange
-) {
-  return boundsBetween(
-    index > 0 ? values[index - 1] : undefined,
-    values[index + 1],
-    range
-  )
-}
-
 /** Where a thumb may go between the values of the thumbs before and after it, if any. */
 function boundsBetween(
   before: number | undefined,
   after: number | undefined,
   range: SliderRange
 ) {
+  "worklet"
   const gap = range.minStepsBetweenThumbs * range.step
   const end = maxOnGrid(range)
   const lower = clamp(
@@ -48,6 +34,22 @@ function boundsBetween(
   return { lower, upper }
 }
 
+// Where one thumb may go: between its neighbours, kept apart by the minimum
+// distance, and never past the bounds. When the thumbs are too close to keep
+// the distance, like `[0, 0]` set from outside, the bounds win.
+function thumbBounds(
+  values: readonly number[],
+  index: number,
+  range: SliderRange
+) {
+  "worklet"
+  return boundsBetween(
+    index > 0 ? values[index - 1] : undefined,
+    values[index + 1],
+    range
+  )
+}
+
 // Moves one thumb, snapped and kept between its neighbours. Thumbs never pass
 // each other, so each keeps its meaning, like "minimum price", and its focus.
 // Returns the same array when nothing moved.
@@ -57,6 +59,7 @@ function moveThumb(
   target: number,
   range: SliderRange
 ) {
+  "worklet"
   const { lower, upper } = thumbBounds(values, index, range)
   const next = clamp(snapToStep(target, range), lower, upper)
   if (next === values[index]) {
@@ -144,8 +147,15 @@ function thumbForDirection(stack: readonly number[], direction: number) {
   return direction < 0 ? stack[0] : stack[stack.length - 1]
 }
 
+// Four decimals keep positions exact to well under a pixel, and the markup short.
+function roundPercent(percent: number) {
+  "worklet"
+  return Math.round(percent * 1e4) / 1e4
+}
+
 /** Where a value sits between the bounds, from 0 to 100, for positioning. */
 function percentOf(value: number, range: StepRange) {
+  "worklet"
   if (!(range.max > range.min)) {
     return 0
   }
@@ -154,11 +164,6 @@ function percentOf(value: number, range: StepRange) {
       (range.max - range.min)) *
       100
   )
-}
-
-// Four decimals keep positions exact to well under a pixel, and the markup short.
-function roundPercent(percent: number) {
-  return Math.round(percent * 1e4) / 1e4
 }
 
 /**
@@ -171,6 +176,7 @@ function fractionAlong(
   box: { left: number; top: number; width: number; height: number },
   { rtl = false, vertical = false } = {}
 ) {
+  "worklet"
   const fraction = vertical
     ? (box.top + box.height - point.y) / box.height
     : rtl

@@ -13,7 +13,7 @@ npm install @ui-sdk/react-native @ui-sdk/core
 
 `@ui-sdk/react-native` provides the components. `@ui-sdk/core` provides their behavior and is a peer dependency. Install both so the components and any helpers you use share one copy of the core.
 
-Neither package has native code, so there's nothing to link or prebuild.
+Neither package has native code, so there's nothing to link or prebuild. Only [smoother drags](/docs/react-native/gestures#keep-drags-smooth) need libraries that do.
 
 Metro needs no configuration. It reads each package's `exports` and picks core's React Native build through the `react-native` condition.
 
@@ -48,5 +48,10 @@ function App() {
 
 export { App }
 ```
+
+## Add the Optional Roots
+
+- [`OverlayRoot`](/docs/react-native/popups#leave-the-app-usable) lets popovers, tooltips, and search lists open without blocking the page, and shows toasts over dialogs. It needs nothing installed.
+- [`GestureRoot`](/docs/react-native/gestures#keep-drags-smooth) draws drags on the UI thread, with Gesture Handler and Reanimated.
 
 Continue with [First Component](/docs/react-native/first-component) to add a working switch to your app.

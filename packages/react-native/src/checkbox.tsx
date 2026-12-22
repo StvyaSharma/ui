@@ -8,6 +8,7 @@ import {
   type CheckboxState,
 } from "@ui-sdk/core/checkbox"
 import * as React from "react"
+import { createContext } from "./contexts"
 import { useFollow } from "./follow"
 import {
   controlRender,
@@ -28,12 +29,12 @@ import {
 const parts = createParts(checkbox, { root: "button", indicator: "view" })
 
 // The group's own context, so a checkbox can join a group without bundling it.
-const CheckboxGroupContext = React.createContext<PrimitiveHandle<
+const CheckboxGroupContext = createContext<PrimitiveHandle<
   typeof checkboxGroup
 > | null>(null)
 
 // The field the group joined, so a checkbox joins only a field of its own.
-const GroupFieldContext = React.createContext<FieldContextValue | null>(null)
+const GroupFieldContext = createContext<FieldContextValue | null>(null)
 
 /**
  * The control and the hidden native input that takes part in the form.

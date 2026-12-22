@@ -3,7 +3,7 @@ title: Popups
 description: Open dialogs, menus, selects, and drawers over your app.
 ---
 
-Popups open in React Native's `Modal`, so they cover the whole screen without a portal or a provider. They keep your React context, contain the screen reader while they're open, and close on Android's back button.
+Dialogs, drawers, menus, selects, and date pickers open in React Native's `Modal`, so they cover the whole screen without a portal or a provider. They keep your React context, contain the screen reader while they're open, and close on Android's back button.
 
 ## Open a Dialog
 
@@ -41,6 +41,35 @@ function RenameDialog() {
 The content sits in the center of the screen until you style it otherwise. Pressing outside it, the back button, and a screen reader's escape gesture close it.
 
 Popups can open from inside other popups. The back button closes the top one first.
+
+## Leave the App Usable
+
+A popover, a tooltip, or a search's list usually shouldn't block what's under it. Put an `OverlayRoot` around your app, inside its providers, and they open over the page instead of in a `Modal`:
+
+```tsx title="app.tsx"
+import { OverlayRoot } from "@ui-sdk/react-native/overlay"
+
+function App() {
+  return (
+    <ThemeProvider>
+      <OverlayRoot>
+        <Home />
+      </OverlayRoot>
+    </ThemeProvider>
+  )
+}
+```
+
+| Component              | Without `OverlayRoot`        | With it                                                 |
+| ---------------------- | ---------------------------- | ------------------------------------------------------- |
+| Popover                | Opens in a `Modal`           | The next touch outside closes it, and still lands       |
+| Tooltip                | Opens in a `Modal`           | Shows over the page, which keeps scrolling              |
+| Combobox, Autocomplete | The field moves to a `Modal` | You type in the page's own field, with a list beside it |
+| Toast                  | An open dialog covers it     | Shows over everything, from any `ToastRegion`           |
+
+Their content renders at the root, so it reads your own React context from the providers outside `OverlayRoot`. Providers between the root and the popup don't reach it. UI SDK's own context does.
+
+Add `modal` to a Popover to cover the page anyway. While a screen reader is on, these popups use a `Modal`, since it needs the page behind to be out of reach.
 
 ## Place a Popup
 

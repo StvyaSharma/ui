@@ -200,6 +200,8 @@ function sliderApiBody(
   const commitValue = createCommit(context)
   const drags = createDragSession(context.onDestroy)
   let gesture: Gesture | undefined
+  // The box the running drag moves along.
+  let travelled: { left: number; top: number; width: number; height: number }
   // Keys commit when they come up, so holding one commits once.
   let keys:
     | { start: number | number[]; thumb: number; event?: KeyboardEvent }
@@ -342,6 +344,7 @@ function sliderApiBody(
           thumb,
           event
         )
+        travelled = rect
         thumbInput(focused)?.focus(pointerFocus)
         drags.start(control, event, {
           onMove: (sample) =>
@@ -412,6 +415,15 @@ function sliderApiBody(
           gesture.event = event
         }
       },
+      // The drag that's under way, for a renderer that draws it ahead of state.
+      dragging: () =>
+        gesture && {
+          index: gesture.index,
+          offset: gesture.offset,
+          values: values(),
+          range: range(),
+          track: travelled,
+        },
       end(event?: Event) {
         const ended = gesture
         gesture = undefined

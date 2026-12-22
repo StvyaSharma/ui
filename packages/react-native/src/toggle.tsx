@@ -8,6 +8,7 @@ import {
   type ToggleState,
 } from "@ui-sdk/core/toggle"
 import * as React from "react"
+import { createContext } from "./contexts"
 import { useFollow } from "./follow"
 import { useToolbarScope } from "./toolbar-context"
 import {
@@ -22,7 +23,7 @@ import {
 const parts = createParts(toggle, { root: "button", icon: "view" })
 
 // The group's own context, so a toggle can join a group without bundling it.
-const ToggleGroupContext = React.createContext<PrimitiveHandle<
+const ToggleGroupContext = createContext<PrimitiveHandle<
   typeof toggleGroup
 > | null>(null)
 

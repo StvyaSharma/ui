@@ -31,6 +31,7 @@ import {
   type PrimitiveGeneric,
 } from "@ui-sdk/core/renderer"
 import * as React from "react"
+import { createContext } from "./contexts"
 import {
   attach,
   type DefaultTag,
@@ -845,7 +846,7 @@ function scopeOf(primitive: Primitive) {
     scopes.set(
       primitive,
       (scope = {
-        context: React.createContext<Scope | null>(null),
+        context: createContext<Scope | null>(null),
         provides: new Set(),
         keyed: new Set(),
       })

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react-native"
+import { fireEvent, screen } from "@testing-library/react-native"
 import {
   ColorPicker,
   ColorPickerArea,
@@ -13,7 +13,7 @@ import {
   ColorPickerSwatchItem,
   type ColorPickerProps,
 } from "../src/color-picker"
-import { drag, placeElements } from "./drag"
+import { drag, placeElements, render } from "./drag"
 
 function Picker({ canvas, ...props }: ColorPickerProps & { canvas?: boolean }) {
   return (
@@ -60,7 +60,7 @@ test("the area and the slider follow a finger and commit", async () => {
     backgroundColor: "#00ff00",
   })
   expect(screen.getByTestId("hue-thumb")).toHaveStyle({
-    start: "33.33%",
+    start: expect.stringMatching(/^33\.33\d*%$/),
   })
 })
 

@@ -14,6 +14,7 @@ import {
 } from "@ui-sdk/core/carousel"
 import * as React from "react"
 import { AppState, I18nManager, Platform, type ViewStyle } from "react-native"
+import { createContext } from "./contexts"
 import { useRead } from "./follow"
 import { useControllerEntry } from "./controller-target"
 import { useReducedMotion } from "./motion"
@@ -52,7 +53,7 @@ type Track = {
   measure: () => void
 }
 
-const CarouselContext = React.createContext<
+const CarouselContext = createContext<
   (PrimitiveHandle<typeof carousel> & { track: Track }) | null
 >(null)
 

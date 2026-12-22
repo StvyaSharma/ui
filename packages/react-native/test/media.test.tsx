@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react-native"
+import { act, fireEvent, screen } from "@testing-library/react-native"
 import { Image, Text } from "react-native"
 import {
   Carousel,
@@ -32,7 +32,7 @@ import {
   WaterfallRowHeader,
   WaterfallBar,
 } from "../src/waterfall"
-import { drag, placeElements, touchEvent } from "./drag"
+import { drag, fingersOn, placeElements, render } from "./drag"
 
 const layout = (id: string, box: object) =>
   fireEvent(screen.getByTestId(id, { includeHiddenElements: true }), "layout", {
@@ -185,27 +185,20 @@ test("two fingers zoom a frame, one pans it, and the slider zooms too", async ()
   const onCropCommit = jest.fn()
   await openCropper({ mode: "frame", aspectRatio: 1, onCropCommit })
   const viewport = screen.getByTestId("viewport")
-  const near = touchEvent([
-    { x: 90, y: 50 },
-    { x: 110, y: 50 },
-  ])
-  const apart = touchEvent([
-    { x: 80, y: 50 },
-    { x: 120, y: 50 },
-  ])
-  await fireEvent(viewport, "responderGrant", touchEvent([{ x: 90, y: 50 }]))
-  await fireEvent(viewport, "responderStart", near)
-  await fireEvent(viewport, "responderMove", apart)
-  await fireEvent(viewport, "responderEnd", touchEvent([{ x: 80, y: 50 }]))
-  await fireEvent(viewport, "responderEnd", touchEvent([]))
+  const fingers = fingersOn(viewport)
+  await fingers([90, 50])
+  await fingers([90, 50], [110, 50])
+  await fingers([80, 50], [120, 50])
+  await fingers([80, 50])
+  await fingers()
   expect(onCropCommit).toHaveBeenLastCalledWith(
     expect.objectContaining({ width: 100, height: 100 }),
     expect.objectContaining({ reason: "pinch" })
   )
   const { x } = onCropCommit.mock.lastCall![0]
-  await fireEvent(viewport, "responderGrant", touchEvent([{ x: 100, y: 50 }]))
-  await fireEvent(viewport, "responderMove", touchEvent([{ x: 90, y: 50 }]))
-  await fireEvent(viewport, "responderEnd", touchEvent([]))
+  await fingers([100, 50])
+  await fingers([90, 50])
+  await fingers()
   expect(onCropCommit.mock.lastCall![0].x).toBeGreaterThan(x)
   const zoom = screen.getByRole("slider", { name: "Zoom" })
   await fireEvent(zoom, "accessibilityAction", {

@@ -8,9 +8,23 @@ import {
   View,
   type TextProps,
 } from "react-native"
+import type { LivePart } from "./gestures-context"
 import { useNames, useTextFor } from "./names"
 
 type HostProps = Record<string, any>
+
+/** The element a part draws with, and its style, on the UI thread if its `live` says so. */
+function liveHost(
+  tag: string,
+  own: React.ElementType,
+  { live, ...props }: HostProps
+) {
+  const part = live as LivePart | undefined
+  return {
+    Host: part?.hosts[tag] ?? own,
+    props: part ? { ...props, style: [props.style, part.style] } : props,
+  }
+}
 
 // Roles that say something on their own. A plain View is skipped without `accessible`.
 const spoken = new Set(["alert", "img", "meter", "progressbar", "slider"])
@@ -62,11 +76,12 @@ function useHostProps(tag: string, props: HostProps) {
     : own
 }
 
-function HostView(props: HostProps) {
+function HostView(own: HostProps) {
+  const { Host, props } = liveHost("view", View, own)
   return (
-    <View accessible={spoken.has(props.role) || undefined} {...useNames(props)}>
+    <Host accessible={spoken.has(props.role) || undefined} {...useNames(props)}>
       {withText(props.children)}
-    </View>
+    </Host>
   )
 }
 
@@ -96,8 +111,9 @@ function HostButton(props: HostProps) {
   )
 }
 
-function HostImage(props: HostProps) {
-  return <Image {...(useNames(props) as { source: number })} />
+function HostImage(own: HostProps) {
+  const { Host, props } = liveHost("image", Image, own)
+  return <Host {...useNames(props)} />
 }
 
 // Android's text input takes no children beside its value, not even empty ones.

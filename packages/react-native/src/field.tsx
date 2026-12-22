@@ -12,6 +12,7 @@ import {
   type FieldState,
 } from "@ui-sdk/core/field"
 import * as React from "react"
+import { createContext } from "./contexts"
 import { FieldContext } from "./field-context"
 import { Input, type InputProps } from "./input"
 import { useAnnouncement } from "./announce"
@@ -28,12 +29,12 @@ type FieldHandle = PrimitiveHandle<typeof fieldPrimitive>
 type FieldSetHandle = PrimitiveHandle<typeof fieldSet>
 
 // What a FieldDescription describes: the nearest Field, or a FieldSet when no Field is closer.
-const DescribedContext = React.createContext<
-  FieldHandle | FieldSetHandle | null
->(null)
+const DescribedContext = createContext<FieldHandle | FieldSetHandle | null>(
+  null
+)
 
 // Whether the field was on screen before, so an error that mounts later is announced.
-const ShownContext = React.createContext({ current: false })
+const ShownContext = createContext({ current: false })
 
 // A part tells its field its id, so the control can take its text.
 function useRegister(register: () => (() => void) | undefined, id: string) {

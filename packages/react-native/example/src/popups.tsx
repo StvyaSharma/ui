@@ -80,6 +80,9 @@ function Popups() {
             </SliderControl>
           </Slider>
           <FileMenu name="Inner menu" />
+          <Button style={theme.button} onPress={() => toast("Saved")}>
+            <Text style={theme.buttonText}>Toast from here</Text>
+          </Button>
           <DialogClose style={theme.button}>
             <Text style={theme.buttonText}>Close dialog</Text>
           </DialogClose>

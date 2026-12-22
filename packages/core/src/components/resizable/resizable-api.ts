@@ -614,6 +614,13 @@ function resizableApiBody(
         store.set({ dragging: key })
         return true
       },
+      // The drag that's under way, for a renderer that draws it ahead of state.
+      dragging: () =>
+        drag && {
+          ...drag,
+          constraints: store.get().constraints,
+          locked: locked(),
+        },
       dragBy(delta: number, event?: PointerEvent) {
         if (!drag) {
           return

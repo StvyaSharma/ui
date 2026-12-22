@@ -8,6 +8,7 @@ import type {
 } from "@ui-sdk/core/date-input"
 import * as React from "react"
 import { StyleSheet, type HostInstance } from "react-native"
+import { createContext } from "./contexts"
 import { controlRender, type useFieldControl } from "./field-context"
 import { keyEvent } from "./press-event"
 import { mergeRefs } from "./render-element"
@@ -33,7 +34,7 @@ type Segmented = typeof dateInput
 type EditableType = Exclude<DateInputSegmentData["type"], "literal">
 
 // The root's segments in the page, by key, so typing moves on to the next one.
-const FieldsContext = React.createContext(new Map<string, HostInstance>())
+const FieldsContext = createContext(new Map<string, HostInstance>())
 
 function useSegment(primitive: Segmented, { segment, ...props }: SegmentProps) {
   return segment.editable ? (

@@ -7,6 +7,7 @@ import {
   type RadioState,
 } from "@ui-sdk/core/radio"
 import * as React from "react"
+import { createContext } from "./contexts"
 import {
   controlRender,
   FieldContext,
@@ -24,7 +25,7 @@ import {
 const parts = createParts(radioGroup, { indicator: "view" })
 
 // The field the group joined, so a radio joins only a field of its own.
-const GroupFieldContext = React.createContext<FieldContextValue | null>(null)
+const GroupFieldContext = createContext<FieldContextValue | null>(null)
 
 /**
  * Radios that share one value, with one tab stop and arrow keys between them.

@@ -8,6 +8,7 @@ const slop = 8
 
 // Movement toward a direction: positive when the pointer moved that way.
 function along(direction: SwipeDirection, x: number, y: number) {
+  "worklet"
   if (direction === "up") {
     return -y
   }
@@ -18,6 +19,7 @@ function along(direction: SwipeDirection, x: number, y: number) {
 }
 
 function resist(distance: number) {
+  "worklet"
   return Math.sign(distance) * 4 * Math.log1p(Math.abs(distance) / 4)
 }
 
@@ -31,6 +33,7 @@ function swipeOffset(
   axis: "x" | "y",
   directions: SwipeDirection[]
 ) {
+  "worklet"
   const free = (
     value: number,
     negative: SwipeDirection,
@@ -67,6 +70,7 @@ function swipeOutcome({
   threshold?: number
   flick?: number
 }) {
+  "worklet"
   for (const direction of directions) {
     const distance = along(direction, x, y)
     const speed = along(direction, velocityX, velocityY)

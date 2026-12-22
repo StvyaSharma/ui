@@ -39,6 +39,7 @@
     "./dialog": "./src/dialog.tsx",
     "./drawer": "./src/drawer.tsx",
     "./field": "./src/field.tsx",
+    "./gestures": "./src/gestures.tsx",
     "./image-cropper": "./src/image-cropper.tsx",
     "./input": "./src/input.tsx",
     "./label": "./src/label.tsx",
@@ -47,6 +48,7 @@
     "./meter": "./src/meter.tsx",
     "./number-input": "./src/number-input.tsx",
     "./otp-input": "./src/otp-input.tsx",
+    "./overlay": "./src/overlay.tsx",
     "./pagination": "./src/pagination.tsx",
     "./password-input": "./src/password-input.tsx",
     "./popover": "./src/popover.tsx",
@@ -91,10 +93,22 @@
     "@types/react": ">=19.2.10",
     "@ui-sdk/core": "workspace:^",
     "react": ">=19.3",
-    "react-native": ">=0.88"
+    "react-native": ">=0.88",
+    "react-native-gesture-handler": ">=3.3",
+    "react-native-reanimated": ">=4.7",
+    "react-native-worklets": ">=0.13"
   },
   "peerDependenciesMeta": {
     "@types/react": {
+      "optional": true
+    },
+    "react-native-gesture-handler": {
+      "optional": true
+    },
+    "react-native-reanimated": {
+      "optional": true
+    },
+    "react-native-worklets": {
       "optional": true
     }
   },
@@ -109,6 +123,9 @@
     "jest": "^30.5.2",
     "react": "19.3.0",
     "react-native": "0.88.2",
+    "react-native-gesture-handler": "~3.3.0",
+    "react-native-reanimated": "4.7.1",
+    "react-native-worklets": "0.13.3",
     "test-renderer": "^1.0.0",
     "typescript": "catalog:"
   },
@@ -183,6 +200,10 @@
         "types": "./dist/field.d.ts",
         "default": "./dist/field.js"
       },
+      "./gestures": {
+        "types": "./dist/gestures.d.ts",
+        "default": "./dist/gestures.js"
+      },
       "./image-cropper": {
         "types": "./dist/image-cropper.d.ts",
         "default": "./dist/image-cropper.js"
@@ -214,6 +235,10 @@
       "./otp-input": {
         "types": "./dist/otp-input.d.ts",
         "default": "./dist/otp-input.js"
+      },
+      "./overlay": {
+        "types": "./dist/overlay.d.ts",
+        "default": "./dist/overlay.js"
       },
       "./pagination": {
         "types": "./dist/pagination.d.ts",

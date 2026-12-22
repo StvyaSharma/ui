@@ -11,6 +11,7 @@ import {
 } from "@ui-sdk/core/waterfall"
 import * as React from "react"
 import { StyleSheet, Text, View, type ViewStyle } from "react-native"
+import { createContext } from "./contexts"
 import { pressEvent } from "./press-event"
 import { under, withAfter } from "./track"
 import {
@@ -23,7 +24,7 @@ import {
 } from "./use-primitive"
 
 // The span the parts in a row show.
-const RowContext = React.createContext("")
+const RowContext = createContext("")
 
 const parts = createParts(waterfallPrimitive, {
   "header-row": "view",

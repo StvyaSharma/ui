@@ -36,6 +36,7 @@ import {
   selectAllKey,
 } from "@ui-sdk/core/renderer"
 import * as React from "react"
+import { createContext } from "./contexts"
 import {
   hasChild,
   learnLabels,
@@ -82,7 +83,7 @@ const parts = createParts(comboboxPrimitive, {
 })
 sharesProps(comboboxPrimitive, "item")
 
-const ChipContext = React.createContext<{ value: unknown } | null>(null)
+const ChipContext = createContext<{ value: unknown } | null>(null)
 
 function useCombobox() {
   return useHandle(comboboxPrimitive)

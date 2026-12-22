@@ -1,11 +1,11 @@
-import { act, fireEvent, render, screen } from "@testing-library/react-native"
+import { act, fireEvent, screen } from "@testing-library/react-native"
 import {
   Resizable,
   ResizableHandle,
   ResizablePanel,
   type ResizableProps,
 } from "../src/resizable"
-import { drag, placeElements } from "./drag"
+import { drag, placeElements, render } from "./drag"
 
 async function open(props: ResizableProps) {
   placeElements({})

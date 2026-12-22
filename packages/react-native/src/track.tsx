@@ -1,38 +1,11 @@
 // What sliders share: a thumb placed on its track, and the actions a screen
 // reader moves it with.
 import type * as React from "react"
-import {
-  I18nManager,
-  type AccessibilityActionEvent,
-  type ViewProps,
-  type ViewStyle,
+import type {
+  AccessibilityActionEvent,
+  ViewProps,
+  ViewStyle,
 } from "react-native"
-
-/** Centers a thumb on its value, or keeps it inside the track's ends with `edge`. */
-function thumbPlace(percent: number, { vertical = false, edge = false } = {}) {
-  const at = `${percent || 0}%` as const
-  const back = edge ? percent || 0 : 50
-  // A transform doesn't turn around in right to left, as `start` does.
-  const x = I18nManager.isRTL ? back : -back
-  return (
-    vertical
-      ? {
-          position: "absolute",
-          bottom: at,
-          start: "50%",
-          transform: [
-            { translateX: I18nManager.isRTL ? "50%" : "-50%" },
-            { translateY: `${back}%` },
-          ],
-        }
-      : {
-          position: "absolute",
-          start: at,
-          top: "50%",
-          transform: [{ translateX: `${x}%` }, { translateY: "-50%" }],
-        }
-  ) as ViewStyle
-}
 
 const stepActions = [{ name: "increment" }, { name: "decrement" }]
 
@@ -74,4 +47,4 @@ function withAfter<State>(
   )
 }
 
-export { stepActions, stepWith, thumbPlace, under, withAfter }
+export { stepActions, stepWith, under, withAfter }

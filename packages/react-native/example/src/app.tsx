@@ -7,6 +7,8 @@ import {
   Text,
   View,
 } from "react-native"
+import { GestureRoot } from "@ui-sdk/react-native/gestures"
+import { OverlayRoot } from "@ui-sdk/react-native/overlay"
 import { ToastRegion } from "@ui-sdk/react-native/toast"
 import { Controls } from "./controls"
 import { Dates } from "./dates"
@@ -22,6 +24,16 @@ const screens = { Controls, Popups, Search, Lists, Dates, Drags, Media }
 type Name = keyof typeof screens
 
 function App() {
+  return (
+    <GestureRoot>
+      <OverlayRoot>
+        <Screens />
+      </OverlayRoot>
+    </GestureRoot>
+  )
+}
+
+function Screens() {
   const [name, setName] = React.useState<Name>("Controls")
   const Screen = screens[name]
   return (
@@ -66,7 +78,7 @@ const styles = StyleSheet.create({
   log: { color: "#71717a", paddingHorizontal: 16, paddingVertical: 6 },
   nav: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: 8 },
   screen: { gap: 20, padding: 16, paddingBottom: 80 },
-  toasts: { bottom: 32, left: 16, position: "absolute", right: 16 },
+  toasts: { bottom: 32, end: 16, start: 16 },
 })
 
 export { App }

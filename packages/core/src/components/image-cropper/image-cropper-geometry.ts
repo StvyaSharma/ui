@@ -21,11 +21,18 @@ type Limits = {
   maxZoom: number
 }
 
-const turned = (rotation: number) => rotation % 180 !== 0
+function turned(rotation: number) {
+  "worklet"
+  return rotation % 180 !== 0
+}
 
 // The image's size as it shows, which a quarter turn swaps.
-const shownSize = (natural: Size, rotation: number) =>
-  turned(rotation) ? { width: natural.height, height: natural.width } : natural
+function shownSize(natural: Size, rotation: number) {
+  "worklet"
+  return turned(rotation)
+    ? { width: natural.height, height: natural.width }
+    : natural
+}
 
 const complete = (crop: ImageCrop) => ({
   x: crop.x,
@@ -46,22 +53,27 @@ const sameCrop = (a: Crop, b: Crop) =>
   a.flipX === b.flipX &&
   a.flipY === b.flipY
 
-const round = (crop: Crop) => ({
-  ...crop,
-  x: Math.round(crop.x),
-  y: Math.round(crop.y),
-  width: Math.max(1, Math.round(crop.width)),
-  height: Math.max(1, Math.round(crop.height)),
-})
+function round(crop: Crop) {
+  "worklet"
+  return {
+    ...crop,
+    x: Math.round(crop.x),
+    y: Math.round(crop.y),
+    width: Math.max(1, Math.round(crop.width)),
+    height: Math.max(1, Math.round(crop.height)),
+  }
+}
 
 // How far the crop magnifies: 1 when it's as large as the image allows at its ratio.
-const zoomOf = (crop: Crop, natural: Size) => {
+function zoomOf(crop: Crop, natural: Size) {
+  "worklet"
   const shown = shownSize(natural, crop.rotation)
   return Math.min(shown.width / crop.width, shown.height / crop.height)
 }
 
 // The largest box at `ratio` inside `shown`, which zoom 1 crops.
 function largest(shown: Size, ratio: number | undefined) {
+  "worklet"
   if (!ratio) {
     return { width: shown.width, height: shown.height }
   }
@@ -71,6 +83,7 @@ function largest(shown: Size, ratio: number | undefined) {
 
 // The smallest a crop gets, from the minimum size and the zoom limit.
 function smallest(shown: Size, limits: Limits) {
+  "worklet"
   const { aspect, minWidth, minHeight, maxZoom } = limits
   if (!aspect) {
     return {
@@ -137,6 +150,7 @@ function resizeCrop(
   limits: Limits,
   keepRatio = false
 ) {
+  "worklet"
   const shown = shownSize(natural, crop.rotation)
   const aspect =
     limits.aspect ?? (keepRatio ? crop.width / crop.height : undefined)
@@ -159,6 +173,7 @@ function zoomCrop(
   limits: Limits,
   at?: { x: number; y: number }
 ) {
+  "worklet"
   const shown = shownSize(natural, crop.rotation)
   const ratio = limits.aspect ?? crop.width / crop.height
   const full = largest(shown, ratio)
@@ -186,6 +201,67 @@ function zoomCrop(
     height,
   }
   return round({ ...crop, ...box })
+}
+
+type Point = { x: number; y: number }
+
+function centerOf(points: readonly Point[]) {
+  "worklet"
+  return {
+    x: points.reduce((sum, point) => sum + point.x, 0) / points.length,
+    y: points.reduce((sum, point) => sum + point.y, 0) / points.length,
+  }
+}
+
+function spread(points: readonly Point[]) {
+  "worklet"
+  return Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y)
+}
+
+/** Where a pan or a pinch started: its crop, and its pointers' middle and distance on screen. */
+type Pan = {
+  crop: Crop
+  center: Point
+  distance: number
+  scale: number
+  selection: Rect
+}
+
+/** The crop once the pointers on a frame are at `points`: one pans the image, two zoom it too. */
+function panCrop(
+  { crop, center, distance, scale, selection }: Pan,
+  points: readonly Point[],
+  natural: Size,
+  limits: Limits
+) {
+  "worklet"
+  const middle = centerOf(points)
+  if (points.length < 2 || !distance) {
+    const dx = (center.x - middle.x) / scale
+    const dy = (center.y - middle.y) / scale
+    return resizeCrop(crop, natural, "move", dx, dy, limits)
+  }
+  // The image point under the pointers' first middle stays under their middle.
+  const anchor = {
+    x: crop.x + (center.x - selection.left) / scale,
+    y: crop.y + (center.y - selection.top) / scale,
+  }
+  const zoomed = zoomCrop(
+    crop,
+    natural,
+    zoomOf(crop, natural) * (spread(points) / distance),
+    limits,
+    anchor
+  )
+  const k = selection.width / zoomed.width
+  return resizeCrop(
+    zoomed,
+    natural,
+    "move",
+    anchor.x - (middle.x - selection.left) / k - zoomed.x,
+    anchor.y - (middle.y - selection.top) / k - zoomed.y,
+    limits
+  )
 }
 
 /**
@@ -309,6 +385,7 @@ function layoutOf(
   mode: "box" | "frame",
   aspect: number | undefined
 ) {
+  "worklet"
   const shown = shownSize(natural, crop.rotation)
   if (mode === "frame") {
     const ratio = aspect ?? crop.width / crop.height
@@ -348,6 +425,7 @@ function layoutOf(
 type Layout = ReturnType<typeof layoutOf>
 
 export {
+  centerOf,
   complete,
   type Crop,
   fitCrop,
@@ -357,6 +435,8 @@ export {
   layoutOf,
   limitCrop,
   type Limits,
+  type Pan,
+  panCrop,
   type Rect,
   resizeCrop,
   rotateCrop,
@@ -365,6 +445,7 @@ export {
   shownSize,
   type Size,
   smallest,
+  spread,
   zoomCrop,
   zoomOf,
 }

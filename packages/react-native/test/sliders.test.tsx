@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react-native"
+import { fireEvent, screen } from "@testing-library/react-native"
 import {
   Slider,
   SliderControl,
@@ -8,7 +8,7 @@ import {
   SliderValue,
   type SliderProps,
 } from "../src/slider"
-import { drag, placeElements } from "./drag"
+import { drag, placeElements, render } from "./drag"
 
 function Volume({
   thumbs = 1,

@@ -1,12 +1,14 @@
-// What Combobox and Autocomplete share: a text field whose list opens over it. A
-// popup takes the keyboard from a field behind it, so the field renders again
-// at the top of the popup, right over itself, and that one takes the typing.
+// What Combobox and Autocomplete share: a text field and its list. In an overlay
+// the list opens beside the field. A modal takes the keyboard from the field, so
+// the field renders again at the modal's top, right over itself.
 import type { Primitive } from "@ui-sdk/core"
 import * as React from "react"
 import { Platform, ScrollView, type HostInstance } from "react-native"
+import { createContext } from "./contexts"
 import { controlRender, useFieldControl } from "./field-context"
+import { useLayerHost } from "./layers"
 import {
-  PopupModal,
+  Popup,
   useFlag,
   useTrigger,
   type DismissReason,
@@ -36,11 +38,9 @@ type SearchApi = {
 
 const apiOf = (handle: Handle) => (handle.api as SearchApi).internal
 
-const FieldPropsContext = React.createContext(createPropsStore())
+const FieldPropsContext = createContext(createPropsStore())
 // In a popup, the ref of the field that takes the typing.
-const InPopupContext = React.createContext<React.RefObject<unknown> | null>(
-  null
-)
+const InPopupContext = createContext<React.RefObject<unknown> | null>(null)
 
 /** Goes around a root's children, so its popup finds its field. */
 function SearchScope({ children }: { children: React.ReactNode }) {
@@ -65,28 +65,98 @@ type SearchFieldProps = {
 
 /** The `Input` part: the field in the page, or the live one inside the popup. */
 function SearchField(field: SearchFieldProps) {
-  return React.useContext(InPopupContext) ? (
-    <LiveField {...field} searches />
-  ) : (
-    <RestingField {...field} />
+  const isInPopup = !!React.useContext(InPopupContext)
+  const isOverPage = !!useLayerHost()
+  if (isInPopup) {
+    return <LiveField {...field} searches />
+  }
+  return isOverPage ? <PageField {...field} /> : <RestingField {...field} />
+}
+
+/** Tells the popup about the field in the page. */
+function useShared(field: SearchFieldProps) {
+  const store = React.useContext(FieldPropsContext)
+  React.useLayoutEffect(() => {
+    store.set(field)
+  })
+  React.useLayoutEffect(() => () => store.set(null), [store])
+}
+
+/** The field in the page, which keeps the keyboard while its popup shows over the page. */
+function PageField(field: SearchFieldProps) {
+  const { handle, text, onType, props } = field
+  const { ref, render, onFocus, onChangeText, onSubmitEditing, ...rest } = props
+  const own = React.useRef<HostInstance>(null)
+  const focus = useFieldFocus({ ...props, onFocus })
+  const trigger = useTrigger(handle)
+  const refs = mergeRefs(own, trigger.ref)
+  const { instance } = handle
+  const [, putBack] = React.useReducer((count: number) => count + 1, 0)
+  const open = React.useSyncExternalStore(
+    instance.subscribe,
+    () => (instance.get() as unknown as { open: boolean }).open
+  )
+  useShared({ ...field, resting: own })
+  const isTyping = React.useRef(false)
+  React.useEffect(() => {
+    const el = own.current
+    if (open) {
+      el?.focus()
+      // A list with nothing left to show closes as its field is typed in.
+      return () => {
+        if (!isTyping.current) {
+          el?.blur()
+        }
+      }
+    }
+  }, [open])
+  React.useEffect(() => {
+    isTyping.current = false
+  })
+  return usePart(
+    handle,
+    "input",
+    {},
+    {
+      autoCapitalize: "none",
+      autoCorrect: false,
+      submitBehavior: "submit",
+      ...rest,
+      ...focus,
+      ref: ref ? mergeRefs(ref, refs) : refs,
+      value: text,
+      onFocus(event) {
+        focus.onFocus?.(event)
+        trigger.anchor()
+        apiOf(handle).show({ reason: "trigger-press", event: pressEvent() })
+      },
+      onChangeText(next) {
+        isTyping.current = true
+        onChangeText?.(next)
+        onType(next, inputEvent(), false)
+        putBack()
+      },
+      onSubmitEditing(event) {
+        onSubmitEditing?.(event)
+        apiOf(handle).onInputKeyDown(keyEvent("Enter"))
+      },
+      render: controlRender(useFieldControl(props), "input", render),
+    },
+    "input"
   )
 }
 
 function RestingField({ handle, text, onType, props }: SearchFieldProps) {
   const { ref, onPress: _, render, ...rest } = props
-  const store = React.useContext(FieldPropsContext)
   const own = React.useRef<HostInstance>(null)
   const focus = useFieldFocus(props)
-  React.useLayoutEffect(() => {
-    store.set({
-      handle,
-      text,
-      onType,
-      props: { ...props, ...focus },
-      resting: own,
-    })
+  useShared({
+    handle,
+    text,
+    onType,
+    props: { ...props, ...focus },
+    resting: own,
   })
-  React.useLayoutEffect(() => () => store.set(null), [store])
   const trigger = useTrigger(handle)
   const refs = mergeRefs(own, trigger.ref)
   return usePart(
@@ -199,6 +269,8 @@ function SearchContent({
   ) as SearchFieldProps | null
   const content = React.useRef(null)
   const live = React.useRef(null)
+  // Over the page, its own field takes the typing.
+  const isTypedInPage = !!useLayerHost() && !!field
   const element = usePart(
     handle,
     "content",
@@ -208,7 +280,7 @@ function SearchContent({
         ...rest,
         children: (state: unknown) => (
           <InPopupContext.Provider value={live}>
-            {field && <LiveField {...field} />}
+            {field && !isTypedInPage && <LiveField {...field} />}
             {children(state)}
           </InPopupContext.Provider>
         ),
@@ -217,7 +289,8 @@ function SearchContent({
     )
   )
   return (
-    <PopupModal
+    <Popup
+      focuses={!isTypedInPage}
       handle={handle}
       element={element}
       content={content}
@@ -234,7 +307,7 @@ function SearchContent({
         collisionPadding,
         arrowPadding,
         anchor,
-        covers: !!field && sideOffset === undefined,
+        covers: !isTypedInPage && !!field && sideOffset === undefined,
       }}
     />
   )

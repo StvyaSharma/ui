@@ -11,6 +11,29 @@ export {
   defaultAxes,
   withChannel,
 } from "./components/color-picker/color-picker-channels"
+export {
+  type Crop,
+  layoutOf,
+  type Limits,
+  type Pan,
+  panCrop,
+  type Rect as BoxRect,
+  resizeCrop,
+  type Size,
+} from "./components/image-cropper/image-cropper-geometry"
+export {
+  type PanelConstraints,
+  resizeAt,
+} from "./components/resizable/resizable-layout"
+export {
+  fractionAlong,
+  moveThumb,
+  percentOf,
+  type SliderRange,
+} from "./components/slider/slider-values"
+export { readChannel } from "./components/color-picker/color-picker-channels"
+export type { ResizeHandle } from "./foundation/direct-manipulation/resize"
+export { clamp, snapToStep, type StepRange } from "./foundation/number/steps"
 export { chooseSnapTarget } from "./foundation/motion/projection"
 export {
   findSnapIndex,
@@ -23,5 +46,9 @@ export {
 } from "./foundation/platform/position"
 export { setAnnouncer } from "./foundation/platform/announce"
 export { swipeDirections } from "./components/toast/toast-dom"
-export { swipeOffset, swipeOutcome } from "./components/toast/swipe"
+export {
+  type SwipeDirection,
+  swipeOffset,
+  swipeOutcome,
+} from "./components/toast/swipe"
 export { type NativeRuntime, provideNative } from "./host/native/runtime"

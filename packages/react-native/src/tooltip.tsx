@@ -11,7 +11,7 @@ import * as React from "react"
 import { useTextFor } from "./names"
 import {
   Connected,
-  PopupModal,
+  Popup,
   useControllerEntry,
   useTrigger,
   type PlacementProps,
@@ -113,7 +113,8 @@ function TriggerPart({
 }
 
 /**
- * The tooltip itself, positioned against its trigger. The next touch closes it.
+ * The tooltip itself, positioned against its trigger. The next touch closes it, and in an `OverlayRoot` still
+ * lands on what it touches.
  * @experimental
  */
 function TooltipContent<Payload = unknown>({
@@ -141,7 +142,8 @@ function TooltipContent<Payload = unknown>({
     typeof props.children === "function" ? null : props.children
   )
   return (
-    <PopupModal
+    <Popup
+      focuses={false}
       handle={handle}
       element={element}
       content={content}

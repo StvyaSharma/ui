@@ -108,7 +108,14 @@ const nativeOptions = {
   customConditions: ["react-native"],
 }
 // React Native needs a newer React than the workspace's, so its package gets its own copies.
-const nativePeers = ["react", "react-native", "@types/react"]
+const nativePeers = [
+  "react",
+  "react-native",
+  "@types/react",
+  "react-native-gesture-handler",
+  "react-native-reanimated",
+  "react-native-worklets",
+]
 const frameworkOptions = {
   // Core's consumers ship primitives, so their declarations have to emit too.
   core: { declaration: true, emitDeclarationOnly: true },

@@ -12,6 +12,7 @@ import {
   type CommandState,
 } from "@ui-sdk/core/command"
 import * as React from "react"
+import { createContext } from "./contexts"
 import {
   hasChild,
   NotPlaced,
@@ -40,7 +41,7 @@ const parts = createParts(commandPrimitive, {
 })
 
 // The page parts sit on: `null` for the first page, undefined outside any page.
-const PageContext = React.createContext<string | null | undefined>(undefined)
+const PageContext = createContext<string | null | undefined>(undefined)
 
 function useCommand() {
   return useHandle(commandPrimitive)
