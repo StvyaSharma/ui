@@ -207,6 +207,8 @@ function elementPropsFromAttrs(
 }
 
 type Tag = keyof React.JSX.IntrinsicElements
+type DefaultTag = "div"
+const defaultTag: DefaultTag = "div"
 
 /**
  * Props every part takes: its element's props, `render`, and class names and
@@ -228,8 +230,12 @@ type PartProps<T extends Tag, State = {}> = Omit<
   children?: React.ReactNode | ((state: State) => React.ReactNode)
 }
 
+export { directNames } from "@ui-sdk/core/renderer"
+
 export {
   attach,
+  type DefaultTag,
+  defaultTag,
   elementOf,
   elementPropsFromAttrs,
   type HostElement,

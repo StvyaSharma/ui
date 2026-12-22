@@ -281,6 +281,9 @@ function fieldApiBody(
           })
         }
       },
+      // For a host with no element to bind: labels point by id, never with `for`.
+      wire: (state: { focused?: boolean; required?: boolean }) =>
+        store.set({ bound: true, labelable: false, ...state }),
       holdError(el: HTMLElement, key: string) {
         if (el.id !== `${id}-error`) {
           return () => {}

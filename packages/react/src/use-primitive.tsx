@@ -14,7 +14,6 @@ import type {
 import {
   attrs,
   commit,
-  directNames,
   keep,
   partState,
   present,
@@ -33,6 +32,9 @@ import {
 import * as React from "react"
 import {
   attach,
+  type DefaultTag,
+  defaultTag,
+  directNames,
   elementOf,
   elementPropsFromAttrs,
   type HostElement,
@@ -989,13 +991,13 @@ const emptySlotProps: Record<string, any> = Object.freeze({})
 function usePart<
   P extends Primitive,
   S extends SlotName<P>,
-  T extends Tag = "div",
+  T extends Tag = DefaultTag,
 >(
   handle: P | PrimitiveHandle<P>,
   slot: S,
   slotProps: PropsOf<P, S>,
   props: PartProps<T, PartState<P, S>> = {} as PartProps<T, PartState<P, S>>,
-  tag = "div" as T
+  tag = defaultTag as T
 ) {
   const primitive = typeof handle === "function" ? handle : handle.primitive
   const { context, provides, keyed } = scopeOf(primitive)
@@ -1053,7 +1055,7 @@ function usePart<
     : inside
   const needsState =
     typeof render === "function" ||
-    typeof props.className === "function" ||
+    typeof (props as { className?: unknown }).className === "function" ||
     typeof props.style === "function" ||
     typeof props.children === "function"
   const { part, rendered, state } = usePartState(
