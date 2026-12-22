@@ -27,6 +27,7 @@ import {
   type TextState,
 } from "../../foundation/forms/text-field"
 import { createChange } from "../../foundation/kernel/input-source"
+import { isBrowser } from "../../foundation/platform/env"
 
 /**
  * Why a password input's password wants to be shown or hidden.
@@ -349,7 +350,10 @@ const passwordInputPrimitive = /* @__PURE__ */ definePrimitive({
           const el = control()
           // A press without an event, like one a test sends through `press`, has no pointer behind it.
           const pointer =
-            !!event && event instanceof MouseEvent && event.detail > 0
+            isBrowser &&
+            !!event &&
+            event instanceof MouseEvent &&
+            event.detail > 0
           if (!pointer || !el || el.ownerDocument.activeElement === el) {
             return
           }

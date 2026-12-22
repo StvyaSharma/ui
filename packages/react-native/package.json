@@ -36,6 +36,10 @@
     "./listbox": "./src/listbox.tsx",
     "./menu": "./src/menu.tsx",
     "./meter": "./src/meter.tsx",
+    "./number-input": "./src/number-input.tsx",
+    "./otp-input": "./src/otp-input.tsx",
+    "./pagination": "./src/pagination.tsx",
+    "./password-input": "./src/password-input.tsx",
     "./popover": "./src/popover.tsx",
     "./primitive": "./src/primitive.ts",
     "./progress": "./src/progress.tsx",
@@ -48,10 +52,12 @@
     "./switch": "./src/switch.tsx",
     "./tabs": "./src/tabs.tsx",
     "./textarea": "./src/textarea.tsx",
+    "./timeline": "./src/timeline.tsx",
     "./toast": "./src/toast.tsx",
     "./toggle": "./src/toggle.tsx",
     "./toolbar": "./src/toolbar.tsx",
     "./tooltip": "./src/tooltip.tsx",
+    "./tree": "./src/tree.tsx",
     "./package.json": "./package.json"
   },
   "files": [
@@ -151,6 +157,22 @@
         "types": "./dist/meter.d.ts",
         "default": "./dist/meter.js"
       },
+      "./number-input": {
+        "types": "./dist/number-input.d.ts",
+        "default": "./dist/number-input.js"
+      },
+      "./otp-input": {
+        "types": "./dist/otp-input.d.ts",
+        "default": "./dist/otp-input.js"
+      },
+      "./pagination": {
+        "types": "./dist/pagination.d.ts",
+        "default": "./dist/pagination.js"
+      },
+      "./password-input": {
+        "types": "./dist/password-input.d.ts",
+        "default": "./dist/password-input.js"
+      },
       "./popover": {
         "types": "./dist/popover.d.ts",
         "default": "./dist/popover.js"
@@ -199,6 +221,10 @@
         "types": "./dist/textarea.d.ts",
         "default": "./dist/textarea.js"
       },
+      "./timeline": {
+        "types": "./dist/timeline.d.ts",
+        "default": "./dist/timeline.js"
+      },
       "./toast": {
         "types": "./dist/toast.d.ts",
         "default": "./dist/toast.js"
@@ -214,6 +240,10 @@
       "./tooltip": {
         "types": "./dist/tooltip.d.ts",
         "default": "./dist/tooltip.js"
+      },
+      "./tree": {
+        "types": "./dist/tree.d.ts",
+        "default": "./dist/tree.js"
       },
       "./package.json": "./package.json"
     }

@@ -259,6 +259,7 @@ function timelineApiBody(
   return {
     focus: (value?: string) => roving.focus(value),
     internal: {
+      store,
       roving,
       measure,
       keydown,

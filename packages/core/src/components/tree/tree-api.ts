@@ -836,6 +836,7 @@ function treeApiBody(
       typeof document === "undefined" ? null : document.activeElement
     // A text field inside the item, like a rename, keeps focus.
     const editing =
+      !!active &&
       active instanceof HTMLElement &&
       active !== el &&
       (active.isContentEditable || active.matches("input, textarea, select"))

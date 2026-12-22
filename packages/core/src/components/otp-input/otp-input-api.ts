@@ -643,6 +643,17 @@ function otpInputApiBody(
     focus: () => input()?.focus(),
     internal: {
       bind,
+      store,
+      // Text as a renderer with its own input reports it, like React Native's:
+      // a whole code replaces the value, and spaces and dashes go.
+      enter(text: string, event?: Event) {
+        const { pattern } = store.get()
+        return write(pastedCode(text, pattern) ?? text, "input-change", event)
+      },
+      showCaret() {
+        const { value, maxLength } = store.get()
+        store.set({ selection: focusSelection(value.length, maxLength) })
+      },
     },
   }
 }
