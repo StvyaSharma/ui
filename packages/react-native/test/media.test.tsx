@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native"
-import { Text } from "react-native"
+import { Image, Text } from "react-native"
 import {
   Carousel,
   CarouselContent,
@@ -127,6 +127,10 @@ test("a carousel rotates, and a controller pages it from outside", async () => {
 })
 
 async function openCropper(props: ImageCropperProps = {}) {
+  // iOS says the size it decoded, so the image's own is asked for.
+  jest
+    .spyOn(Image, "getSize")
+    .mockImplementation((_, done) => void done?.(400, 200) as never)
   placeElements({ viewport: { x: 0, y: 0, width: 200, height: 100 } })
   await render(
     <ImageCropper src="https://example.com/a.png" {...props}>
@@ -146,7 +150,7 @@ async function openCropper(props: ImageCropperProps = {}) {
   await fireEvent(
     screen.getByTestId("image", { includeHiddenElements: true }),
     "load",
-    { nativeEvent: { source: { width: 400, height: 200 } } }
+    { nativeEvent: { source: { width: 3, height: 3 } } }
   )
 }
 

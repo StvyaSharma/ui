@@ -45,7 +45,7 @@ type Placement = PlacementProps & { covers?: boolean }
 
 /** Where the screen reader goes as a popup opens and closes. */
 type ReaderFocusProps = {
-  /** What the screen reader reads first, instead of the popup itself. */
+  /** What the screen reader reads first, instead of the popup itself. A text field takes the keyboard too. */
   initialFocus?: AnchorRef
   /** What the screen reader returns to on close, instead of the trigger. */
   finalFocus?: AnchorRef
@@ -127,6 +127,15 @@ function moveReader(el: unknown) {
   const target = el as HostInstance | null | undefined
   if (target && "setNativeProps" in target) {
     AccessibilityInfo.sendAccessibilityEvent(target, "focus")
+  }
+}
+
+/** Puts the caret in a text field, or the screen reader on anything else. */
+function focusFirst(el: unknown) {
+  if (el && "isFocused" in (el as object)) {
+    ;(el as { focus: () => void }).focus()
+  } else {
+    moveReader(el)
   }
 }
 
@@ -308,6 +317,44 @@ type PopupProps = ReaderFocusProps & {
   matchWidth?: boolean
 }
 
+// Counts the popups a popup holds while iOS shows them.
+const HoldContext = React.createContext<((by: 1 | -1) => void) | null>(null)
+
+/**
+ * Keeps a popup up on iOS until those inside it are gone. Two that leave at once, like a submenu and its
+ * menu, can leave one behind that nobody sees and that takes every touch.
+ */
+function useStaysFor(open: boolean) {
+  const hold = React.useContext(HoldContext)
+  const [held, count] = React.useReducer(
+    (sum: number, by: number) => sum + by,
+    0
+  )
+  const shown = open || held > 0
+  const isUp = React.useRef(false)
+  const letGo = React.useCallback(() => {
+    if (isUp.current) {
+      isUp.current = false
+      hold?.(-1)
+    }
+  }, [hold])
+  React.useLayoutEffect(() => {
+    if (shown && !isUp.current && Platform.OS === "ios") {
+      isUp.current = true
+      hold?.(1)
+    }
+  }, [shown, hold])
+  React.useLayoutEffect(() => letGo, [letGo])
+  React.useEffect(() => {
+    // In case iOS never says it's gone.
+    if (!shown && isUp.current) {
+      const timer = setTimeout(letGo, 500)
+      return () => clearTimeout(timer)
+    }
+  }, [shown, letGo])
+  return { shown, count, letGo }
+}
+
 function PopupModal({
   handle,
   element,
@@ -328,6 +375,7 @@ function PopupModal({
     () => (instance.get() as { mounted: boolean }).mounted
   )
   const open = mounted && !!element
+  const stay = useStaysFor(open)
   // iOS animates the last content out.
   const [last, setLast] = React.useState(element)
   if (open && element !== last) {
@@ -358,7 +406,7 @@ function PopupModal({
   const shown = open ? element : last
   return (
     <Modal
-      visible={open}
+      visible={stay.shown}
       transparent
       animationType={animation}
       statusBarTranslucent
@@ -366,44 +414,49 @@ function PopupModal({
       onRequestClose={() =>
         dismiss(Platform.OS === "android" ? "back" : "escape-key")
       }
-      onShow={() => moveReader((initialFocus ?? content).current)}
-      onDismiss={() => latestRestore.current()}
+      onShow={() => focusFirst((initialFocus ?? content).current)}
+      onDismiss={() => {
+        stay.letGo()
+        latestRestore.current()
+      }}
     >
-      <View collapsable={false} style={styles.fill}>
-        {backdrop}
-        <Pressable
-          accessible={false}
-          testID="ui-sdk-outside"
-          style={StyleSheet.absoluteFill}
-          onPress={(event) => onDismiss("outside-press", pressEvent(event))}
-        />
-        {placement ? (
-          <Placed
-            {...scope}
-            anchor={() =>
-              placement.anchor
-                ? (placement.anchor.current as Anchor | null)
-                : (anchorOf(handle) as Anchor | undefined)
-            }
-            placement={placement}
-            matchWidth={matchWidth}
-          >
-            {shown}
-          </Placed>
-        ) : (
-          <View
-            {...scope}
-            pointerEvents="box-none"
-            style={[
-              styles.fill,
-              layout,
-              { marginBottom: window.height - height },
-            ]}
-          >
-            {wrap(shown)}
-          </View>
-        )}
-      </View>
+      <HoldContext.Provider value={stay.count}>
+        <View collapsable={false} style={styles.fill}>
+          {backdrop}
+          <Pressable
+            accessible={false}
+            testID="ui-sdk-outside"
+            style={StyleSheet.absoluteFill}
+            onPress={(event) => onDismiss("outside-press", pressEvent(event))}
+          />
+          {placement ? (
+            <Placed
+              {...scope}
+              anchor={() =>
+                placement.anchor
+                  ? (placement.anchor.current as Anchor | null)
+                  : (anchorOf(handle) as Anchor | undefined)
+              }
+              placement={placement}
+              matchWidth={matchWidth}
+            >
+              {shown}
+            </Placed>
+          ) : (
+            <View
+              {...scope}
+              pointerEvents="box-none"
+              style={[
+                styles.fill,
+                layout,
+                { marginBottom: window.height - height },
+              ]}
+            >
+              {wrap(shown)}
+            </View>
+          )}
+        </View>
+      </HoldContext.Provider>
     </Modal>
   )
 }

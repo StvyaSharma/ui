@@ -54,7 +54,7 @@ function App() {
 
 function LastChange() {
   return (
-    <Text testID="log" style={styles.log}>
+    <Text testID="log" numberOfLines={1} style={styles.log}>
       {useLog() || "Changes show here"}
     </Text>
   )

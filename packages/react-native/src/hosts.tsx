@@ -52,7 +52,10 @@ function HostView(props: HostProps) {
 
 function HostText({ ref, ...props }: HostProps & { ref?: React.Ref<any> }) {
   useTextFor(props.id, props.children)
-  return <Text {...(useNames(props) as TextProps)} ref={ref} />
+  const named = useNames(props) as TextProps
+  // iOS calls text that takes a press a link, which a label isn't.
+  const role = named.onPress && !named.role ? "text" : undefined
+  return <Text accessibilityRole={role} {...named} ref={ref} />
 }
 
 function HostButton(props: HostProps) {

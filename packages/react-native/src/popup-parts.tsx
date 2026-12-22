@@ -200,7 +200,11 @@ function popupParts(
       handle,
       "content",
       {},
-      popupContent(props, content) as PartProps<"view">
+      popupContent(
+        props,
+        content,
+        defaults.layout && styles.centered
+      ) as PartProps<"view">
     )
     const { placement } = defaults
     return (
@@ -276,7 +280,8 @@ function popupParts(
 /** A popup content's props, with the ref its modal reads and a size that gives way to the screen's. */
 function popupContent(
   props: PartProps<"view", any>,
-  content: React.RefObject<any>
+  content: React.RefObject<any>,
+  base?: ViewStyle
 ) {
   const { style } = props
   return {
@@ -284,6 +289,7 @@ function popupContent(
     ref: props.ref ? mergeRefs(props.ref, content) : content,
     style: (state: unknown) => [
       styles.content,
+      base,
       typeof style === "function" ? style(state) : style,
     ],
   }
@@ -304,7 +310,10 @@ function useArrowProps({ style, onLayout, ...props }: PartProps<"view", any>) {
   } as PartProps<"view">
 }
 
-const styles = StyleSheet.create({ content: { flexShrink: 1 } })
+const styles = StyleSheet.create({
+  centered: { alignSelf: "center", width: "100%" },
+  content: { flexShrink: 1 },
+})
 
 export {
   type AnimationProps,

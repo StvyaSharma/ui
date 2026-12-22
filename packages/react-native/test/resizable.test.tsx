@@ -29,7 +29,7 @@ test("a drag moves the handle, stops at a minimum and commits", async () => {
   const onLayoutChange = jest.fn()
   const onLayoutCommit = jest.fn()
   await open({ onLayoutChange, onLayoutCommit })
-  expect(screen.getByTestId("list")).toHaveStyle({ flexBasis: "30%" })
+  expect(screen.getByTestId("list")).toHaveStyle({ flexGrow: 30 })
   expect(screen.getByTestId("handle")).toHaveAccessibilityValue({
     min: 20,
     max: 100,
@@ -41,9 +41,9 @@ test("a drag moves the handle, stops at a minimum and commits", async () => {
     expect.objectContaining({ reason: "drag" })
   )
   expect(onLayoutCommit).toHaveBeenCalledTimes(1)
-  expect(screen.getByTestId("detail")).toHaveStyle({ flexBasis: "60%" })
+  expect(screen.getByTestId("detail")).toHaveStyle({ flexGrow: 60 })
   await drag(screen.getByTestId("handle"), [160, 0], [0, 0])
-  expect(screen.getByTestId("list")).toHaveStyle({ flexBasis: "20%" })
+  expect(screen.getByTestId("list")).toHaveStyle({ flexGrow: 20 })
 })
 
 test("a screen reader steps the handle and collapses a panel", async () => {
@@ -71,5 +71,5 @@ test("a layout is saved where the app keeps it", async () => {
   await drag(screen.getByTestId("handle"), [120, 0], [200, 0])
   await screen.unmount()
   await open({ autoSaveId: "mail", storage })
-  expect(screen.getByTestId("list")).toHaveStyle({ flexBasis: "50%" })
+  expect(screen.getByTestId("list")).toHaveStyle({ flexGrow: 50 })
 })

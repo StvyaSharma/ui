@@ -92,6 +92,8 @@ function useDrag(press: (event: NativePress, el: HTMLElement) => void) {
         if (ref.current) {
           latest.current(event, ref.current as unknown as HTMLElement)
         }
+        // On Android, keeps a ScrollView around it from taking the finger.
+        return true
       },
       onResponderMove: (native: GestureResponderEvent) =>
         moveTo(pointerEvent(native)),

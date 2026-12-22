@@ -9,6 +9,8 @@ import {
 } from "@ui-sdk/core/image-cropper"
 import * as React from "react"
 import {
+  Image,
+  Platform,
   StyleSheet,
   View,
   type HostInstance,
@@ -146,7 +148,10 @@ function ImageCropperViewport({
       style: under(styles.viewport, style),
       onStartShouldSetResponder: isFrame ? () => true : undefined,
       onResponderTerminationRequest: () => false,
-      onResponderGrant: follow,
+      onResponderGrant(native) {
+        follow(native)
+        return true
+      },
       onResponderStart: follow,
       onResponderMove: follow,
       onResponderEnd: follow,
@@ -189,7 +194,8 @@ function ImageCropperImage({
   ...props
 }: Omit<PartProps<"image", ImageCropperState>, "source" | "src">) {
   const { cropper, now, at } = useCropper()
-  const { failed, loaded } = cropper.api.internal
+  const { api, instance } = cropper
+  const { failed, loaded } = api.internal
   const { crop, natural, src } = now
   const place =
     at && crop && natural
@@ -220,8 +226,18 @@ function ImageCropperImage({
       ],
       onLoad(event) {
         onLoad?.(event)
-        const { width, height } = event.nativeEvent.source
-        loaded({ naturalWidth: width, naturalHeight: height })
+        const { source } = event.nativeEvent
+        const settle = (width: number, height: number) => {
+          if (instance.get().src === src) {
+            loaded({ naturalWidth: width, naturalHeight: height })
+          }
+        }
+        // iOS reports the size it decoded for this view, not the image's own.
+        if (Platform.OS === "ios" && src) {
+          Image.getSize(src, settle, () => settle(source.width, source.height))
+        } else {
+          settle(source.width, source.height)
+        }
       },
       onError(event) {
         onError?.(event)
@@ -460,7 +476,7 @@ const styles = StyleSheet.create({
   },
   line: { position: "absolute", left: 0, right: 0, height: 1 },
   placed: { position: "absolute" },
-  unplaced: { width: 1, height: 1, opacity: 0 },
+  unplaced: { width: "100%", height: "100%", opacity: 0 },
   // The crop counts from the image's left in every language.
   viewport: { direction: "ltr", overflow: "hidden" },
 })

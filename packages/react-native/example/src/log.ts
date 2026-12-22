@@ -4,7 +4,7 @@ const listeners = new Set<() => void>()
 let line = ""
 
 function log(name: string, value: unknown, details?: { reason?: string }) {
-  line = [name, JSON.stringify(value), details?.reason]
+  line = [name, JSON.stringify(value)?.replaceAll('"', ""), details?.reason]
     .filter(Boolean)
     .join(" · ")
   listeners.forEach((listener) => listener())

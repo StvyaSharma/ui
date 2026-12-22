@@ -159,7 +159,7 @@ function Resizable({
 }
 
 /**
- * A panel. Its size is its share of the group, as its `flexBasis`. Give it an `id` to name it in a saved
+ * A panel. Its size is its share of the group, which it takes with `flexGrow`. Give it an `id` to name it in a saved
  * layout or a controller's `collapse`.
  * @experimental
  */
@@ -216,7 +216,10 @@ function ResizablePanel({
     ...props,
     "aria-hidden": size === 0 || undefined,
     ref: ref ? mergeRefs(ref, el) : el,
-    style: under(panelStyle(size, defaultSize), style),
+    style: under(
+      panelStyle(size ?? defaultSize, context.state.orientation === "vertical"),
+      style
+    ),
     onLayout(event) {
       onLayout?.(event)
       const { width, height } = event.nativeEvent.layout
@@ -232,25 +235,20 @@ function ResizablePanel({
   })
 }
 
+// Its share is what it grows to. React Native keeps an old `flexBasis` when a new one replaces it, so that stays 0.
 function panelStyle(
-  size: number | undefined,
-  defaultSize: ResizablePanelProps["defaultSize"]
+  size: ResizablePanelProps["defaultSize"],
+  isVertical: boolean
 ) {
-  const basis = size ?? defaultSize
+  const share = parseFloat(String(size ?? 1))
+  const isLength = typeof size === "string" && !size.endsWith("%")
   return {
-    flexGrow: basis === undefined ? 1 : 0,
+    flexGrow: isLength ? 0 : share,
     flexShrink: 1,
-    flexBasis: basis === undefined ? 0 : toBasis(basis),
+    flexBasis: 0,
+    [isVertical ? "minHeight" : "minWidth"]: isLength ? share : undefined,
     overflow: "hidden",
   } as ViewStyle
-}
-
-// A number is a percentage, and "120px" is 120 here.
-function toBasis(size: NonNullable<ResizablePanelProps["defaultSize"]>) {
-  if (typeof size === "number") {
-    return `${size}%`
-  }
-  return size.endsWith("px") ? parseFloat(size) : size
 }
 
 /**
@@ -326,6 +324,8 @@ function ResizableHandle({
     "aria-valuemin": value ? Math.round(value.min) : undefined,
     "aria-valuemax": value ? Math.round(value.max) : undefined,
     "aria-valuenow": value ? Math.round(value.now) : undefined,
+    // iOS reads a percentage of its own from a range that starts above 0.
+    "aria-valuetext": value ? `${Math.round(value.now)}%` : undefined,
     ...drag.handlers,
     ref: ref ? mergeRefs(ref, drag.ref) : drag.ref,
     onAccessibilityAction(event) {

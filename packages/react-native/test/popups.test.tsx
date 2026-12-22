@@ -1,4 +1,10 @@
-import { act, fireEvent, render, screen } from "@testing-library/react-native"
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react-native"
 import { Text } from "react-native"
 import {
   AlertDialog,
@@ -246,7 +252,8 @@ test("a submenu opens from its item and an action closes both", async () => {
   await press(screen.getByRole("menuitem", { name: "Mail" }))
   expect(onAction.mock.calls[0][0]).toBe("mail")
   expect(screen.queryByTestId("sub")).toBeNull()
-  expect(screen.queryByTestId("content")).toBeNull()
+  // The menu goes once the submenu is gone, which iOS says and a test renderer doesn't.
+  await waitFor(() => expect(screen.queryByTestId("content")).toBeNull())
 })
 
 test("a data menu renders its items, and a long press opens a context menu", async () => {

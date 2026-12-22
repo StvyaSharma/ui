@@ -88,7 +88,11 @@ function Drags() {
         style={theme.row}
       >
         <RatingItem>
-          {(state) => <Text style={styles.star}>{state.fill ? "★" : "☆"}</Text>}
+          {(state) => (
+            <Text aria-hidden style={styles.star}>
+              {state.fill ? "★" : "☆"}
+            </Text>
+          )}
         </RatingItem>
       </Rating>
     </>

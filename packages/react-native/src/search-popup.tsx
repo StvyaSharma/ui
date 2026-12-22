@@ -3,7 +3,7 @@
 // at the top of the popup, right over itself, and that one takes the typing.
 import type { Primitive } from "@ui-sdk/core"
 import * as React from "react"
-import { ScrollView, type HostInstance } from "react-native"
+import { Platform, ScrollView, type HostInstance } from "react-native"
 import { controlRender, useFieldControl } from "./field-context"
 import {
   PopupModal,
@@ -37,7 +37,10 @@ type SearchApi = {
 const apiOf = (handle: Handle) => (handle.api as SearchApi).internal
 
 const FieldPropsContext = React.createContext(createPropsStore())
-const InPopupContext = React.createContext(false)
+// In a popup, the ref of the field that takes the typing.
+const InPopupContext = React.createContext<React.RefObject<unknown> | null>(
+  null
+)
 
 /** Goes around a root's children, so its popup finds its field. */
 function SearchScope({ children }: { children: React.ReactNode }) {
@@ -105,7 +108,8 @@ function LiveField({
   props,
   searches = false,
 }: SearchFieldProps & { searches?: boolean }) {
-  const { onChangeText, onSubmitEditing, ...rest } = props
+  const { ref, onChangeText, onSubmitEditing, ...rest } = props
+  const live = React.useContext(InPopupContext)! as React.RefObject<any>
   const [, putBack] = React.useReducer((count: number) => count + 1, 0)
   return usePart(
     handle,
@@ -115,9 +119,11 @@ function LiveField({
     {
       autoCapitalize: "none",
       autoCorrect: false,
-      autoFocus: true,
+      // Android ignores it in a window that hasn't opened, so the popup focuses it.
+      autoFocus: Platform.OS !== "android",
       submitBehavior: "submit",
       ...rest,
+      ref: ref ? mergeRefs(ref, live) : live,
       value: text,
       onChangeText(next) {
         onChangeText?.(next)
@@ -167,6 +173,7 @@ function SearchContent({
     store.get
   ) as SearchFieldProps | null
   const content = React.useRef(null)
+  const live = React.useRef(null)
   const element = usePart(
     handle,
     "content",
@@ -175,7 +182,7 @@ function SearchContent({
       {
         ...rest,
         children: (state: unknown) => (
-          <InPopupContext.Provider value>
+          <InPopupContext.Provider value={live}>
             {field && <LiveField {...field} />}
             {children(state)}
           </InPopupContext.Provider>
@@ -192,7 +199,7 @@ function SearchContent({
       onDismiss={(reason, event) => apiOf(handle).hide({ reason, event })}
       animation={animation}
       matchWidth
-      initialFocus={initialFocus}
+      initialFocus={initialFocus ?? live}
       finalFocus={finalFocus}
       placement={{
         side,

@@ -1,4 +1,4 @@
-import { StyleSheet, Text } from "react-native"
+import { StyleSheet, Text, useWindowDimensions } from "react-native"
 import {
   Dialog,
   DialogBackdrop,
@@ -58,6 +58,7 @@ import { slider } from "./slider-styles"
 import { theme } from "./theme"
 
 function Popups() {
+  const { height } = useWindowDimensions()
   return (
     <>
       <FileMenu name="Menu" />
@@ -70,15 +71,11 @@ function Popups() {
         <DialogContent style={[theme.popup, theme.stack, styles.dialog]}>
           <DialogTitle style={theme.title}>Rename file</DialogTitle>
           <DialogDescription>Drag, or open a menu from here.</DialogDescription>
-          <Slider
-            aria-label="Volume"
-            defaultValue={20}
-            onValueChange={logger("volume")}
-          >
+          <Slider defaultValue={20} onValueChange={logger("volume")}>
             <SliderControl testID="dialog-slider" style={slider.control}>
               <SliderTrack style={slider.track}>
                 <SliderIndicator style={slider.indicator} />
-                <SliderThumb style={slider.thumb} />
+                <SliderThumb aria-label="Volume" style={slider.thumb} />
               </SliderTrack>
             </SliderControl>
           </Slider>
@@ -98,7 +95,9 @@ function Popups() {
           <Text style={theme.buttonText}>Drawer</Text>
         </DrawerTrigger>
         <DrawerBackdrop style={theme.backdrop} />
-        <DrawerContent style={[theme.popup, theme.stack]}>
+        <DrawerContent
+          style={[theme.popup, theme.stack, { height: height * 0.9 }]}
+        >
           <DrawerHandle
             aria-label="Resize"
             testID="drawer-handle"
