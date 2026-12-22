@@ -1107,6 +1107,7 @@ export {
   type PortalProps,
   position,
   type PositionOptions,
+  type Rect,
   preparePosition,
   type PositionProps,
   untransformed,

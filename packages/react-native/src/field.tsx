@@ -34,7 +34,6 @@ const DescribedContext = React.createContext<
 
 // A part tells its field its id, so the control can take its text.
 function useRegister(register: () => (() => void) | undefined, id: string) {
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   React.useEffect(register, [id])
 }
 

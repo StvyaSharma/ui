@@ -7,7 +7,7 @@
     "dev": "bash scripts/docs-dev.sh",
     "playground": "pnpm --filter playground dev",
     "typecheck": "node scripts/check-type-imports.mjs && pnpm -r --workspace-concurrency=4 --no-sort typecheck",
-    "lint": "node scripts/check-code.mjs && node scripts/check-comments.mjs && node scripts/check-braces.mjs && node scripts/check-coverage.mjs",
+    "lint": "node scripts/sync-react-native.mjs --check && node scripts/check-code.mjs && node scripts/check-comments.mjs && node scripts/check-braces.mjs && node scripts/check-coverage.mjs",
     "lint:idioms": "eslint packages examples apps/playground/src",
     "format": "prettier --check . --log-level warn",
     "format:write": "node scripts/check-braces.mjs --fix && prettier --write . --log-level warn",

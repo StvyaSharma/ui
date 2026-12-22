@@ -938,6 +938,7 @@ function menuApiBody(
       entryOf,
       children,
       safeArea,
+      store,
       subscribe: store.subscribe,
       register(el: HTMLElement, item: Omit<Entry, "el">) {
         const entry = { ...item, el }

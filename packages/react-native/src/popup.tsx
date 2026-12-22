@@ -1,0 +1,473 @@
+// Hosts popups in React Native's `Modal`, which keeps the app's React context
+// and puts the popup over everything, another popup included.
+import type { Primitive } from "@ui-sdk/core"
+import {
+  computePlacement,
+  type PositionOptions,
+  type Rect,
+} from "@ui-sdk/core/renderer"
+import * as React from "react"
+import {
+  AccessibilityInfo,
+  I18nManager,
+  Keyboard,
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type GestureResponderEvent,
+  type HostInstance,
+  type ModalProps,
+  type ViewProps,
+  type ViewStyle,
+} from "react-native"
+import { useControllerTarget } from "./controller-target"
+import { pressEvent } from "./press-event"
+import { HandleScope, useNearest, type PrimitiveHandle } from "./use-primitive"
+
+type DismissReason = "escape-key" | "outside-press"
+type Anchor = { getBoundingClientRect: () => Rect }
+type Handle = PrimitiveHandle<Primitive>
+
+/** Where a popup opens, for a part that takes no element of its own to open beside. */
+type AnchorRef = React.RefObject<HostInstance | null>
+
+/** How a popup is placed. The same names as on the web, without the ones that need CSS. */
+type PlacementProps = Omit<PositionOptions, "arrow"> & {
+  /** What the popup opens beside, instead of its trigger. */
+  anchor?: AnchorRef
+}
+
+/** Where the screen reader goes as a popup opens and closes. */
+type ReaderFocusProps = {
+  /** What the screen reader reads first, instead of the popup itself. */
+  initialFocus?: AnchorRef
+  /** What the screen reader returns to on close, instead of the trigger. */
+  finalFocus?: AnchorRef
+}
+
+const emptyRect = { x: 0, y: 0, width: 0, height: 0 }
+
+// Missing in a test renderer, which lays nothing out.
+function rectOf(anchor: Anchor | null | undefined) {
+  const rect = anchor?.getBoundingClientRect?.()
+  return rect
+    ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
+    : emptyRect
+}
+
+type Anchors = { all: Set<HostInstance>; last?: Anchor }
+const anchors = new WeakMap<object, Anchors>()
+
+function anchorsOf({ instance }: Handle) {
+  let own = anchors.get(instance)
+  if (!own) {
+    anchors.set(instance, (own = { all: new Set() }))
+  }
+  return own
+}
+
+/** The trigger that opened the popup last, or the first one there is. */
+function anchorOf(handle: Handle) {
+  const { all, last } = anchorsOf(handle)
+  return last ?? all.values().next().value
+}
+
+/** Places the popup at a point of the screen, like where a long press was. */
+function anchorAt(handle: Handle, x: number, y: number) {
+  anchorsOf(handle).last = {
+    getBoundingClientRect: () => ({ x, y, width: 0, height: 0 }),
+  }
+}
+
+/** A trigger's `ref` and `onPress`, which make it what the popup opens beside and returns to. */
+function useTrigger(
+  handle: Handle,
+  onPress?: ((event: GestureResponderEvent) => void) | null
+) {
+  const own = React.useRef<HostInstance>(null)
+  const ref = React.useCallback(
+    (el: HostInstance | null) => {
+      if (!el) {
+        return
+      }
+      const known = anchorsOf(handle)
+      own.current = el
+      known.all.add(el)
+      return () => {
+        known.all.delete(el)
+        if (known.last === el) {
+          known.last = undefined
+        }
+      }
+    },
+    [handle]
+  )
+  return {
+    ref,
+    onPress(event: GestureResponderEvent) {
+      anchorsOf(handle).last = own.current ?? undefined
+      onPress?.(event)
+    },
+  }
+}
+
+/** Moves the screen reader to an element. Does nothing while none runs. */
+function moveReader(el: unknown) {
+  const target = el as HostInstance | null | undefined
+  if (target && "setNativeProps" in target) {
+    AccessibilityInfo.sendAccessibilityEvent(target, "focus")
+  }
+}
+
+type Store = { get: () => any; set: (patch: object) => void }
+
+const storeOf = (handle: Handle) =>
+  (handle.api as { internal: { store: Store } }).internal.store
+
+/** Sets a flag in core's state while the part shows, which the web learns from the page. */
+function useFlag(handle: Handle, name: string) {
+  const store = storeOf(handle)
+  React.useLayoutEffect(() => {
+    store.set({ [name]: true })
+    return () => store.set({ [name]: false })
+  }, [store, name])
+}
+
+/** Lists a part in core's state while it shows, like a group that has a label, if core keeps that list. */
+function useListed(handle: Handle, field: string, key: string) {
+  const store = storeOf(handle)
+  React.useLayoutEffect(() => {
+    if (!(field in store.get())) {
+      return
+    }
+    const edit = (change: (keys: string[]) => string[]) =>
+      store.set({ [field]: change(store.get()[field]) })
+    edit((keys) => [...keys, key])
+    return () => edit((keys) => keys.filter((name) => name !== key))
+  }, [store, field, key])
+}
+
+// The screen's height above the keyboard.
+function useVisibleHeight(height: number) {
+  const [top, setTop] = React.useState<number>()
+  React.useEffect(() => {
+    const shown = Keyboard.addListener("keyboardDidShow", (event) =>
+      setTop(event.endCoordinates.screenY)
+    )
+    const hidden = Keyboard.addListener("keyboardDidHide", () =>
+      setTop(undefined)
+    )
+    return () => {
+      shown.remove()
+      hidden.remove()
+    }
+  }, [])
+  return Math.min(height, top ?? height)
+}
+
+type Spot = {
+  x: number
+  y: number
+  side: "top" | "right" | "bottom" | "left"
+  maxWidth: number
+  maxHeight: number
+  width: number
+  frame: number
+  // The middle of the anchor, from the popup's own left and top.
+  arrowX: number
+  arrowY: number
+}
+
+const clamp = (value: number, padding: number, size: number) =>
+  Math.min(Math.max(value, padding), Math.max(padding, size - padding))
+
+const SpotContext = React.createContext<Spot | null>(null)
+
+const sameSpot = (a: Spot | null, b: Spot) =>
+  !!a && (Object.keys(b) as (keyof Spot)[]).every((key) => a[key] === b[key])
+
+function Placed({
+  anchor,
+  placement,
+  matchWidth,
+  children,
+  ...props
+}: ViewProps & {
+  anchor: () => Anchor | null | undefined
+  placement: PlacementProps
+  matchWidth?: boolean
+}) {
+  const box = React.useRef<HostInstance>(null)
+  const window = useWindowDimensions()
+  const height = useVisibleHeight(window.height)
+  const [spot, setSpot] = React.useState<Spot | null>(null)
+  const [minWidth, setMinWidth] = React.useState<number>()
+  const {
+    side = "bottom",
+    align = "center",
+    sideOffset = 4,
+    alignOffset = 0,
+    collisionPadding = 8,
+    arrowPadding = 6,
+  } = placement
+  const place = () => {
+    const at = rectOf(anchor())
+    const size = rectOf(box.current)
+    const frame = rectOf(box.current?.parentElement as Anchor | null)
+    const placed = computePlacement(
+      at,
+      size,
+      { x: 0, y: 0, width: window.width, height },
+      {
+        // Kept while it's open, so a list that gets shorter stays on its side.
+        side: spot?.side ?? side,
+        align,
+        sideOffset,
+        alignOffset,
+        collisionPadding,
+        rtl: I18nManager.isRTL,
+      }
+    )
+    const next = {
+      x: placed.x - frame.x,
+      y: placed.y - frame.y,
+      side: placed.side,
+      maxWidth: placed.available.width,
+      maxHeight: placed.available.height,
+      width: size.width,
+      frame: frame.width,
+      arrowX: clamp(at.x + at.width / 2 - placed.x, arrowPadding, size.width),
+      arrowY: clamp(at.y + at.height / 2 - placed.y, arrowPadding, size.height),
+    }
+    setMinWidth(matchWidth ? at.width : undefined)
+    setSpot((before) => (sameSpot(before, next) ? before : next))
+  }
+  React.useLayoutEffect(place, [
+    window.width,
+    height,
+    side,
+    align,
+    sideOffset,
+    alignOffset,
+    collisionPadding,
+  ])
+  // React Native swaps `left` and `right` in right to left, so it's placed from the start edge.
+  const start = !spot
+    ? 0
+    : I18nManager.isRTL
+      ? spot.frame - spot.x - spot.width
+      : spot.x
+  return (
+    <SpotContext.Provider value={spot}>
+      <View
+        {...props}
+        ref={box}
+        onLayout={place}
+        style={{
+          position: "absolute",
+          start,
+          top: spot?.y ?? 0,
+          minWidth,
+          maxWidth: spot?.maxWidth,
+          maxHeight: spot?.maxHeight,
+          opacity: spot ? 1 : 0,
+        }}
+      >
+        {children}
+      </View>
+    </SpotContext.Provider>
+  )
+}
+
+type PopupProps = ReaderFocusProps & {
+  handle: Handle
+  /** The content's element, or null while the popup is closed. */
+  element: React.ReactNode
+  content: AnchorRef
+  /** The popup's dim, behind the content. */
+  backdrop?: React.ReactNode
+  onDismiss: (reason: DismissReason, event: Event) => void
+  animation?: ModalProps["animationType"]
+  /** Where the content sits when it isn't placed beside its trigger. */
+  layout?: ViewStyle
+  placement?: PlacementProps
+  matchWidth?: boolean
+}
+
+function PopupModal({
+  handle,
+  element,
+  content,
+  backdrop,
+  onDismiss,
+  animation = "none",
+  layout,
+  placement,
+  matchWidth,
+  initialFocus,
+  finalFocus,
+}: PopupProps) {
+  const open = !!element
+  // iOS animates the last content out.
+  const [last, setLast] = React.useState(element)
+  if (open && element !== last) {
+    setLast(element)
+  }
+  const restore = () =>
+    moveReader(finalFocus ? finalFocus.current : anchorOf(handle))
+  const latestRestore = React.useRef(restore)
+  React.useLayoutEffect(() => {
+    latestRestore.current = restore
+  })
+  React.useEffect(() => {
+    // Only iOS reports `onDismiss`. Elsewhere the popup is gone by the next frame.
+    if (!open || Platform.OS === "ios") {
+      return
+    }
+    return () => {
+      requestAnimationFrame(() => latestRestore.current())
+    }
+  }, [open])
+  const window = useWindowDimensions()
+  const height = useVisibleHeight(window.height)
+  const dismiss = (reason: DismissReason) => onDismiss(reason, pressEvent())
+  const scope = {
+    accessibilityViewIsModal: true,
+    onAccessibilityEscape: () => dismiss("escape-key"),
+  }
+  const shown = open ? element : last
+  return (
+    <Modal
+      visible={open}
+      transparent
+      animationType={animation}
+      statusBarTranslucent
+      navigationBarTranslucent
+      onRequestClose={() => dismiss("escape-key")}
+      onShow={() => moveReader((initialFocus ?? content).current)}
+      onDismiss={() => latestRestore.current()}
+    >
+      <View collapsable={false} style={styles.fill}>
+        {backdrop}
+        <Pressable
+          accessible={false}
+          testID="ui-sdk-outside"
+          style={StyleSheet.absoluteFill}
+          onPress={(event) => onDismiss("outside-press", pressEvent(event))}
+        />
+        {placement ? (
+          <Placed
+            {...scope}
+            anchor={() =>
+              placement.anchor
+                ? (placement.anchor.current as Anchor | null)
+                : (anchorOf(handle) as Anchor | undefined)
+            }
+            placement={placement}
+            matchWidth={matchWidth}
+          >
+            {shown}
+          </Placed>
+        ) : (
+          <View
+            {...scope}
+            pointerEvents="box-none"
+            style={[
+              styles.fill,
+              layout,
+              { paddingBottom: window.height - height },
+            ]}
+          >
+            {shown}
+          </View>
+        )}
+      </View>
+    </Modal>
+  )
+}
+
+const turns = { bottom: "0deg", left: "90deg", top: "180deg", right: "270deg" }
+
+/** The style that puts an arrow, drawn pointing up, on the popup's edge, pointing at its anchor. */
+function useArrowStyle() {
+  const spot = React.useContext(SpotContext)
+  const [size, setSize] = React.useState({ width: 0, height: 0 })
+  const onLayout: ViewProps["onLayout"] = ({ nativeEvent: { layout } }) =>
+    setSize({ width: layout.width, height: layout.height })
+  if (!spot) {
+    return { onLayout, style: styles.arrow }
+  }
+  const { side, arrowX, arrowY, width } = spot
+  const x = arrowX - size.width / 2
+  // Turned a quarter, its width and height trade places around its middle.
+  const outside = -(size.width + size.height) / 2
+  const start = (side === "right") !== I18nManager.isRTL
+  const style: ViewStyle = {
+    transform: [{ rotate: turns[side] }],
+    ...(side === "top" || side === "bottom"
+      ? {
+          start: I18nManager.isRTL ? width - x - size.width : x,
+          [side === "bottom" ? "top" : "bottom"]: -size.height,
+        }
+      : {
+          top: arrowY - size.height / 2,
+          [start ? "start" : "end"]: outside,
+        }),
+  }
+  return { onLayout, style: [styles.arrow, style] }
+}
+
+/**
+ * A trigger that can sit outside its popup, like one in a table row: it
+ * connects to the instance `controller` names, or else to the nearest one,
+ * and shows `fallback` until there is one.
+ */
+function Connected({
+  primitive,
+  controller,
+  fallback,
+  children,
+}: {
+  primitive: Primitive
+  controller: object | undefined
+  fallback: () => React.ReactNode
+  children: React.ReactNode
+}) {
+  const nearest = useNearest(primitive)
+  const handle = useControllerTarget(controller, nearest)
+  if (!handle) {
+    return fallback()
+  }
+  return controller ? (
+    <HandleScope handle={handle} connected>
+      {children}
+    </HandleScope>
+  ) : (
+    children
+  )
+}
+
+const styles = StyleSheet.create({
+  arrow: { position: "absolute" },
+  fill: { flex: 1 },
+})
+
+export { useControllerEntry } from "./controller-target"
+
+export {
+  anchorAt,
+  type AnchorRef,
+  Connected,
+  type DismissReason,
+  moveReader,
+  type PlacementProps,
+  PopupModal,
+  type ReaderFocusProps,
+  useArrowStyle,
+  useFlag,
+  useListed,
+  useTrigger,
+}

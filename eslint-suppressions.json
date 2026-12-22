@@ -149,6 +149,29 @@
       "count": 1
     }
   },
+  "packages/react-native/src/menu.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "packages/react-native/src/popup-parts.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "packages/react-native/src/popup.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "packages/react-native/src/use-primitive.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    },
+    "react-hooks/rules-of-hooks": {
+      "count": 2
+    }
+  },
   "packages/react/src/async-options.ts": {
     "react-hooks/refs": {
       "count": 1

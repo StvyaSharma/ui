@@ -110,7 +110,10 @@ type RenderProp<State = {}> =
 // React Native has no Server Components, so an element is never lazy.
 const resolveLazy = <Render,>(render: Render) => render
 
-/** Renders the element of a part: the host for its tag, or what `render` gives. */
+/**
+ * Renders the element of a part: the host for its tag, or what `render` gives.
+ * @experimental
+ */
 function renderElement<State>(
   tag: string,
   props: Record<string, any>,

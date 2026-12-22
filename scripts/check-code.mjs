@@ -212,7 +212,15 @@ const publicNameAllowlist = {
 const registries = ["registerShortcut", "registerTools"]
 
 // The packages that render primitives, which import core only through its entries.
-const renderers = ["react", "vue", "solid", "svelte", "web", "angular"]
+const renderers = [
+  "react",
+  "react-native",
+  "vue",
+  "solid",
+  "svelte",
+  "web",
+  "angular",
+]
 
 // Renderer entries whose component lives in a core entry of another name, each with why.
 const coreEntryOf = {
@@ -1298,6 +1306,10 @@ function checkEntryTypes() {
   for (const renderer of renderers) {
     for (const { file } of publicEntries(root, renderer)) {
       checkNoStar(file)
+    }
+    // React Native's parts leave out core's web-only props, like a content's `container`.
+    if (renderer === "react-native") {
+      continue
     }
     for (const { name, file } of subpathEntries(renderer)) {
       const coreName = coreEntryOf[name]?.entry ?? name

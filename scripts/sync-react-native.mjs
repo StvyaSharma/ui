@@ -1,15 +1,14 @@
-// Copies the modules `@ui-sdk/react-native` shares with `@ui-sdk/react`, which
-// hold React logic with no DOM in it. Each imports its platform's own modules
-// beside it, like `./element-props`, so neither package needs the other.
-//
-//   node scripts/sync-react-native.mjs           Copies them.
-//   node scripts/sync-react-native.mjs --check   Fails when a copy is out of date.
+// Copies the modules `@ui-sdk/react-native` shares with `@ui-sdk/react`, which hold no DOM code.
+// Each imports its platform's own modules beside it, so neither package needs the other.
+// With `--check`, fails when a copy is out of date.
 import { readFileSync, writeFileSync } from "node:fs"
 import path from "node:path"
 
 const shared = [
+  "children.tsx",
   "controller-target.ts",
   "field-context.ts",
+  "list-items.tsx",
   "toolbar-context.ts",
   "use-primitive.tsx",
 ]

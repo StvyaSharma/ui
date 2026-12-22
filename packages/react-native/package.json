@@ -23,14 +23,18 @@
   },
   "exports": {
     "./accordion": "./src/accordion.tsx",
+    "./alert-dialog": "./src/alert-dialog.tsx",
     "./avatar": "./src/avatar.tsx",
     "./button": "./src/button.tsx",
     "./checkbox": "./src/checkbox.tsx",
     "./collapsible": "./src/collapsible.tsx",
+    "./dialog": "./src/dialog.tsx",
     "./field": "./src/field.tsx",
     "./input": "./src/input.tsx",
     "./label": "./src/label.tsx",
+    "./menu": "./src/menu.tsx",
     "./meter": "./src/meter.tsx",
+    "./popover": "./src/popover.tsx",
     "./primitive": "./src/primitive.ts",
     "./progress": "./src/progress.tsx",
     "./radio": "./src/radio.tsx",
@@ -90,6 +94,10 @@
         "types": "./dist/accordion.d.ts",
         "default": "./dist/accordion.js"
       },
+      "./alert-dialog": {
+        "types": "./dist/alert-dialog.d.ts",
+        "default": "./dist/alert-dialog.js"
+      },
       "./avatar": {
         "types": "./dist/avatar.d.ts",
         "default": "./dist/avatar.js"
@@ -106,6 +114,10 @@
         "types": "./dist/collapsible.d.ts",
         "default": "./dist/collapsible.js"
       },
+      "./dialog": {
+        "types": "./dist/dialog.d.ts",
+        "default": "./dist/dialog.js"
+      },
       "./field": {
         "types": "./dist/field.d.ts",
         "default": "./dist/field.js"
@@ -118,9 +130,17 @@
         "types": "./dist/label.d.ts",
         "default": "./dist/label.js"
       },
+      "./menu": {
+        "types": "./dist/menu.d.ts",
+        "default": "./dist/menu.js"
+      },
       "./meter": {
         "types": "./dist/meter.d.ts",
         "default": "./dist/meter.js"
+      },
+      "./popover": {
+        "types": "./dist/popover.d.ts",
+        "default": "./dist/popover.js"
       },
       "./primitive": {
         "types": "./dist/primitive.d.ts",

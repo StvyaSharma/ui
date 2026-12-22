@@ -249,7 +249,7 @@ test("progress and meter report their value, name and width", async () => {
   const bar = screen.getByRole("progressbar", { name: "Upload" })
   expect(bar).toHaveAccessibilityValue({ now: 40, min: 0, max: 100 })
   expect(screen.getByTestId("bar")).toHaveStyle({ width: "40%" })
-  expect(screen.getByText("50")).toBeTruthy()
+  expect(screen.getByText("50%", { includeHiddenElements: true })).toBeTruthy()
 })
 
 test("a button waits for its Promise and ignores presses meanwhile", async () => {

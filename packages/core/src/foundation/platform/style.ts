@@ -1,3 +1,5 @@
+import { isBrowser } from "./env"
+
 // Sets one style property, and puts back what was there on release, unless
 // something else changed it since.
 function setStyle(el: HTMLElement, name: string, value: string) {
@@ -195,7 +197,7 @@ let queued: (() => void)[] | undefined
  * cost one restyle.
  */
 function ahead(work: () => void) {
-  if (typeof window === "undefined") {
+  if (!isBrowser) {
     return
   }
   if (!performance.getEntriesByType("paint").length) {

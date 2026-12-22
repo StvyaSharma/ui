@@ -63,7 +63,6 @@ const texts = new Set([
   "aria-live",
   "aria-valuetext",
   "id",
-  "role",
 ])
 
 const styleNames: Record<string, string[]> = {
@@ -95,6 +94,12 @@ function nativeStyle(css: string) {
   return style as ViewStyle
 }
 
+// React Native reads no state out for these roles, and does for the plain ones.
+const spokenRoles: Record<string, string> = {
+  menuitemcheckbox: "checkbox",
+  menuitemradio: "radio",
+}
+
 /** A slot's HTML attributes as React Native props. Those with no native meaning are left out. */
 function nativeProps(slotAttrs: Attrs) {
   const props: Record<string, any> = {}
@@ -103,7 +108,9 @@ function nativeProps(slotAttrs: Attrs) {
     if (value === undefined) {
       continue
     }
-    if (flags.has(name)) {
+    if (name === "role") {
+      props.role = spokenRoles[value] ?? value
+    } else if (flags.has(name)) {
       props[name] = value === "true"
     } else if (numbers.has(name)) {
       props[name] = Number(value)
