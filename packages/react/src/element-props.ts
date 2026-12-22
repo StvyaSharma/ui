@@ -42,10 +42,8 @@ const booleans = new Set([
   "multiple",
 ])
 
-// "position:absolute;margin:-1px" becomes { position: "absolute", margin: "-1px" }.
-// Parts render the same few styles again and again, so each text is parsed
-// once. React only reads the objects. The cache empties when it fills, since
-// a drag writes a new position on every move.
+// Each text is parsed once, since parts render the same few styles again and
+// again. The cache empties when it fills: a drag writes a new one on every move.
 const styles = new Map<string, Record<string, string>>()
 
 function styleObject(css: string) {
@@ -89,14 +87,9 @@ const eventProps: Record<string, string> = /* @__PURE__ */ Object.assign(
   }
 )
 
-// Every other type is the element's own listener, which core attaches, so a
-// slot's `on.focus` or `on.wheel` works like `on.keydown`. That includes
-// pointerenter and pointerleave. React fires onPointerEnter and onPointerLeave
-// while it handles the pointerout or pointerover before them, and passes that
-// event as nativeEvent, so moving straight from one trigger to the next, its
-// target is the trigger the pointer left. Core hears the real events, as in
-// Vue and web components. A user's React handler can't skip these with
-// preventDefault(), since core doesn't wait for it.
+// Core attaches every other type to the element itself. React fires
+// onPointerEnter and onPointerLeave with the pointerout or pointerover before
+// them as nativeEvent, whose target is the trigger the pointer left.
 const host = {
   by: "framework",
   attaches: /* @__PURE__ */ Object.keys(eventProps),
