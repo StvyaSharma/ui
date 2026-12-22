@@ -39,3 +39,19 @@ for (const [component, text] of fields) {
     ).toEqual([])
   })
 }
+
+test("input: a controlled input keeps text typed before hydration", async ({
+  page,
+  open,
+}) => {
+  await open("form", { hydrate: "manual", controlled: "" })
+  const input = page.getByRole("textbox", { name: "Username" })
+  await input.fill("ada")
+  await page.evaluate(() =>
+    (window as unknown as { hydrate: () => void }).hydrate()
+  )
+  await expect(input).toHaveValue("ada")
+  await expect(page.getByRole("status", { name: "Last action" })).toHaveText(
+    "username:ada:input-change"
+  )
+})

@@ -160,14 +160,78 @@ const cssOf = (color: Color) =>
 
 // A track's background: the color as the channel runs from its start to its
 // end, the rest held. Hues take more stops, so the gradient follows the wheel.
-function channelGradient(color: Color, spec: ChannelSpec, direction: string) {
+function channelGradient(
+  color: Color,
+  spec: ChannelSpec,
+  direction: string,
+  write = cssOf
+) {
   const count = spec.unit === "°" ? 13 : spec.index === 3 ? 2 : 5
   const stops = Array.from({ length: count }, (_, at) => {
     const stop = withChannel(color, spec, (spec.max * at) / (count - 1))
-    return cssOf(spec.index === 3 ? stop : { ...stop, alpha: 1 })
+    return write(spec.index === 3 ? stop : { ...stop, alpha: 1 })
   })
   return `linear-gradient(${direction}, ${stops.join(", ")})`
 }
+
+// The most chroma sRGB shows at this hue, at a lightness where every hue has
+// some. It keeps the hue exactly, unlike mapping a color into the gamut.
+function vividOklch(hue: number) {
+  let low = 0
+  let high = 0.4
+  while (high - low > 0.0005) {
+    const middle = (low + high) / 2
+    const color: Color = {
+      space: "oklch",
+      coords: [0.7, middle, hue],
+      alpha: 1,
+    }
+    if (isInGamut(color, "srgb")) {
+      low = middle
+    } else {
+      high = middle
+    }
+  }
+  const vivid: Color = {
+    space: "oklch",
+    coords: [0.7, Math.floor(low * 1000) / 1000, hue],
+    alpha: 1,
+  }
+  return vivid
+}
+
+// A hue track's background with each hue at full saturation, whatever the
+// color's other channels, so it doesn't fade as the color goes gray or dark.
+// Undefined for another channel.
+function hueSpectrum(
+  space: ColorPickerSpace,
+  spec: ChannelSpec,
+  direction: string
+) {
+  if (spec.unit !== "°" || space === "srgb") {
+    return undefined
+  }
+  const key = `${space} ${direction}`
+  let gradient = spectra.get(key)
+  if (!gradient) {
+    const stops = Array.from({ length: 13 }, (_, at) =>
+      cssOf(
+        space === "oklch"
+          ? vividOklch(at * 30)
+          : {
+              space,
+              coords: [at * 30, 100, space === "hsv" ? 100 : 50],
+              alpha: 1,
+            }
+      )
+    )
+    gradient = `linear-gradient(${direction}, ${stops.join(", ")})`
+    spectra.set(key, gradient)
+  }
+  return gradient
+}
+
+const spectra = new Map<string, string>()
 
 // The area's background, where two gradients draw it exactly: saturation by
 // brightness in HSV, and saturation by lightness in HSL. Others use the canvas.
@@ -253,6 +317,7 @@ export {
   cssOf,
   defaultAxes,
   describeColor,
+  hueSpectrum,
   inSpace,
   readChannel,
   shown,

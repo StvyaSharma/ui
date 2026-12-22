@@ -3,6 +3,7 @@
 // a press opens it, files arriving in a drop zone, or a toast. Live regions
 // stay live over modals, since `inertOutside` keeps them, so announcements
 // reach a screen reader from anywhere.
+import { visuallyHiddenStyle } from "./style"
 
 /**
  * How urgently a screen reader reads an announcement: `"polite"` waits for a pause, `"assertive"` interrupts.
@@ -15,9 +16,13 @@ const regions = new WeakMap<
   Partial<Record<AnnouncePriority, HTMLElement>>
 >()
 let announcer: ((text: string, priority: AnnouncePriority) => void) | undefined
-const pending: Partial<
-  Record<AnnouncePriority, ReturnType<typeof setTimeout>>
-> = {}
+const timers = new WeakMap<
+  HTMLElement,
+  {
+    pending?: ReturnType<typeof setTimeout>
+    clearing?: ReturnType<typeof setTimeout>
+  }
+>()
 
 /**
  * Replaces how text is announced, like in unit tests, which run without a
@@ -46,8 +51,7 @@ function regionIn(doc: Document, priority: AnnouncePriority) {
     "data-ui-sdk-announcer",
     priority === "assertive" ? "assertive" : ""
   )
-  region.style.cssText =
-    "position:fixed;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap"
+  region.style.cssText = `${visuallyHiddenStyle};position:fixed`
   doc.body.append(region)
   found[priority] = region
   return region
@@ -68,7 +72,8 @@ function prepareAnnouncements(doc: Document) {
 
 /**
  * Has screen readers read `text` once they're idle, or at once with
- * `priority: "assertive"`. The same text twice is read twice.
+ * `priority: "assertive"`. The same text twice is read twice. The live region
+ * empties again after seven seconds.
  * @stable
  */
 function announce(
@@ -91,10 +96,18 @@ function announce(
   region.textContent = ""
   // Screen readers only notice text that changes after the region exists, and
   // the same text twice only after it was cleared. A newer text replaces one
-  // still waiting at the same priority.
-  clearTimeout(pending[priority])
-  pending[priority] = setTimeout(() => {
+  // still waiting in the same region.
+  const waiting = timers.get(region) ?? {}
+  timers.set(region, waiting)
+  clearTimeout(waiting.pending)
+  clearTimeout(waiting.clearing)
+  waiting.pending = setTimeout(() => {
     region.textContent = text
+    // Text left in the region is read again later as page content, by a
+    // virtual cursor or read-all, so it goes once there was time to read it.
+    waiting.clearing = setTimeout(() => {
+      region.textContent = ""
+    }, 7000)
   }, 100)
 }
 

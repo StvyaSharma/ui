@@ -120,6 +120,68 @@ test.describe("scroll lock", () => {
     )
     expect(result).toEqual(["hidden", "auto"])
   })
+
+  test("a page whose body gives the viewport its overflow keeps its place", async ({
+    page,
+  }) => {
+    const result = await core(
+      page,
+      "modal",
+      `
+      const style = document.createElement("style")
+      style.textContent = "html, body { height: 100% } body { overflow-x: hidden }"
+      document.head.append(style)
+      const tall = document.body.appendChild(document.createElement("div"))
+      tall.style.height = "4000px"
+      window.scrollTo(0, 1500)
+      const release = module.lockScroll()
+      const locked = [window.scrollY, getComputedStyle(document.body).overflowY]
+      release()
+      const after = window.scrollY
+      window.scrollTo(0, 0)
+      tall.remove()
+      style.remove()
+      return [...locked, after]
+    `
+    )
+    expect(result).toEqual([1500, "hidden", 1500])
+  })
+
+  for (const [name, css] of [
+    ["clips one way", "html { overflow-x: clip } body { overflow-x: hidden }"],
+    [
+      "is visible but the body has style containment",
+      "body { contain: style; overflow-x: hidden }",
+    ],
+  ]) {
+    test(`a page whose root ${name} scrolls by the root, even with a body that clips`, async ({
+      page,
+    }) => {
+      const result = await core(
+        page,
+        "modal",
+        `
+      const style = document.createElement("style")
+      style.textContent = ${JSON.stringify(css)}
+      document.head.append(style)
+      const tall = document.body.appendChild(document.createElement("div"))
+      tall.style.height = "4000px"
+      window.scrollTo(0, 1500)
+      const release = module.lockScroll()
+      const locked = [
+        window.scrollY,
+        getComputedStyle(document.documentElement).overflowY,
+      ]
+      release()
+      window.scrollTo(0, 0)
+      tall.remove()
+      style.remove()
+      return locked
+    `
+      )
+      expect(result).toEqual([1500, "hidden"])
+    })
+  }
 })
 
 test.describe("presence", () => {

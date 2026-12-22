@@ -231,12 +231,17 @@ import type {
   ToggleGroupController,
   ToggleGroupValueChangeReason,
   TogglePressedChangeReason,
+  TogglePressedState,
 } from "@ui-sdk/core/toggle"
 import type { Toast, Toaster } from "@ui-sdk/core/toast"
 import type { Overlays } from "@ui-sdk/core/overlays"
 import type { OverlayHostToastOptions } from "./overlays"
 import type { ToolbarController } from "@ui-sdk/core/toolbar"
 import type { TimelineController } from "@ui-sdk/core/timeline"
+import type {
+  StepperController,
+  StepperValueChangeReason,
+} from "@ui-sdk/core/stepper"
 import type { MenubarController } from "@ui-sdk/core/menubar"
 import type {
   TooltipController,
@@ -252,6 +257,7 @@ import type { calendar } from "@ui-sdk/core/calendar"
 import type { carousel } from "@ui-sdk/core/carousel"
 import type { checkbox, checkboxGroup } from "@ui-sdk/core/checkbox"
 import type { timeline } from "@ui-sdk/core/timeline"
+import type { stepper } from "@ui-sdk/core/stepper"
 import type { collapsible } from "@ui-sdk/core/collapsible"
 import type { colorPicker } from "@ui-sdk/core/color-picker"
 import type { combobox } from "@ui-sdk/core/combobox"
@@ -1485,7 +1491,7 @@ interface UiToggleElement
   extends
     UiElement<ToggleEvents>,
     AttributeProperties<typeof toggle, "api" | "pressed"> {
-  pressed: boolean
+  pressed: TogglePressedState
   api: ToggleController
 }
 
@@ -1525,6 +1531,26 @@ interface UiTimelineElement
   extends UiElement<{}>, AttributeProperties<typeof timeline> {
   api: TimelineController
   controller?: TimelineController
+}
+
+/**
+ * The events of `<ui-stepper>`.
+ * @experimental
+ */
+type StepperEvents = {
+  valuechange: UiChangeEvent<string | null, StepperValueChangeReason>
+}
+/**
+ * `<ui-stepper>`: `value`, typed events and the controller's methods on `api`.
+ * @experimental
+ */
+interface UiStepperElement
+  extends
+    UiElement<StepperEvents>,
+    AttributeProperties<typeof stepper, "api" | "value"> {
+  value: string | null
+  api: StepperController
+  controller?: StepperController
 }
 
 /**
@@ -2008,6 +2034,7 @@ declare global {
     "ui-resizable": UiResizableElement
     "ui-checkbox": UiCheckboxElement
     "ui-timeline": UiTimelineElement
+    "ui-stepper": UiStepperElement
     "ui-switch": UiSwitchElement
     "ui-checkbox-group": UiCheckboxGroupElement
     "ui-radio-group": UiRadioGroupElement
@@ -2183,6 +2210,24 @@ declare global {
     "ui-timeline-time": UiPartElement<typeof timeline, "time">
     "ui-timeline-title": UiPartElement<typeof timeline, "title">
     "ui-timeline-description": UiPartElement<typeof timeline, "description">
+    "ui-stepper-list": UiPartElement<typeof stepper, "list">
+    "ui-stepper-item": UiPartElement<
+      typeof stepper,
+      "item",
+      "value" | "disabled" | "completed"
+    >
+    "ui-stepper-trigger": UiPartElement<typeof stepper, "trigger">
+    "ui-stepper-indicator": UiPartElement<typeof stepper, "indicator">
+    "ui-stepper-separator": UiPartElement<typeof stepper, "separator">
+    "ui-stepper-title": UiPartElement<typeof stepper, "title">
+    "ui-stepper-description": UiPartElement<typeof stepper, "description">
+    "ui-stepper-panel": UiPartElement<
+      typeof stepper,
+      "panel",
+      "value" | "keepMounted"
+    >
+    "ui-stepper-previous": UiPartElement<typeof stepper, "previous">
+    "ui-stepper-next": UiPartElement<typeof stepper, "next">
     "ui-collapsible-trigger": UiPartElement<typeof collapsible, "trigger">
     "ui-collapsible-panel": UiPartElement<
       typeof collapsible,
@@ -2313,6 +2358,11 @@ declare global {
     >
     "ui-dialog-shortcut": UiPartElement<typeof dialog, "shortcut", "shortcut">
     "ui-dialog-backdrop": UiPartElement<typeof dialog, "backdrop">
+    "ui-dialog-viewport": UiPartElement<
+      typeof dialog,
+      "viewport",
+      "keepMounted"
+    >
     "ui-dialog-content": UiPartElement<
       typeof dialog,
       "content",
@@ -2505,6 +2555,7 @@ declare global {
     "ui-menu-separator": UiPartElement<typeof menu, "separator">
     "ui-menu-shortcut": UiPartElement<typeof menu, "shortcut">
     "ui-menu-item-icon": UiPartElement<typeof menu, "item-icon", "mirror">
+    "ui-menu-arrow": UiPartElement<typeof menu, "arrow">
     "ui-meter-track": UiPartElement<typeof meter, "track">
     "ui-meter-indicator": UiPartElement<typeof meter, "indicator">
     "ui-meter-label": UiPartElement<typeof meter, "label">
@@ -2587,6 +2638,7 @@ declare global {
     "ui-toast": UiPartElement<typeof toastRegion, "root">
     "ui-toast-title": UiPartElement<typeof toastRegion, "title">
     "ui-toast-description": UiPartElement<typeof toastRegion, "description">
+    "ui-toast-progress": UiPartElement<typeof toastRegion, "progress">
     "ui-toast-action": UiPartElement<
       typeof toastRegion,
       "action",
@@ -2691,7 +2743,8 @@ declare global {
       | "container"
       | "anchor"
       | "alignItemWithTrigger"
-      | "keepMounted"
+      | "keepMounted",
+      "initialFocus" | "finalFocus"
     >
     "ui-select-list": UiPartElement<typeof select, "list">
     "ui-select-input": UiPartElement<typeof select, "input">
@@ -2969,6 +3022,7 @@ export {
   type SelectEvents,
   type SliderEvents,
   type SwitchEvents,
+  type StepperEvents,
   type TabsEvents,
   type ToggleEvents,
   type ToggleGroupEvents,
@@ -2987,6 +3041,7 @@ export {
   type UiChangeEvent,
   type UiCheckboxElement,
   type UiCheckboxGroupElement,
+  type UiStepperElement,
   type UiTimelineElement,
   type UiCollapsibleElement,
   type UiColorPickerElement,

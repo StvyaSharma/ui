@@ -251,6 +251,7 @@ These are the `agent` keys of a few ui-sdk components, as they're written in `@u
 | --------- | -------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `actions` | `string[]`           | The API methods an agent can call. Without it, methods named like changes, such as `setValue`.                       |
 | `closed`  | `boolean`            | The value is always one of the items, so a step that names another item is refused.                                  |
+| `current` | `(api) => unknown`   | The item a person sees as the value, like a stepper's first step while the value is empty. A change asks it too.     |
 | `items`   | `(api) => unknown`   | The items as data, when they aren't the state's `items`.                                                             |
 | `reveals` | `boolean`            | Closed items, pages or a closed panel hide other components. A step that can't find its component looks behind them. |
 | `shown`   | `(state) => boolean` | Whether an agent sees the component right now.                                                                       |

@@ -63,7 +63,7 @@ api: (context) => {
 Render the items from `reorder.order(state)`. It reads the draft while an item moves and the committed value the rest of the time, so the list shows each step as it happens:
 
 ```ts
-root: slot<{}, { order: string[] }>({
+root: slot<object, { order: string[] }>({
   state: (state, { api }) => ({ order: api.reorder.order(state) }),
 }),
 ```
@@ -203,6 +203,55 @@ The item itself stays in the list, in the order the drop would give, so you can 
 
 A drag with a copy scrolls the list when it's held near an edge. `createAutoScroll` takes the `edge` and `speed` of [`createAutoScroll`](./create-auto-scroll), or `false` to turn scrolling off.
 
+## Glide Items into Place
+
+Each step shows at once, so the items jump to their new places. To make them glide instead, pass `step`. It runs every change to what the list shows: picking an item up, each move, the drop, and putting it back. It receives `commit`, which writes the change, so you can measure the items before it and after it.
+
+Your framework renders the change on its own schedule. In React, `flushSync` renders it at once, so the second measurement sees the new order. This `glide` moves each item from where it was to where it is now:
+
+```tsx
+import { flushSync } from "react-dom"
+
+function glide(
+  list: () => { key: string; el: HTMLElement }[],
+  commit: () => void
+) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    return commit()
+  }
+  const before = new Map(
+    list().map(({ key, el }) => [key, el.getBoundingClientRect()])
+  )
+  flushSync(commit)
+  const items = list().filter(({ el }) => !el.hasAttribute("data-dragging"))
+  for (const { el } of items) {
+    el.getAnimations()
+      .find(({ id }) => id === "glide")
+      ?.cancel()
+  }
+  const after = items.map(({ el }) => el.getBoundingClientRect())
+  items.forEach(({ key, el }, index) => {
+    const from = before.get(key)
+    const x = from ? from.x - after[index].x : 0
+    const y = from ? from.y - after[index].y : 0
+    if (x || y) {
+      el.animate(
+        { transform: [`translate(${x}px, ${y}px)`, "none"] },
+        { id: "glide", duration: 200, easing: "ease-out" }
+      )
+    }
+  })
+}
+```
+
+Pass it the items from [`elements`](../kernel/define-a-primitive#reading-parts-in-the-api), next to the other options:
+
+```ts
+step: (commit) => glide(() => elements(context, "item"), commit),
+```
+
+The item a pointer drags follows the pointer, so it's left out until it drops, when it glides from under the pointer to its place. A glide that's still running starts over from where the item is. Call `commit` once, before `step` returns. `move` doesn't run through `step`, since your code calls it, so pass that call to `glide` as its `commit`.
+
 ## Keep an Item from Being Picked Up
 
 `disabled` stops an item from being picked up, by the pointer or the keyboard. It receives the item's key and props:
@@ -242,21 +291,37 @@ A drop that leaves the item where it started changes nothing. Return `false` fro
 
 ## Keep the Draft Until the Value Arrives
 
-When a parent controls the order, its new value can arrive after the drop. `createReorder` keeps the dropped order on screen until it does, so the list never flashes its old order in between. A parent that keeps the old value shows it again a moment later.
+When a parent controls the order, its new value can arrive after the drop, like once a save answers. `createReorder` keeps the dropped order on screen until it does, so the list never flashes its old order in between. A parent that keeps the old value shows it again a second later. To refuse a move at once, call `details.cancel()`. While the draft waits, the dropped item no longer counts as moving, and the next move starts from the dropped order.
 
 The owner can also change the order while an item is up. The draft picks up the new order and keeps the moving item where the person put it. If the picked-up item is gone, the move ends.
 
-For a drag of your own, `settleDraft` does the same handoff, as [Changes from Elsewhere](../kernel/handle-changes#changes-from-elsewhere) explains. Call it after you commit a draft. Pass the store, a getter for the value, the value from before the commit, and a cleanup that clears the draft. Here `store` is `context.store` and `moving` is the draft your drag keeps in state:
+For a drag of your own, `settleDraft` does the same handoff, as [Changes from Elsewhere](../kernel/handle-changes#changes-from-elsewhere) explains. Call it after you commit a draft. Pass the store, a getter for the value, the value from before the commit, and a cleanup that clears the draft. Here `store` is `context.store`, and `moving` is the draft your drag keeps in state, with the `key` it moves and the `order` it shows:
 
 ```ts
-const { value: before, moving } = store.get()
-if (moving && change("value", moving.order, { reason: "drag", event })) {
-  settleDraft(
+let stopSettling = () => {}
+let waiting = null
+context.onDestroy(() => stopSettling())
+
+function drop(event: PointerEvent) {
+  const { value: before, moving } = store.get()
+  if (!moving?.key) {
+    return
+  }
+  if (!change("value", moving.order, { reason: "drag", event })) {
+    store.set({ moving: waiting })
+    return
+  }
+  const dropped = { key: null, order: moving.order }
+  waiting = dropped
+  store.set({ moving: dropped })
+  stopSettling()
+  stopSettling = settleDraft(
     store,
     () => store.get().value,
     before,
     () => {
-      if (store.get().moving === moving) {
+      waiting = null
+      if (store.get().moving === dropped) {
         store.set({ moving: null })
       }
     }
@@ -264,7 +329,7 @@ if (moving && change("value", moving.order, { reason: "drag", event })) {
 }
 ```
 
-When the value has already changed, as in a store you own, the cleanup runs at once. Otherwise it runs when the new value arrives, or a task later if it never does, and only once. Check that the draft is still the one you dropped, since another move can start before the value arrives. To keep focus on an element your own move put somewhere new, use [`keepFocus`](./keep-focus).
+When the value has already changed, as in a store you own, the cleanup runs at once. Otherwise it runs when the new value arrives, or a second later if it never does, and only once. The dropped draft keeps its order but moves no item, so nothing shows as moving while it waits. Start the next move from `moving?.order ?? value`, the order on screen, and let a draft with no `key` be picked up again. A refused move goes back to the draft that's still waiting, if there is one, so an earlier drop stays on screen. The recipe settles one drop at a time: when a second drop lands before the first value arrives, that value briefly shows the first drop's order. `createReorder` keeps the second order on screen. `settleDraft` returns a function that stops the wait without clearing, so call it when your component is destroyed. Check that the draft is still the one you dropped, since another move can start before the value arrives. To keep focus on an element your own move put somewhere new, use [`keepFocus`](./keep-focus).
 
 ## What's Read Out
 
@@ -335,6 +400,7 @@ Space or Enter with Alt, Control, or Command doesn't pick up an item. Before an 
     group: "Move Several at Once",
     preview: "Drag a Copy",
     createAutoScroll: "Drag a Copy",
+    step: "Glide Items into Place",
     disabled: "Keep an Item from Being Picked Up",
     label: "What's Read Out",
     message: "What's Read Out",
@@ -381,11 +447,11 @@ While an item moves, the `draft` field holds a `ReorderDraft`:
 
 ### settleDraft
 
-`settleDraft(store, value, before, clear)` clears a draft once the value it committed arrives.
+`settleDraft(store, value, before, clear)` clears a draft once the value it committed arrives. It returns a function that stops the wait without clearing.
 
-| Argument | What It Is                                                                 |
-| -------- | -------------------------------------------------------------------------- |
-| `store`  | Anything with `subscribe`, such as the primitive's store.                  |
-| `value`  | A getter for the committed value.                                          |
-| `before` | The value from before the commit.                                          |
-| `clear`  | Clears the draft. Runs once: now, when the value changes, or a task later. |
+| Argument | What It Is                                                                   |
+| -------- | ---------------------------------------------------------------------------- |
+| `store`  | Anything with `subscribe`, such as the primitive's store.                    |
+| `value`  | A getter for the committed value.                                            |
+| `before` | The value from before the commit.                                            |
+| `clear`  | Clears the draft. Runs once: now, when the value changes, or a second later. |

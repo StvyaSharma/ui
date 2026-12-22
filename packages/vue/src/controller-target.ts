@@ -187,6 +187,10 @@ function useConnectedPart<H extends PrimitiveHandle<Primitive>>(
     | { scope: EffectScope; render: () => unknown; release: () => void }
     | undefined
   onScopeDispose(() => bound?.scope.stop())
+  // Binds in setup when the component is known: on the server, a render can
+  // see another component as current, like an async one whose setup resumed.
+  current = handle()
+  bound = current && bindTo(current, bind)
   return () => {
     const next = handle()
     if (next !== current) {

@@ -46,6 +46,7 @@ import {
   type SlotsType,
   type VNode,
 } from "vue"
+import { useReported } from "./action-errors"
 import {
   hasChild,
   learnLabels,
@@ -55,7 +56,7 @@ import {
   usePlaceContent,
   usePlacedContent,
 } from "./children"
-import { useFieldControl } from "./field-context"
+import { FieldKey, useFieldControl } from "./field-context"
 import { defineItemIcon, defineValueIcon } from "./item-icon"
 import { markSegments, slotText } from "./list-text"
 import {
@@ -253,15 +254,12 @@ const Combobox = /* @__PURE__ */ renderless(
         learnLabels(combobox.api.internal, children)
         // A data combobox renders its list, unless the app placed a ComboboxContent
         // or a ComboboxList: in the markup, or inside a component of its own.
-        // Only a data one asks, so a composed one never renders again when its content mounts.
-        const own =
-          !props.items ||
-          placed() ||
-          hasChild(children, ComboboxContent) ||
-          hasChild(children, ComboboxList)
         return [
           children,
-          props.items && !own && h(NotPlaced, () => h(ComboboxContent)),
+          props.items &&
+            !hasChild(children, ComboboxContent) &&
+            !hasChild(children, ComboboxList) &&
+            h(NotPlaced, { placed }, () => h(ComboboxContent)),
           h(FormInputs, { handle: combobox }),
         ]
       }
@@ -391,6 +389,8 @@ const ComboboxContent = withElement(
     slots: Object as PartSlots<typeof comboboxPrimitive, "content">,
     setup(props, { slots }) {
       usePlaceContent()
+      // A field around the combobox doesn't reach into its popup: an input there searches the list.
+      provide(FieldKey, null)
       const combobox = useCombobox()
       const inherited = inject(ContainerKey, () => undefined)
       const content = () => copyProps(props, "container")
@@ -622,8 +622,9 @@ const ComboboxCreate = /* @__PURE__ */ (() =>
       setup(props, { slots }) {
         const combobox = useCombobox()
         combobox.instance.use(comboboxCreate)
+        const reported = useReported()
         const part = () => ({
-          onCreate: props.onCreate,
+          onCreate: reported(props.onCreate),
           minLength: props.minLength,
         })
         return usePart(combobox, "create", part, undefined, {

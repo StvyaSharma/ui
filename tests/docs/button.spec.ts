@@ -184,6 +184,11 @@ for (const framework of frameworks) {
     await form.getByRole("button", { name: /^Reset$/ }).click()
     await expect(email).toHaveValue("ada@example.com")
 
-    expect(errors).toEqual([])
+    // Vue reports what an action rejects with, like a plain listener's error.
+    expect(
+      errors.filter(
+        (error) => framework !== "vue" || !error.includes("Couldn't save")
+      )
+    ).toEqual([])
   })
 }

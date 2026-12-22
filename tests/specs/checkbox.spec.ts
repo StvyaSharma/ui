@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url"
 import { expect, lastAction, test } from "../fixtures"
 import { checkbox, fillRequired, submitted } from "./forms.helpers"
 
@@ -137,5 +138,33 @@ test.describe("checkbox", () => {
     await expect(terms.locator(".checkbox-indicator")).toBeVisible()
     await terms.click()
     await expect(terms.locator(".checkbox-indicator")).toBeHidden()
+  })
+})
+
+test.describe("web.css", () => {
+  const webCss = fileURLToPath(
+    new URL("../../packages/core/src/web.css", import.meta.url)
+  )
+
+  test("checking a checkbox in a label doesn't shift what follows", async ({
+    page,
+    framework,
+  }) => {
+    test.skip(framework !== "web", "Plain markup, the same in every framework.")
+    await page.setContent(`<!doctype html>
+      <label><span data-slot="checkbox" role="checkbox" aria-checked="false"></span> Accept the terms</label>
+      <hr>
+    `)
+    await page.addStyleTag({ path: webCss })
+    const tops = await page.evaluate(() => {
+      const top = () =>
+        document.querySelector("hr")!.getBoundingClientRect().top
+      const before = top()
+      const box = document.querySelector('[data-slot="checkbox"]')!
+      box.setAttribute("data-checked", "")
+      box.innerHTML = '<span data-slot="checkbox-indicator"></span>'
+      return [before, top()]
+    })
+    expect(tops[1]).toBe(tops[0])
   })
 })

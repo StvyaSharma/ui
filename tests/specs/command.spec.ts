@@ -164,6 +164,23 @@ test.describe("keyboard", () => {
     await expect(input(page)).toBeFocused()
   })
 
+  test("the page follows the highlight past the window's edge", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 800, height: 160 })
+    await page.addStyleTag({
+      content:
+        "[data-slot=command-list] { max-height: none !important; overflow: visible !important }",
+    })
+    await input(page).focus()
+    for (let step = 0; step < 5; step++) {
+      await page.keyboard.press("ArrowDown")
+      // The page scrolls by whole pixels and a row's height is fractional, so
+      // its edge can stay part of a pixel past the window's.
+      await expect(highlightedOption(page)).toBeInViewport({ ratio: 0.9 })
+    }
+  })
+
   test("Home and End stay in the field for the caret", async ({
     page,
     open,

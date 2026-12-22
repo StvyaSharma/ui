@@ -36,7 +36,10 @@ type PanelSizes = {
 // size, so floats rarely land exactly.
 const epsilon = 1e-6
 
-const sameSize = (a: number, b: number) => Math.abs(a - b) < epsilon
+function sameSize(a: number, b: number) {
+  "worklet"
+  return Math.abs(a - b) < epsilon
+}
 
 function sameLayout(a: readonly number[], b: readonly number[]) {
   return (
@@ -44,8 +47,10 @@ function sameLayout(a: readonly number[], b: readonly number[]) {
   )
 }
 
-const sum = (sizes: readonly number[]) =>
-  sizes.reduce((total, size) => total + size, 0)
+function sum(sizes: readonly number[]) {
+  "worklet"
+  return sizes.reduce((total, size) => total + size, 0)
+}
 
 // Whether a size needs the group's pixels to resolve: "240px" and "16rem"
 // do. Numbers, percentages and plain numbers written as text, like an
@@ -104,8 +109,10 @@ function constraintsOf(sizes: PanelSizes, space: number, remSize?: number) {
 }
 
 // The smallest a panel gets: collapsed if it can, else its minimum.
-const lowest = (panel: PanelConstraints) =>
-  panel.collapsible ? panel.collapsed : panel.min
+function lowest(panel: PanelConstraints) {
+  "worklet"
+  return panel.collapsible ? panel.collapsed : panel.min
+}
 
 const isCollapsed = (panel: PanelConstraints, size: number) =>
   panel.collapsible &&
@@ -114,6 +121,7 @@ const isCollapsed = (panel: PanelConstraints, size: number) =>
 
 // Whether a panel may be this size: within its bounds, or collapsed.
 function allowed(panel: PanelConstraints, size: number) {
+  "worklet"
   if (size >= panel.min - epsilon && size <= panel.max + epsilon) {
     return true
   }
@@ -134,6 +142,7 @@ function settle(
   current: number,
   threshold = 0.5
 ) {
+  "worklet"
   if (target >= panel.min - epsilon) {
     return clamp(target, panel.min, panel.max)
   }
@@ -149,6 +158,37 @@ function settle(
   return target < panel.collapsed + span * threshold - epsilon
     ? panel.collapsed
     : panel.min
+}
+
+// The panels a move shrinks, from the handle outward: the one next to it, then
+// each one past it up to the first locked handle. Handle `i` sits between
+// panels `i` and `i + 1`.
+function shrinkable(
+  count: number,
+  handle: number,
+  forward: boolean,
+  locked: readonly boolean[]
+) {
+  "worklet"
+  const indices: number[] = []
+  if (forward) {
+    for (
+      let index = handle + 1;
+      index < count && (index === handle + 1 || !locked[index - 1]);
+      index++
+    ) {
+      indices.push(index)
+    }
+  } else {
+    for (
+      let index = handle;
+      index >= 0 && (index === handle || !locked[index]);
+      index--
+    ) {
+      indices.push(index)
+    }
+  }
+  return indices
 }
 
 /**
@@ -167,6 +207,7 @@ function resizeAt(
   threshold = 0.5,
   locked: readonly boolean[] = []
 ) {
+  "worklet"
   if (Math.abs(delta) < epsilon || handle < 0 || handle >= layout.length - 1) {
     return layout
   }
@@ -210,36 +251,6 @@ function resizeAt(
   }
   next[pivot] = start + given
   return next
-}
-
-// The panels a move shrinks, from the handle outward: the one next to it, then
-// each one past it up to the first locked handle. Handle `i` sits between
-// panels `i` and `i + 1`.
-function shrinkable(
-  count: number,
-  handle: number,
-  forward: boolean,
-  locked: readonly boolean[]
-) {
-  const indices: number[] = []
-  if (forward) {
-    for (
-      let index = handle + 1;
-      index < count && (index === handle + 1 || !locked[index - 1]);
-      index++
-    ) {
-      indices.push(index)
-    }
-  } else {
-    for (
-      let index = handle;
-      index >= 0 && (index === handle || !locked[index]);
-      index--
-    ) {
-      indices.push(index)
-    }
-  }
-  return indices
 }
 
 /** How far a handle moves for Home: its panel down to its smallest, which may be collapsed. */

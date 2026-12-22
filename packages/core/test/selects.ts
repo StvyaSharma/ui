@@ -84,6 +84,7 @@ function fakeElement(index: number, tagName = "BUTTON") {
     tagName,
     isConnected: true,
     parentNode: null,
+    ownerDocument: { defaultView: null },
     style: {
       setProperty() {},
       removeProperty() {},

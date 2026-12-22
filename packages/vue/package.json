@@ -1,6 +1,6 @@
 {
   "name": "@ui-sdk/vue",
-  "version": "0.1.0-beta.24",
+  "version": "0.1.0-beta.26",
   "description": "UI SDK for Vue and Nuxt.",
   "keywords": [
     "vue",
@@ -58,6 +58,7 @@
     "./input": "./src/input.ts",
     "./label": "./src/label.ts",
     "./listbox": "./src/listbox.ts",
+    "./stepper": "./src/stepper.ts",
     "./tree": "./src/tree.ts",
     "./menu": "./src/menu.ts",
     "./menubar": "./src/menubar.ts",
@@ -224,6 +225,10 @@
       "./listbox": {
         "types": "./dist/listbox.d.ts",
         "default": "./dist/listbox.js"
+      },
+      "./stepper": {
+        "types": "./dist/stepper.d.ts",
+        "default": "./dist/stepper.js"
       },
       "./tree": {
         "types": "./dist/tree.d.ts",

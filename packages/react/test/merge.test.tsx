@@ -50,6 +50,18 @@ describe("render elements", () => {
     expect(element.props.className).toBe("part")
   })
 
+  test("a className function merges into a function of the part's state", () => {
+    const merged = mergeProps(
+      { className: "base" },
+      { className: (state: { on: boolean }) => (state.on ? "on" : "off") }
+    )
+    expect(merged.className({ on: true })).toBe("base on")
+    const element = renderElement("div", merged, undefined, {
+      on: false,
+    }) as React.ReactElement<{ className: string }>
+    expect(element.props.className).toBe("base off")
+  })
+
   test("each ref is called once", () => {
     const part = vi.fn()
     const own = vi.fn()

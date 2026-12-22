@@ -366,6 +366,7 @@ function colorPickerApiBody(
       target?.focus()
     },
     internal: {
+      store,
       area,
       channel,
       sliderValue,
@@ -417,7 +418,7 @@ function colorPickerApiBody(
         begin()
         let reason: "track-press" | "drag" = "track-press"
         setChannel(name, at(event.clientX, event.clientY), { reason, event })
-        el.querySelector<HTMLElement>('[role="slider"]')?.focus({
+        el.querySelector?.<HTMLElement>('[role="slider"]')?.focus({
           preventScroll: true,
         })
         const unsubscribe = store.subscribe(
@@ -453,7 +454,7 @@ function colorPickerApiBody(
         }
         const spec = channel(name)
         const current = sliderValue(name)
-        const rtl = event.target instanceof Element && isRTL(event.target)
+        const rtl = isRTL(event.target as Element | null)
         const steps = spec.step * (event.shiftKey ? 10 : 1)
         const keys: Record<string, number> = {
           ArrowUp: current + steps,

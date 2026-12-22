@@ -3,6 +3,7 @@
 // part's own, and the attributes its behavior reads stay the part's.
 import { expect, test } from "vitest"
 import { defineCalendarElements } from "../src/calendar"
+import { defineCarouselElements } from "../src/carousel"
 import { defineComboboxElements } from "../src/combobox"
 import { defineFieldElements } from "../src/field"
 import { definePopoverElements } from "../src/popover"
@@ -82,6 +83,19 @@ test("a combobox input inside a labelled field keeps the label reference written
   )
 })
 
+test("a control in a field is named by the label written on it over the field's label", async () => {
+  defineFieldElements()
+  document.body.innerHTML = `<ui-field><ui-field-label>Email</ui-field-label><input aria-label="Email for a sign-in link"></ui-field>`
+  await wait()
+  const input = document.querySelector("input")!
+  expect(input.hasAttribute("aria-labelledby")).toBe(false)
+  input.setAttribute("aria-label", "")
+  await wait()
+  expect(input.getAttribute("aria-labelledby")).toBe(
+    document.querySelector("ui-field-label")!.id
+  )
+})
+
 test("a popover's content keeps the label written on it over its trigger's name", async () => {
   definePopoverElements()
   document.body.innerHTML = `<ui-popover open><ui-popover-trigger><button>Add deliverable</button></ui-popover-trigger><ui-popover-content aria-label="Add a deliverable"><input aria-label="Name"></ui-popover-content></ui-popover>`
@@ -90,4 +104,16 @@ test("a popover's content keeps the label written on it over its trigger's name"
   expect(content.getAttribute("role")).toBe("dialog")
   expect(content.getAttribute("aria-label")).toBe("Add a deliverable")
   expect(content.hasAttribute("aria-labelledby")).toBe(false)
+})
+
+test("a carousel and its items keep the role description written on them", async () => {
+  defineCarouselElements()
+  document.body.innerHTML = `<ui-carousel aria-label="Photos" aria-roledescription="carrousel"><ui-carousel-viewport><ui-carousel-content><ui-carousel-item aria-roledescription="diapositive">A</ui-carousel-item><ui-carousel-item>B</ui-carousel-item></ui-carousel-content></ui-carousel-viewport></ui-carousel>`
+  await wait()
+  const [own, made] = document.querySelectorAll("ui-carousel-item")
+  expect(
+    document.querySelector("ui-carousel")!.getAttribute("aria-roledescription")
+  ).toBe("carrousel")
+  expect(own!.getAttribute("aria-roledescription")).toBe("diapositive")
+  expect(made!.getAttribute("aria-roledescription")).toBe("slide")
 })

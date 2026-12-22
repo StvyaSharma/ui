@@ -399,6 +399,7 @@ function dayState(state: State, props: CalendarDayProps) {
 /**
  * A calendar's behavior, which Date Picker shares. `picked` runs once a
  * press or a key completes a value: a date in single mode, a range's end.
+ * `changed` runs after any value change, with its reason.
  * `ValueReason` and `MonthReason` are the reasons its write methods accept,
  * which Date Picker widens with its own.
  */
@@ -409,7 +410,10 @@ function calendarApi<
   MonthReason extends string = CalendarMonthChangeReason,
 >(
   shared: PrimitiveContext<Options, S, string>,
-  hooks: { picked?: (event: Event | undefined) => void } = {}
+  hooks: {
+    picked?: (event: Event | undefined) => void
+    changed?: (reason: string) => void
+  } = {}
 ) {
   type ValueChangeReason = ValueReason | CalendarValueChangeReason
   type MonthChangeReason = MonthReason | CalendarMonthChangeReason
@@ -535,7 +539,14 @@ function calendarApi<
     event?: Event
   ) {
     const state = store.get()
-    return change("value", normalizeValue(state.mode, value), { reason, event })
+    const done = change("value", normalizeValue(state.mode, value), {
+      reason,
+      event,
+    })
+    if (done) {
+      hooks.changed?.(reason)
+    }
+    return done
   }
 
   function reveal(date: ISODate, reason: MonthChangeReason, event?: Event) {
@@ -739,7 +750,10 @@ function calendarApi<
       },
       bindRoot(el: HTMLElement) {
         bindPageLocale(el, (pageLocale) => store.set({ pageLocale }))
-        // Today on the client only, so server markup and hydration agree.
+        api.internal.readToday()
+      },
+      // Today on the client only, so server markup and hydration agree.
+      readToday() {
         if (options().today === undefined) {
           store.set({ today: todayDate(options().timeZone) })
         }

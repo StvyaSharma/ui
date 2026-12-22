@@ -7,13 +7,11 @@
 // space on both sides of every host, without which Firefox can't place the
 // caret between two tokens or after a final one; and a trailing <br> when the
 // text ends in a new line or a token. Offsets skip the zero-width spaces.
+import { visuallyHiddenStyle } from "../../foundation/platform/style"
 import type { TextRange, Token } from "../../foundation/text/text-editor"
 import { isToken, type TokenInputValue } from "./token-input-model"
 
 const ANCHOR = "\u200b"
-// Hidden from sight, never from assistive technology.
-const visuallyHidden =
-  "position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap"
 const HOST = "data-token-id"
 // A server host's place among the value's tokens, so one deleted before the
 // page's script runs takes only its own token with it.
@@ -96,7 +94,7 @@ function createTokenView(
       host.setAttribute("data-slot", "token-input-host")
       const content = doc.createElement("span")
       const label = doc.createElement("span")
-      label.style.cssText = visuallyHidden
+      label.style.cssText = visuallyHiddenStyle
       label.setAttribute("data-slot", "token-input-token-label")
       host.append(content, label)
       entry = { host, content, label, labelText: doc.createTextNode(""), token }
@@ -423,12 +421,10 @@ function createTokenView(
   // hosts standing for the value's tokens. A view bound before, as
   // under React's StrictMode, left its own hosts.
   function typedBeforeBind(value: TokenInputValue) {
-    const server = doc.createElement("template")
-    server.innerHTML = renderStaticHtml(value, describe)
     if (
       !el.firstChild ||
       el.querySelector(`[${HOST}]`) ||
-      el.innerHTML === server.innerHTML
+      holdsStaticMarkup(el, value)
     ) {
       return
     }
@@ -462,14 +458,45 @@ function createTokenView(
 
 type TokenView = ReturnType<typeof createTokenView>
 
+// The HTML parser reads a carriage return as a line feed.
+const parsed = (text: string) => text.replace(/\r\n?/g, "\n")
+
+// Whether an element holds what the HTML parser builds from
+// `renderStaticHtml(value)`: its text, sentinel and hosts, node for node.
+function holdsStaticMarkup(el: Element, value: TokenInputValue) {
+  const items = layout(value)
+  const nodes = el.childNodes
+  let tokens = 0
+  return (
+    nodes.length === items.length &&
+    items.every((item, index) => {
+      const node = nodes[index]
+      if (typeof item === "string") {
+        return (
+          node.nodeType === Node.TEXT_NODE && node.textContent === parsed(item)
+        )
+      }
+      if (item === SENTINEL) {
+        return isSentinel(node) && (node as Element).attributes.length === 1
+      }
+      const host = node as Element
+      return (
+        host.nodeType === Node.ELEMENT_NODE &&
+        host.getAttribute(SERVER_INDEX) === `${tokens++}` &&
+        host.getAttribute("data-token-type") === parsed(item.type) &&
+        host.attributes.length === 5 &&
+        host.textContent === parsed(item.label)
+      )
+    })
+  )
+}
+
 /**
  * The same DOM as a string, for a server render that hydrates without the
- * editor jumping. Hosts get their label; the core re-renders on mount.
+ * editor jumping. Hosts leave out their hidden label, whose `style` a strict
+ * `style-src` refuses; the core re-renders them with it on mount.
  */
-function renderStaticHtml(
-  value: TokenInputValue,
-  describe: (token: Token) => string
-) {
+function renderStaticHtml(value: TokenInputValue) {
   const escape = (text: string) =>
     text.replace(/[&<>"]/g, (char) => `&#${char.charCodeAt(0)};`)
   let tokens = 0
@@ -482,7 +509,7 @@ function renderStaticHtml(
         return escape(item)
       }
       // No token ids: the client gives its own, and replaces these hosts once it binds.
-      return `<span contenteditable="false" spellcheck="false" data-slot="token-input-host" ${SERVER_INDEX}="${tokens++}" data-token-type="${escape(item.type)}"><span>${escape(item.label)}</span><span data-slot="token-input-token-label" style="${visuallyHidden}"> ${escape(describe(item))}</span></span>`
+      return `<span contenteditable="false" spellcheck="false" data-slot="token-input-host" ${SERVER_INDEX}="${tokens++}" data-token-type="${escape(item.type)}"><span>${escape(item.label)}</span></span>`
     })
     .join("")
 }

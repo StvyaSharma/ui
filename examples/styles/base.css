@@ -401,8 +401,10 @@
 
   [data-slot="visually-hidden"] {
     position: absolute;
+    inset: 0;
     width: 1px;
     height: 1px;
+    margin: 0;
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
@@ -939,6 +941,8 @@
     [data-slot="pagination-next"],
     [data-slot="pagination-previous"],
     [data-slot="scroll-area-scroll-to-end"],
+    [data-slot="stepper-next"],
+    [data-slot="stepper-previous"],
     [data-slot="toolbar-button"],
     [data-slot="inbox-refresh"],
     [data-slot="pixels-undo"],
@@ -1264,6 +1268,30 @@
       left: -6px;
       border-bottom-width: 1px;
       border-left-width: 1px;
+    }
+  }
+
+  /* These popups draw their line inside their edge, so their arrow sits a pixel further in. */
+  :is(
+    [data-slot="menu-arrow"],
+    [data-slot="select-arrow"],
+    [data-slot="combobox-arrow"],
+    [data-slot="autocomplete-arrow"]
+  ) {
+    &[data-side="bottom"] {
+      top: -5px;
+    }
+
+    &[data-side="top"] {
+      bottom: -5px;
+    }
+
+    &[data-side="left"] {
+      right: -5px;
+    }
+
+    &[data-side="right"] {
+      left: -5px;
     }
   }
 

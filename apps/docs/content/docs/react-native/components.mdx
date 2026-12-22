@@ -1,0 +1,795 @@
+---
+title: Components
+description: Look up each component's parts, and what to know about it on a phone.
+---
+
+Each component has its own entry, like `@ui-sdk/react-native/select`. The tree under each shows how its parts nest. Leave out the ones you don't need.
+
+Options, callbacks, and state match React's, so each section links to that page for the full reference. Its styling sections describe CSS, which doesn't apply here: use a [style function](/docs/react-native/styling) instead.
+
+Components with a controller export its creator from the same entry, such as `createSelectController`.
+
+## Accordion
+
+Stacked sections that open and close.
+
+```txt title="@ui-sdk/react-native/accordion"
+Accordion
+└── AccordionItem
+    ├── AccordionHeader
+    │   └── AccordionTrigger
+    └── AccordionPanel
+```
+
+Options and state: [React's Accordion](/docs/react/components/accordion).
+
+## Alert Dialog
+
+A dialog that asks for a decision. Pressing outside doesn't close it.
+
+```txt title="@ui-sdk/react-native/alert-dialog"
+AlertDialog
+├── AlertDialogTrigger
+├── AlertDialogBackdrop
+└── AlertDialogContent
+    ├── AlertDialogTitle
+    ├── AlertDialogDescription
+    └── AlertDialogClose
+```
+
+React Native's own `Alert` covers a plain confirmation. The web's `confirm()` helper isn't here.
+
+Options and state: [React's Alert Dialog](/docs/react/components/alert-dialog).
+
+## Autocomplete
+
+A text field that suggests values as you type. The field keeps whatever people write.
+
+```txt title="@ui-sdk/react-native/autocomplete"
+Autocomplete
+├── AutocompleteLabel
+├── AutocompleteInput
+├── AutocompleteTrigger
+├── AutocompleteClear
+└── AutocompleteContent
+    ├── AutocompleteStatus
+    ├── AutocompleteEmpty
+    └── AutocompleteList
+        ├── AutocompleteItem
+        │   └── AutocompleteItemText
+        ├── AutocompleteSeparator
+        └── AutocompleteGroup
+            └── AutocompleteGroupLabel
+```
+
+`AutocompleteItems` renders rows from `items` inside your own list. While the suggestions are open, a copy of the field covers yours, since the popup is a window of its own.
+
+Options and state: [React's Autocomplete](/docs/react/components/autocomplete).
+
+## Avatar
+
+A picture of a person, with a fallback until it loads or if it can't.
+
+```txt title="@ui-sdk/react-native/avatar"
+Avatar
+├── AvatarImage
+└── AvatarFallback
+```
+
+Options and state: [React's Avatar](/docs/react/components/avatar).
+
+## Button
+
+A button that can wait for a promise, and stay reachable while it does.
+
+```txt title="@ui-sdk/react-native/button"
+Button
+```
+
+Options and state: [React's Button](/docs/react/components/button).
+
+## Calendar
+
+A month of days to pick one, several, or a range from.
+
+```txt title="@ui-sdk/react-native/calendar"
+Calendar
+├── CalendarPrevious
+├── CalendarHeading
+├── CalendarNext
+└── CalendarGrid
+    ├── CalendarWeekdays
+    │   └── CalendarWeekday
+    └── CalendarWeeks
+        └── CalendarDay
+```
+
+There are no month and year selects. Pair the heading with a [Select](#select) if people need to jump far.
+
+Options and state: [React's Calendar](/docs/react/components/calendar).
+
+## Carousel
+
+Slides to swipe through.
+
+```txt title="@ui-sdk/react-native/carousel"
+Carousel
+├── CarouselViewport
+│   └── CarouselContent
+│       └── CarouselItem
+├── CarouselPrevious
+├── CarouselNext
+├── CarouselPlayToggle
+└── CarouselIndicatorGroup
+    └── CarouselIndicator
+```
+
+With `loop`, going past the last slide rewinds to the first instead of continuing in the same direction.
+
+Options and state: [React's Carousel](/docs/react/components/carousel).
+
+## Checkbox
+
+A box to check, alone or in a group with one that checks them all.
+
+```txt title="@ui-sdk/react-native/checkbox"
+CheckboxGroup
+└── Checkbox
+    └── CheckboxIndicator
+```
+
+Options and state: [React's Checkbox](/docs/react/components/checkbox).
+
+## Collapsible
+
+One section that opens and closes.
+
+```txt title="@ui-sdk/react-native/collapsible"
+Collapsible
+├── CollapsibleTrigger
+└── CollapsiblePanel
+```
+
+Options and state: [React's Collapsible](/docs/react/components/collapsible).
+
+## Color Picker
+
+Pick a color from an area, channel sliders, a text field, or swatches.
+
+```txt title="@ui-sdk/react-native/color-picker"
+ColorPicker
+├── ColorPickerArea
+│   ├── ColorPickerAreaCanvas
+│   └── ColorPickerAreaThumb
+├── ColorPickerSlider
+│   └── ColorPickerSliderThumb
+├── ColorPickerSwatch
+├── ColorPickerInput
+├── ColorPickerChannelInput
+└── ColorPickerSwatches
+    └── ColorPickerSwatchItem
+```
+
+`ColorPickerAreaCanvas` and the sliders paint their gradients with React Native's `backgroundImage`. There's no eye dropper.
+
+Options and state: [React's Color Picker](/docs/react/components/color-picker).
+
+## Combobox
+
+A field that filters a list and picks one value or several from it.
+
+```txt title="@ui-sdk/react-native/combobox"
+Combobox
+├── ComboboxLabel
+├── ComboboxChips
+│   └── ComboboxChip
+│       └── ComboboxChipRemove
+├── ComboboxInput
+├── ComboboxValue
+├── ComboboxTrigger
+├── ComboboxClear
+└── ComboboxContent
+    ├── ComboboxSelectAll
+    ├── ComboboxStatus
+    ├── ComboboxEmpty
+    ├── ComboboxCreate
+    └── ComboboxList
+        ├── ComboboxItem
+        │   ├── ComboboxItemText
+        │   └── ComboboxItemIndicator
+        ├── ComboboxSeparator
+        └── ComboboxGroup
+            └── ComboboxGroupLabel
+```
+
+`ComboboxItems` renders rows from `items` inside your own list. While the list is open, a copy of the field covers yours, since the popup is a window of its own.
+
+Options and state: [React's Combobox](/docs/react/components/combobox).
+
+## Command
+
+A searchable list of actions.
+
+```txt title="@ui-sdk/react-native/command"
+Command
+├── CommandInput
+└── CommandList
+    ├── CommandStatus
+    ├── CommandEmpty
+    ├── CommandItem
+    │   └── CommandItemText
+    ├── CommandSeparator
+    ├── CommandGroup
+    │   └── CommandGroupLabel
+    └── CommandPage
+```
+
+`CommandItems` renders rows from `items`. Put the whole Command in a [Dialog](#dialog) to open it over the screen.
+
+Options and state: [React's Command](/docs/react/components/command).
+
+## Date Input
+
+A date typed one segment at a time.
+
+```txt title="@ui-sdk/react-native/date-input"
+DateInput
+└── DateInputSegment
+```
+
+`DateInput` renders its segments in the locale's order. Pass children to write them yourself.
+
+Options and state: [React's Date Input](/docs/react/components/date-input).
+
+## Date Picker
+
+A date field with a calendar in a popup.
+
+```txt title="@ui-sdk/react-native/date-picker"
+DatePicker
+├── DatePickerInput
+├── DatePickerTrigger
+├── DatePickerClear
+├── DatePickerHint
+└── DatePickerContent
+    ├── DatePickerPreset
+    └── CalendarGrid
+```
+
+The entry also exports the [Calendar](#calendar) parts. Content with no children renders the calendar.
+
+Options and state: [React's Date Picker](/docs/react/components/date-picker).
+
+## Dialog
+
+A window over the app.
+
+```txt title="@ui-sdk/react-native/dialog"
+Dialog
+├── DialogTrigger
+├── DialogBackdrop
+└── DialogContent
+    ├── DialogTitle
+    ├── DialogDescription
+    └── DialogClose
+```
+
+Always modal. [Popups](/docs/react-native/popups) covers animation, focus, and closing.
+
+Options and state: [React's Dialog](/docs/react/components/dialog).
+
+## Drawer
+
+A sheet that slides in from an edge and can stop at heights along the way.
+
+```txt title="@ui-sdk/react-native/drawer"
+Drawer
+├── DrawerTrigger
+├── DrawerBackdrop
+└── DrawerContent
+    ├── DrawerHandle
+    ├── DrawerTitle
+    ├── DrawerDescription
+    └── DrawerClose
+```
+
+Snap points taller than the content need a [height on the content](/docs/react-native/popups#drawers).
+
+Options and state: [React's Drawer](/docs/react/components/drawer).
+
+## Field
+
+A label, description, and error for a control.
+
+```txt title="@ui-sdk/react-native/field"
+FieldSet
+├── FieldLegend
+└── FieldGroup
+    └── Field
+        ├── FieldLabel
+        ├── FieldControl
+        ├── FieldDescription
+        └── FieldError
+```
+
+`useFieldControl` joins a control of your own to the field. [Forms](/docs/react-native/forms) shows both.
+
+Options and state: [React's Field](/docs/react/components/field).
+
+## Image Cropper
+
+Choose the part of an image to keep.
+
+```txt title="@ui-sdk/react-native/image-cropper"
+ImageCropper
+├── ImageCropperViewport
+│   ├── ImageCropperImage
+│   ├── ImageCropperSelection
+│   │   └── ImageCropperGrid
+│   └── ImageCropperHandle
+├── ImageCropperZoom
+├── ImageCropperRotate
+└── ImageCropperFlip
+```
+
+It reports the crop and doesn't cut the image. Pass the result to an image library, such as `expo-image-manipulator`. Give the viewport a height.
+
+Options and state: [React's Image Cropper](/docs/react/components/image-cropper).
+
+## Input
+
+A text field that knows whether it's filled, touched, or invalid.
+
+```txt title="@ui-sdk/react-native/input"
+Input
+```
+
+Options and state: [React's Input](/docs/react/components/input).
+
+## Label
+
+Text that names a control. Give it an `id`, and pass that to the control as `aria-labelledby`. Inside a [Field](#field), use `FieldLabel`.
+
+```txt title="@ui-sdk/react-native/label"
+Label
+```
+
+Options and state: [React's Label](/docs/react/components/label).
+
+## Listbox
+
+A list on the screen to choose from.
+
+```txt title="@ui-sdk/react-native/listbox"
+Listbox
+├── ListboxItem
+│   └── ListboxItemIndicator
+├── ListboxSeparator
+└── ListboxGroup
+    └── ListboxGroupLabel
+```
+
+`ListboxItems` renders rows from `items`.
+
+Options and state: [React's Listbox](/docs/react/components/listbox).
+
+## Menu
+
+Actions and options behind a button or a long press.
+
+```txt title="@ui-sdk/react-native/menu"
+Menu
+├── MenuTrigger
+└── MenuContent
+    ├── MenuArrow
+    ├── MenuItem
+    ├── MenuCheckboxItem
+    │   └── MenuItemIndicator
+    ├── MenuRadioGroup
+    │   └── MenuRadioItem
+    ├── MenuSeparator
+    ├── MenuGroup
+    │   └── MenuGroupLabel
+    └── MenuSub
+        ├── MenuSubTrigger
+        └── MenuSubContent
+```
+
+`MenuContextTrigger` opens the menu on a long press, in place of `MenuTrigger`. `MenuItems` renders rows from `items`.
+
+Options and state: [React's Menu](/docs/react/components/menu).
+
+## Meter
+
+A measurement in a known range, like storage used.
+
+```txt title="@ui-sdk/react-native/meter"
+Meter
+├── MeterLabel
+├── MeterValue
+└── MeterTrack
+    └── MeterIndicator
+```
+
+Options and state: [React's Meter](/docs/react/components/meter).
+
+## Number Input
+
+A number to type or step.
+
+```txt title="@ui-sdk/react-native/number-input"
+NumberInput
+└── NumberInputGroup
+    ├── NumberInputDecrement
+    ├── NumberInputControl
+    └── NumberInputIncrement
+```
+
+There's no scrubbing by dragging. Hold a step button to repeat it.
+
+Options and state: [React's Number Input](/docs/react/components/number-input).
+
+## OTP Input
+
+A one-time code, one character per slot.
+
+```txt title="@ui-sdk/react-native/otp-input"
+OTPInput
+├── OTPInputGroup
+│   └── OTPInputSlot
+└── OTPInputSeparator
+```
+
+The system offers the code from a message above the keyboard.
+
+Options and state: [React's OTP Input](/docs/react/components/otp-input).
+
+## Pagination
+
+Buttons to move between pages of results.
+
+```txt title="@ui-sdk/react-native/pagination"
+Pagination
+└── PaginationList
+    ├── PaginationFirst
+    ├── PaginationPrevious
+    ├── PaginationItem
+    │   └── PaginationLink
+    ├── PaginationEllipsis
+    ├── PaginationNext
+    └── PaginationLast
+```
+
+Everything is a button, since there are no links to render. `paginationRange` works out which pages to show.
+
+Options and state: [React's Pagination](/docs/react/components/pagination).
+
+## Password Input
+
+A password with a button to show it.
+
+```txt title="@ui-sdk/react-native/password-input"
+PasswordInput
+├── PasswordInputControl
+└── PasswordInputToggle
+```
+
+Options and state: [React's Password Input](/docs/react/components/password-input).
+
+## Popover
+
+Any content in a panel beside its trigger.
+
+```txt title="@ui-sdk/react-native/popover"
+Popover
+├── PopoverTrigger
+└── PopoverContent
+    ├── PopoverArrow
+    ├── PopoverTitle
+    ├── PopoverDescription
+    └── PopoverClose
+```
+
+It opens on a press only, and covers the page unless your app has an [`OverlayRoot`](/docs/react-native/popups#leave-the-app-usable).
+
+Options and state: [React's Popover](/docs/react/components/popover).
+
+## Progress
+
+How far along a task is.
+
+```txt title="@ui-sdk/react-native/progress"
+Progress
+├── ProgressLabel
+├── ProgressValue
+└── ProgressTrack
+    └── ProgressIndicator
+```
+
+Options and state: [React's Progress](/docs/react/components/progress).
+
+## Radio
+
+One choice from a few, all visible.
+
+```txt title="@ui-sdk/react-native/radio"
+RadioGroup
+└── Radio
+    └── RadioIndicator
+```
+
+Options and state: [React's Radio](/docs/react/components/radio).
+
+## Rating
+
+Stars to press.
+
+```txt title="@ui-sdk/react-native/rating"
+Rating
+└── RatingItem
+```
+
+One `RatingItem` renders every item. Read `state.fill` to draw each.
+
+Options and state: [React's Rating](/docs/react/components/rating).
+
+## Resizable
+
+Panels with a handle between them to share the space.
+
+```txt title="@ui-sdk/react-native/resizable"
+Resizable
+├── ResizablePanel
+├── ResizableHandle
+└── ResizablePanel
+```
+
+Give the group a size. To save the layout with `autoSaveId`, also pass a `storage` with synchronous `getItem` and `setItem`, such as one over MMKV. `resizableStorageKey` gives the key it saves under.
+
+Options and state: [React's Resizable](/docs/react/components/resizable).
+
+## Segmented Control
+
+A few choices in a row, with one always picked.
+
+```txt title="@ui-sdk/react-native/segmented-control"
+SegmentedControl
+└── SegmentedControlItem
+```
+
+Options and state: [React's Segmented Control](/docs/react/components/segmented-control).
+
+## Select
+
+One value or several from a popup list.
+
+```txt title="@ui-sdk/react-native/select"
+Select
+├── SelectLabel
+├── SelectTrigger
+│   └── SelectValue
+├── SelectClear
+└── SelectContent
+    ├── SelectArrow
+    ├── SelectInput
+    ├── SelectSelectAll
+    ├── SelectStatus
+    ├── SelectEmpty
+    └── SelectList
+        ├── SelectItem
+        │   ├── SelectItemText
+        │   └── SelectItemIndicator
+        ├── SelectSeparator
+        └── SelectGroup
+            └── SelectGroupLabel
+```
+
+`SelectItems` renders rows from `items` inside your own list.
+
+Options and state: [React's Select](/docs/react/components/select).
+
+## Separator
+
+A line between things, which a screen reader can skip.
+
+```txt title="@ui-sdk/react-native/separator"
+Separator
+```
+
+Options and state: [React's Separator](/docs/react/components/separator).
+
+## Slider
+
+A number, or a range, on a track.
+
+```txt title="@ui-sdk/react-native/slider"
+Slider
+├── SliderValue
+└── SliderControl
+    └── SliderTrack
+        ├── SliderIndicator
+        └── SliderThumb
+```
+
+Put `aria-label` on `SliderThumb`. For a range, render one thumb per value, each with its `index`.
+
+Options and state: [React's Slider](/docs/react/components/slider).
+
+## Stepper
+
+A task in steps.
+
+```txt title="@ui-sdk/react-native/stepper"
+Stepper
+├── StepperList
+│   └── StepperItem
+│       ├── StepperTrigger
+│       │   ├── StepperIndicator
+│       │   ├── StepperTitle
+│       │   └── StepperDescription
+│       └── StepperSeparator
+├── StepperPanel
+├── StepperPrevious
+└── StepperNext
+```
+
+Options and state: [React's Stepper](/docs/react/components/stepper).
+
+## Switch
+
+On or off, right away.
+
+```txt title="@ui-sdk/react-native/switch"
+Switch
+└── SwitchThumb
+```
+
+Options and state: [React's Switch](/docs/react/components/switch).
+
+## Tabs
+
+Views that share one place.
+
+```txt title="@ui-sdk/react-native/tabs"
+Tabs
+├── TabsList
+│   └── TabsTab
+│       └── TabsTabIcon
+└── TabsPanel
+```
+
+Options and state: [React's Tabs](/docs/react/components/tabs).
+
+## Textarea
+
+A text field with several lines.
+
+```txt title="@ui-sdk/react-native/textarea"
+Textarea
+```
+
+Options and state: [React's Textarea](/docs/react/components/textarea).
+
+## Time Input
+
+A time typed one segment at a time.
+
+```txt title="@ui-sdk/react-native/time-input"
+TimeInput
+└── TimeInputSegment
+```
+
+Options and state: [React's Time Input](/docs/react/components/time-input).
+
+## Timeline
+
+Events in order.
+
+```txt title="@ui-sdk/react-native/timeline"
+Timeline
+└── TimelineItem
+    ├── TimelineMarker
+    ├── TimelineConnector
+    ├── TimelineTitle
+    ├── TimelineTime
+    └── TimelineDescription
+```
+
+Options and state: [React's Timeline](/docs/react/components/timeline).
+
+## Toast
+
+Short messages that come and go.
+
+```txt title="@ui-sdk/react-native/toast"
+ToastRegion
+└── Toast
+    ├── ToastTitle
+    ├── ToastDescription
+    ├── ToastAction
+    └── ToastClose
+```
+
+Render `ToastRegion` [once in your root view](/docs/react-native/installation#set-up-toasts), then call `toast("Saved")` from anywhere. `createToaster` makes a second queue for another region. An open dialog covers the toasts, because it opens in a window above the app, unless your app has an [`OverlayRoot`](/docs/react-native/popups#leave-the-app-usable).
+
+Options and state: [React's Toast](/docs/react/components/toast).
+
+## Toggle
+
+A button that stays pressed, alone or in a group.
+
+```txt title="@ui-sdk/react-native/toggle"
+ToggleGroup
+└── Toggle
+    └── ToggleIcon
+```
+
+Options and state: [React's Toggle](/docs/react/components/toggle).
+
+## Toolbar
+
+Controls grouped in a row.
+
+```txt title="@ui-sdk/react-native/toolbar"
+Toolbar
+├── ToolbarButton
+├── ToolbarInput
+├── ToolbarSeparator
+└── ToolbarGroup
+```
+
+Options and state: [React's Toolbar](/docs/react/components/toolbar).
+
+## Tooltip
+
+A short label that a long press shows.
+
+```txt title="@ui-sdk/react-native/tooltip"
+Tooltip
+├── TooltipTrigger
+└── TooltipContent
+    └── TooltipArrow
+```
+
+A screen reader reads it with the trigger. Don't put anything there that people need, since most never hold a button to find out.
+
+Options and state: [React's Tooltip](/docs/react/components/tooltip).
+
+## Tree
+
+Nested items that open, select, and check.
+
+```txt title="@ui-sdk/react-native/tree"
+Tree
+└── TreeItem
+    ├── TreeItemIndicator
+    ├── TreeItemCheckbox
+    ├── TreeItemLabel
+    └── TreeGroup
+```
+
+A Tree with `items` and no children renders its rows, and `TreeItems` renders them inside your own. `treeFromPaths`, `visibleTreeRows`, `treeCheckedStates`, and `toggleTreeChecked` work with the data.
+
+Options and state: [React's Tree](/docs/react/components/tree).
+
+## Waterfall
+
+Spans of time in rows, like a network trace.
+
+```txt title="@ui-sdk/react-native/waterfall"
+Waterfall
+├── WaterfallHeaderRow
+│   ├── WaterfallColumnHeader
+│   └── WaterfallAxis
+│       └── WaterfallTick
+└── WaterfallRow
+    ├── WaterfallRowHeader
+    │   └── WaterfallIndicator
+    ├── WaterfallCell
+    └── WaterfallBar
+        └── WaterfallMark
+```
+
+`visibleWaterfallRows` lists the rows that are open.
+
+Options and state: [React's Waterfall](/docs/react/components/waterfall).

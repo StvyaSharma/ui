@@ -1,11 +1,12 @@
 import { frameworkIds, isFramework, type Framework } from "./frameworks"
 
-// The docs' sections: Core, Agents and Guides, which no framework changes, then one per framework.
+// The docs' sections: Core, Agents, Guides and React Native, which no framework changes, then one per framework.
 
 const sharedSections = {
   core: "Core",
   agents: "Agents",
   guides: "Guides",
+  "react-native": "React Native",
 } as const
 
 type Section = keyof typeof sharedSections | Framework

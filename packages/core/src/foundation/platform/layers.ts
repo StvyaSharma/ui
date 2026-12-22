@@ -41,7 +41,8 @@ type Layer = {
     strict?: boolean
   ) => HTMLElement | undefined
   onEscape?: (event: KeyboardEvent) => void
-  // Whether Escape is the layer's right now. When not, the page keeps the key.
+  // Whether Escape is the layer's right now. When not, the key passes to the
+  // layer beneath, or stays the page's when none takes it.
   takesEscape?: () => boolean
   onOutsidePress?: (event: Event) => void
   onBlur?: (event: FocusEvent) => void
@@ -69,6 +70,8 @@ const realm = ((globalThis as Record<symbol, unknown>)[
   pushed?: number
   persistent?: Set<Element>
   onTop?: Set<Element>
+  idle?: WeakMap<Element, () => boolean>
+  passedOver?: WeakMap<Element, Element[]>
   escapeAt?: number
   closed?: HTMLElement
 }
@@ -109,6 +112,55 @@ function onTop() {
   return (realm.onTop ??= new Set())
 }
 
+function idleLayers() {
+  return (realm.idle ??= new WeakMap())
+}
+
+function passedOver() {
+  return (realm.passedOver ??= new WeakMap())
+}
+
+// A persistent layer with nothing to show, like an empty toast region, stays
+// where it is while popups open. `wake` raises it once it has something, if
+// what opened over it meanwhile is still shown, even only to animate out.
+function raiseWhenBusy(el: Element, idle: () => boolean) {
+  idleLayers().set(el, idle)
+  return {
+    wake: () => {
+      const over = passedOver().get(el)
+      if (idle() || !over || !(el instanceof HTMLElement)) {
+        return
+      }
+      passedOver().delete(el)
+      if (over.some(isShown)) {
+        showAgain(el)
+      }
+    },
+    release: () => {
+      idleLayers().delete(el)
+      passedOver().delete(el)
+    },
+  }
+}
+
+function isShown(el: Element) {
+  return el.matches(":popover-open")
+}
+
+// Shows a persistent layer again above `opened`. One with nothing to show stays
+// where it is, and keeps what went over it for `wake`.
+function raise(el: Element, opened: Element) {
+  if (!(el instanceof HTMLElement)) {
+    return
+  }
+  if (idleLayers().get(el)?.()) {
+    const over = passedOver().get(el) ?? []
+    passedOver().set(el, [...over.filter(isShown), opened])
+    return
+  }
+  showAgain(el)
+}
+
 // Toasts stay above the other persistent layers, like a floating window an
 // app binds after the toast region.
 function keepOnTop(el: Element) {
@@ -121,8 +173,8 @@ function raiseOnTop(shown: Element) {
     return
   }
   for (const el of onTop()) {
-    if (el instanceof HTMLElement && persistent().has(el)) {
-      showAgain(el)
+    if (persistent().has(el)) {
+      raise(el, shown)
     }
   }
 }
@@ -174,9 +226,7 @@ function raiseAbovePopups(doc: Document) {
         ...layers.filter((el) => !onTop().has(el)),
         ...layers.filter((el) => onTop().has(el)),
       ]) {
-        if (el instanceof HTMLElement) {
-          showAgain(el)
-        }
+        raise(el, opened)
       }
     }
     // Toggle events don't bubble, so the document hears them while capturing.
@@ -514,26 +564,36 @@ function documentOf(layer: Layer) {
   return layer.el?.ownerDocument ?? document
 }
 
-// Escape goes to the topmost layer of the document it was pressed in: one
-// open in another, like an iframe's, didn't hear the key. With `from`, only
-// when that layer is the topmost, as its own content hears the key first.
+// The topmost layer of a document that takes Escape now. One that declines,
+// like a non-modal dialog without focus, passes it to the layers beneath.
+function escapeTarget(doc: Document) {
+  return active()
+    .reverse()
+    .find(
+      (layer) => documentOf(layer) === doc && layer.takesEscape?.() !== false
+    )
+}
+
+// Escape goes to a layer of the document it was pressed in: one open in
+// another, like an iframe's, didn't hear the key. With `from`, only when it
+// goes to that layer, as its own content hears the key first.
 function escapeTop(doc: Document, event: KeyboardEvent, from?: Layer) {
   // Escape ends an input method's composition first, like a Japanese candidate list.
   if (event.key !== "Escape" || event.defaultPrevented || isComposing(event)) {
     return
   }
-  const top = active()
-    .filter((layer) => documentOf(layer) === doc)
-    .at(-1)
-  if (
-    !top?.onEscape ||
-    top.takesEscape?.() === false ||
-    (from && top !== from)
-  ) {
+  const target = escapeTarget(doc)
+  if (!target?.onEscape || (from && target !== from)) {
     return
   }
   realm.escapeAt = performance.now()
-  top.onEscape(event)
+  target.onEscape(event)
+}
+
+// Whether Escape in `doc` goes to a layer that opened after `order`.
+function escapesLayerAbove(order: number, doc = document) {
+  const target = escapeTarget(doc)
+  return !!target?.onEscape && (target.order ?? 0) > order
 }
 
 // Escape on a layer's own content, before it bubbles to ancestors that may
@@ -567,6 +627,7 @@ export {
   activeLayers,
   bindPersistentLayer,
   escapeLayer,
+  escapesLayerAbove,
   findLayer,
   inPersistentLayer,
   keepOnTop,
@@ -579,4 +640,5 @@ export {
   openedSince,
   persistentLayers,
   pushLayer,
+  raiseWhenBusy,
 }

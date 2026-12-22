@@ -44,7 +44,7 @@ Import the parts and put them together:
 
 <label>
   <ui-checkbox>
-    <ui-checkbox-indicator aria-hidden="true">✓</ui-checkbox-indicator>
+    <ui-checkbox-indicator aria-hidden="true"></ui-checkbox-indicator>
   </ui-checkbox>
   Accept terms and conditions
 </label>
@@ -85,7 +85,7 @@ Start with `default-checked="indeterminate"`, or pass `"indeterminate"` as the c
 
 ```html
 <ui-checkbox default-checked="indeterminate">
-  <ui-checkbox-indicator aria-hidden="true">–</ui-checkbox-indicator>
+  <ui-checkbox-indicator aria-hidden="true"></ui-checkbox-indicator>
 </ui-checkbox>
 
 <script type="module">
@@ -226,6 +226,8 @@ Elements have no render functions. `ui-checkbox` is the interactive element itse
 Use `data-checked`, `data-unchecked` and `data-indeterminate` for the checked state, and `data-disabled`, `data-readonly` and `data-required` for the rest. The indicator gets the same state attributes as its checkbox.
 
 Each part has a `data-slot`, such as `checkbox`, and its state attributes are listed under [Data Attributes](#data-attributes).
+
+A press on `ui-label` reaches the checkbox, but the label's `:hover` and `:active` don't. [Label](./label#styling) shows how to style the checkbox while its label is hovered.
 
 ## Data Attributes
 

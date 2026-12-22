@@ -4,6 +4,7 @@
 import {
   createDragSession,
   dragThreshold,
+  lostPointer,
 } from "../../foundation/drag-and-drop/pointer"
 import type { ResizeHandle } from "../../foundation/direct-manipulation/resize"
 import type { ImageCrop } from "../../foundation/image/crop"
@@ -22,19 +23,23 @@ import type {
   ImageCropperShape,
 } from "./image-cropper"
 import {
+  centerOf,
   complete,
   fitCrop,
   flipCrop,
   initialCrop,
   layoutOf,
   limitCrop,
+  panCrop,
   resizeCrop,
   rotateCrop,
   sameCrop,
+  spread,
   zoomCrop,
   zoomOf,
   type Crop,
   type Limits,
+  type Pan,
   type Rect,
   type Size,
 } from "./image-cropper-geometry"
@@ -297,8 +302,13 @@ function imageCropperApiBody(
       element("selection")?.focus()
     },
     internal: {
+      store,
+      layout: () => layout(store.get()),
+      limits: () => limitsOf(store.get()),
+      // The pan or pinch that's under way, for a renderer that draws it ahead of state.
+      panning: () => gesture,
       // The image's natural size, once it loads. A new image starts its own crop.
-      loaded(img: HTMLImageElement) {
+      loaded(img: Pick<HTMLImageElement, "naturalWidth" | "naturalHeight">) {
         const natural = { width: img.naturalWidth, height: img.naturalHeight }
         if (!natural.width || !natural.height) {
           return api.internal.failed()
@@ -334,12 +344,15 @@ function imageCropperApiBody(
         const top = parseFloat(style?.paddingTop ?? "") || 0
         const right = parseFloat(style?.paddingRight ?? "") || 0
         const bottom = parseFloat(style?.paddingBottom ?? "") || 0
-        const box = {
+        api.internal.setBox({
           left,
           top,
           width: Math.max(0, el.clientWidth - left - right),
           height: Math.max(0, el.clientHeight - top - bottom),
-        }
+        })
+      },
+      // The viewport's content box, where the image shows.
+      setBox(box: Rect) {
         const now = store.get().box
         if (
           now?.left === box.left &&
@@ -404,11 +417,10 @@ function imageCropperApiBody(
       },
       // Pans the image under a frame with one pointer, and zooms it with two.
       viewportPointerdown(event: PointerEvent, el: HTMLElement) {
-        const state = store.get()
-        if (isLocked(state) || state.mode !== "frame") {
+        if (event.pointerType === "mouse" && event.button !== 0) {
           return
         }
-        if (event.pointerType === "mouse" && event.button !== 0) {
+        if (!canPan()) {
           return
         }
         event.preventDefault()
@@ -417,115 +429,98 @@ function imageCropperApiBody(
         } catch {
           // Synthetic events have no active pointer to capture.
         }
-        pointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
-        begin()
-        if (pointers.size > 1) {
+        if (!api.internal.panStart(event, el)) {
           return
         }
-        startFrom(state.crop)
-        store.set({ dragging: "pan" })
-        let reason: "drag" | "pinch" = "drag"
         let last = event
         const move = (moved: PointerEvent) => {
-          if (!pointers.has(moved.pointerId) || !gesture) {
-            return
+          if (pointers.has(moved.pointerId) && gesture) {
+            last = moved
           }
-          last = moved
-          pointers.set(moved.pointerId, { x: moved.clientX, y: moved.clientY })
-          const now = store.get()
-          if (!now.natural) {
-            return
-          }
-          const { crop, center, distance, scale, selection } = gesture
-          const points = [...pointers.values()]
-          const middle = centerOf(points)
-          if (points.length > 1 && distance) {
-            reason = "pinch"
-            // The image point under the fingers' first middle stays under their middle.
-            const anchor = {
-              x: crop.x + (center.x - selection.left) / scale,
-              y: crop.y + (center.y - selection.top) / scale,
-            }
-            const zoomed = zoomCrop(
-              crop,
-              now.natural,
-              zoomOf(crop, now.natural) * (spread(points) / distance),
-              limitsOf(now),
-              anchor
-            )
-            const k = selection.width / zoomed.width
-            const panned = {
-              x: anchor.x - (middle.x - selection.left) / k - zoomed.x,
-              y: anchor.y - (middle.y - selection.top) / k - zoomed.y,
-            }
-            setCrop(
-              resizeCrop(
-                zoomed,
-                now.natural,
-                "move",
-                panned.x,
-                panned.y,
-                limitsOf(now)
-              ),
-              {
-                reason: "pinch",
-                event: moved,
-              }
-            )
-          } else {
-            const dx = (center.x - middle.x) / scale
-            const dy = (center.y - middle.y) / scale
-            setCrop(
-              resizeCrop(crop, now.natural, "move", dx, dy, limitsOf(now)),
-              {
-                reason: "drag",
-                event: moved,
-              }
-            )
-          }
+          api.internal.panMove(moved)
         }
-        const release = (event?: Event) => {
-          stop?.()
-          store.set({ dragging: null })
-          commit({ reason, event })
-        }
-        const up = (lifted: PointerEvent) => {
-          pointers.delete(lifted.pointerId)
-          if (pointers.size) {
-            return begin()
-          }
-          release(lifted)
-        }
-        // Escape, or the browser taking the pointer, puts the crop back. Like
-        // any drag, Escape reports the last pointer event, not the key.
+        // Escape, the browser taking the pointer or the window losing focus puts
+        // the crop back. Like any drag, Escape reports the last pointer event.
         const cancel = (canceled: Event) => {
           if (canceled instanceof KeyboardEvent && canceled.key !== "Escape") {
             return
           }
-          stop?.()
-          store.set({ dragging: null })
-          const event = canceled instanceof KeyboardEvent ? last : canceled
-          if (state.crop) {
-            setCrop(state.crop, { reason, event })
-          }
-          commit({ reason, event })
+          api.internal.panCancel(
+            canceled instanceof KeyboardEvent ? last : canceled
+          )
         }
+        const { panEnd } = api.internal
         const doc = el.ownerDocument
+        const view = doc.defaultView ?? window
         el.addEventListener("pointermove", move)
-        el.addEventListener("pointerup", up)
+        el.addEventListener("pointerup", panEnd)
         el.addEventListener("pointercancel", cancel)
         doc.addEventListener("keydown", cancel)
-        stop = () => {
-          pointers.clear()
-          gesture = null
+        const blur = () => cancel(lostPointer(view, last))
+        view.addEventListener("blur", blur)
+        stopListening = () => {
           el.removeEventListener("pointermove", move)
-          el.removeEventListener("pointerup", up)
+          el.removeEventListener("pointerup", panEnd)
           el.removeEventListener("pointercancel", cancel)
           doc.removeEventListener("keydown", cancel)
-          stop = undefined
-          endPan = undefined
+          view.removeEventListener("blur", blur)
         }
-        endPan = release
+      },
+      // Returns whether it started a pan, which a second pointer joins.
+      panStart(event: PointerEvent, el: HTMLElement) {
+        if (!canPan()) {
+          return false
+        }
+        pointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
+        begin(el)
+        if (pointers.size > 1) {
+          return false
+        }
+        const from = store.get().crop
+        startFrom(from)
+        store.set({ dragging: "pan" })
+        pan = { el, from, reason: "drag" }
+        return true
+      },
+      panMove(moved: PointerEvent) {
+        const now = store.get()
+        if (
+          !pan ||
+          !gesture ||
+          !now.natural ||
+          !pointers.has(moved.pointerId)
+        ) {
+          return
+        }
+        pointers.set(moved.pointerId, { x: moved.clientX, y: moved.clientY })
+        const points = [...pointers.values()]
+        if (points.length > 1 && gesture.distance) {
+          pan.reason = "pinch"
+        }
+        setCrop(panCrop(gesture, points, now.natural, limitsOf(now)), {
+          reason: points.length > 1 && gesture.distance ? "pinch" : "drag",
+          event: moved,
+        })
+      },
+      panEnd(lifted: PointerEvent) {
+        pointers.delete(lifted.pointerId)
+        if (pan && pointers.size) {
+          return begin(pan.el)
+        }
+        releasePan(lifted)
+      },
+      panCancel(event: Event) {
+        const canceled = pan
+        if (!canceled) {
+          return
+        }
+        stopPan()
+        store.set({ dragging: null })
+        const { from, reason } = canceled
+        if (from) {
+          setCrop(from, { reason, event })
+        }
+        commit({ reason, event })
       },
       // The wheel zooms a frame at the pointer. A wheel has no release, so a pause commits.
       wheel(event: WheelEvent, el: HTMLElement) {
@@ -623,7 +618,10 @@ function imageCropperApiBody(
           api.rotate(event.shiftKey ? -1 : 1, { reason: "rotate-key", event })
         }
       },
-      zoomInput(event: Event, el: HTMLInputElement) {
+      zoomInput(
+        event: Event,
+        el: Pick<HTMLInputElement, "value" | "valueAsNumber">
+      ) {
         const state = store.get()
         // React runs onChange again on a range's `change` when the input
         // reads back the zoom we wrote at its own precision, 15 digits.
@@ -660,30 +658,47 @@ function imageCropperApiBody(
 
   // Pointers pressed on a frame's viewport, for a pan and a pinch.
   const pointers = new Map<number, { x: number; y: number }>()
-  let gesture: {
-    crop: Crop
-    center: { x: number; y: number }
-    distance: number
-    scale: number
-    selection: Rect
-  } | null = null
-  let stop: (() => void) | undefined
-  let endPan: (() => void) | undefined
-  context.onDestroy(() => stop?.())
+  let gesture: Pan | null = null
+  let pan:
+    { el: HTMLElement; from: Crop | null; reason: "drag" | "pinch" } | undefined
+  let stopListening = () => {}
+  context.onDestroy(stopPan)
+
+  const canPan = () => {
+    const state = store.get()
+    return !isLocked(state) && state.mode === "frame"
+  }
+
+  function stopPan() {
+    pan = undefined
+    gesture = null
+    pointers.clear()
+    stopListening()
+    stopListening = () => {}
+  }
+
+  function releasePan(event?: Event) {
+    if (!pan) {
+      return
+    }
+    const { reason } = pan
+    stopPan()
+    store.set({ dragging: null })
+    commit({ reason, event })
+  }
   // Disabling it mid-drag ends the drag where it is, like a slider's.
   store.subscribe(() => {
     if (!isLocked(store.get())) {
       return
     }
     drags.cancel()
-    endPan?.()
+    releasePan()
   })
 
-  function begin() {
+  function begin(viewport: HTMLElement) {
     const state = store.get()
     const at = layout(state)
-    const viewport = element("viewport")
-    if (!at || !state.crop || !viewport) {
+    if (!at || !state.crop) {
       return
     }
     const rect = viewport.getBoundingClientRect()
@@ -750,14 +765,6 @@ const isHandle = (event: Event) =>
   !!(event.target as Element | null)?.closest?.(
     '[data-slot="image-cropper-handle"]'
   )
-
-const centerOf = (points: { x: number; y: number }[]) => ({
-  x: points.reduce((sum, point) => sum + point.x, 0) / points.length,
-  y: points.reduce((sum, point) => sum + point.y, 0) / points.length,
-})
-
-const spread = (points: { x: number; y: number }[]) =>
-  Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y)
 
 /**
  * `imageCropper`'s api, which its slots and controller call. Adapters expose it as `api`.

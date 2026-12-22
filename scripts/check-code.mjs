@@ -130,8 +130,6 @@ const dragSessionAllowlist = {
 
 // Files under packages/ that may write or read markup as a string, each with why its string is safe.
 const htmlSinkAllowlist = {
-  "packages/core/src/components/token-input/token-input-view.ts":
-    "Parses its own markup, built from escaped text, in a template that never joins the page, to compare it with the server's.",
   "packages/angular/src/token-input.ts":
     "Writes the editor's markup, which core builds from escaped text.",
   "packages/react/src/token-input.tsx":
@@ -186,9 +184,6 @@ const importLayersAllowlist = {
 
 // Public exports public-docs-pages lets through until a docs page names them.
 const undocumentedExports = new Set([
-  "AutocompleteItems",
-  "CommandItems",
-  "ListboxItems",
   "TokenInputTokenDef",
   "TriggerMenuItems",
   "createOverlays",
@@ -214,7 +209,15 @@ const publicNameAllowlist = {
 const registries = ["registerShortcut", "registerTools"]
 
 // The packages that render primitives, which import core only through its entries.
-const renderers = ["react", "vue", "solid", "svelte", "web", "angular"]
+const renderers = [
+  "react",
+  "react-native",
+  "vue",
+  "solid",
+  "svelte",
+  "web",
+  "angular",
+]
 
 // Renderer entries whose component lives in a core entry of another name, each with why.
 const coreEntryOf = {
@@ -1300,6 +1303,10 @@ function checkEntryTypes() {
   for (const renderer of renderers) {
     for (const { file } of publicEntries(root, renderer)) {
       checkNoStar(file)
+    }
+    // React Native's parts leave out core's web-only props, like a content's `container`.
+    if (renderer === "react-native") {
+      continue
     }
     for (const { name, file } of subpathEntries(renderer)) {
       const coreName = coreEntryOf[name]?.entry ?? name

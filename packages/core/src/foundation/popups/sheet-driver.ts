@@ -70,14 +70,20 @@ type SheetDriver = {
   destroy: () => void
 }
 
-// An open starts on the sheet's first drawn frame, not at a time picked in
-// advance. The frame that builds the sheet can be long: a start time from
-// before it skips the rise's first frames, which makes opens stutter on an
-// iPhone, and a fixed delay either waits too long or not
-// long enough. So the open's animation is created at once, held closed by a
-// start time this far ahead, and moved to the time of the sheet's first drawn
-// frame by `afterFirstFrame`.
+// An open starts on the sheet's first drawn frame, since the frame that builds
+// it can be long: it's timed this far ahead, held at its start by `startAt`,
+// and `afterFirstFrame` moves it to that frame's time.
 const openHold = 1000
+
+// WebKit keeps drawing an animation from the first start time it's given, so
+// one timed ahead, like a held open, waits paused at its start instead.
+function startAt(animation: Animation, startTime: number) {
+  if (startTime > performance.now()) {
+    animation.pause()
+  } else {
+    animation.startTime = startTime
+  }
+}
 
 // Runs `start` with the time of the frame after the sheet's first: the first
 // animation frame callback runs before that frame's style and layout. Callers
@@ -115,6 +121,26 @@ function sampleTranslate(
 const reducedSettle = 200
 const reducedFade = 150
 
+function reducedMotionSettle(from: number, to: number, isFade: boolean) {
+  const duration = isFade ? reducedFade : reducedSettle
+  const ease = (t: number) => 1 - (1 - t) ** 3
+  const at = (elapsed: number) => Math.min(1, Math.max(0, elapsed / duration))
+  // A fade keeps the sheet in place, so the effects it drives, like the
+  // backdrop's dim, follow its linear opacity down to the edge.
+  const shown = Math.max(from, to)
+  const fadeAt = (elapsed: number) => {
+    const t = at(elapsed)
+    return t === 1 ? to : shown * (from < to ? t : 1 - t)
+  }
+  return {
+    duration,
+    easing: "cubic-bezier(0.33, 1, 0.68, 1)",
+    extentAt: isFade
+      ? fadeAt
+      : (elapsed: number) => from + (to - from) * ease(at(elapsed)),
+  }
+}
+
 // Sets inline styles and returns a function that puts back what was there,
 // property by property, unless something else changed it since.
 function setStyles(el: HTMLElement, styles: Record<string, string>) {
@@ -128,10 +154,10 @@ export {
   afterFirstFrame,
   closedExtentFor,
   openHold,
-  reducedFade,
-  reducedSettle,
+  reducedMotionSettle,
   sampleTranslate,
   setStyles,
+  startAt,
   type SheetDriver,
   type SheetDriverName,
   type SheetDriverOptions,

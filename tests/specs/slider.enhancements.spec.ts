@@ -28,6 +28,27 @@ test(
 )
 
 test(
+  "a thumb grabbed off its center still reaches both ends",
+  { tag: "@enhancement" },
+  async ({ page, open }) => {
+    await open("slider")
+    const box = (await thumbBox(page, volume(page)).boundingBox())!
+    const right = { x: box.x + box.width * 0.8, y: box.y + box.height / 2 }
+    const end = await pointOn(track(page, 0), 1)
+    await drag(page, right, { x: end.x - right.x + 40 })
+    await expect(volume(page)).toHaveValue("100")
+    const moved = (await thumbBox(page, volume(page)).boundingBox())!
+    const left = {
+      x: moved.x + moved.width * 0.2,
+      y: moved.y + moved.height / 2,
+    }
+    const start = await pointOn(track(page, 0), 0)
+    await drag(page, left, { x: start.x - left.x - 40 })
+    await expect(volume(page)).toHaveValue("0")
+  }
+)
+
+test(
   "each range thumb's own range ends at its neighbour",
   { tag: "@enhancement" },
   async ({ page, open }) => {

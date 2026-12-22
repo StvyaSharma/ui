@@ -686,6 +686,31 @@ test.describe("animation", () => {
   })
 })
 
+test("a tab selected as the page loads scrolls into view in a list that scrolls", async ({
+  page,
+  open,
+}) => {
+  // In place before any script runs, so the list scrolls as the tabs bind.
+  await page.addInitScript(() => {
+    const style = document.createElement("style")
+    style.textContent =
+      "[role=tablist]{display:flex;width:180px;overflow-x:auto}[role=tab]{flex:none;width:120px;box-sizing:border-box}"
+    document.documentElement.append(style)
+  })
+  await open("tabs", { default: "notifications" })
+  await expect
+    .poll(() =>
+      tabNamed(page, "Notifications").evaluate((tab) => {
+        const list = tab
+          .closest<HTMLElement>("[role=tablist]")!
+          .getBoundingClientRect()
+        const box = tab.getBoundingClientRect()
+        return box.left >= list.left - 1 && box.right <= list.right + 1
+      })
+    )
+    .toBe(true)
+})
+
 test.describe("a list that scrolls", () => {
   test.beforeEach(async ({ open, page }) => {
     await open("tabs")
@@ -716,6 +741,25 @@ test.describe("a list that scrolls", () => {
       "true"
     )
     await expect.poll(() => shown(page, "Password")).toBe(true)
+  })
+
+  test("a tab selected out of view keeps clear of the list's scroll padding", async ({
+    page,
+  }) => {
+    await page
+      .getByRole("tablist")
+      .evaluate((list) => (list.style.scrollPaddingInline = "40px"))
+    await tabNamed(page, "Password").click({ position: { x: 10, y: 10 } })
+    await expect
+      .poll(() =>
+        tabNamed(page, "Password").evaluate((tab) => {
+          const list = tab
+            .closest<HTMLElement>("[role=tablist]")!
+            .getBoundingClientRect()
+          return list.right - tab.getBoundingClientRect().right
+        })
+      )
+      .toBeGreaterThanOrEqual(39)
   })
 
   test("an arrow key to a half-hidden tab scrolls all of it into view", async ({

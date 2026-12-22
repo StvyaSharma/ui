@@ -26,12 +26,28 @@ function readCarouselLayout(
       const box = layoutSize(el)
       const left = at.x - origin.x - viewport.clientLeft
       const top = at.y - origin.y - viewport.clientTop
+      const slide = getComputedStyle(el)
       if (vertical) {
-        return { key, box: { start: top, size: box.height } }
+        return {
+          key,
+          box: {
+            start: top,
+            size: box.height,
+            marginStart: px(slide.scrollMarginTop),
+            marginEnd: px(slide.scrollMarginBottom),
+          },
+        }
       }
+      const marginLeft = px(slide.scrollMarginLeft)
+      const marginRight = px(slide.scrollMarginRight)
       return {
         key,
-        box: { start: rtl ? size - left - box.width : left, size: box.width },
+        box: {
+          start: rtl ? size - left - box.width : left,
+          size: box.width,
+          marginStart: rtl ? marginRight : marginLeft,
+          marginEnd: rtl ? marginLeft : marginRight,
+        },
       }
     }),
     viewportSize: size,

@@ -47,18 +47,19 @@ import {
   hasChild,
   learnLabels,
   notLabel,
+  NotPlaced,
   Placed,
   usePlaceContent,
   usePlacedContent,
 } from "./children"
-import { controlRender, useFieldControl } from "./field-context"
+import { controlRender, FieldContext, useFieldControl } from "./field-context"
 import { markSegments, textToMark } from "./list-text"
 import {
   renderPopup,
   SheetHeaderContext,
   inSheetHeader,
-  sheetHeader,
-  sheetViewport,
+  useSheetHeader,
+  useSheetViewport,
   useControllerEntry,
   useOwnContainer,
   usePopupContainer,
@@ -130,16 +131,17 @@ function Combobox<T = string, Multiple extends boolean | undefined = false>({
   // or a ComboboxList: in the markup, or inside a component of its own.
   const found =
     hasChild(children, ComboboxContent) || hasChild(children, ComboboxList)
-  const [placed, place] = usePlacedContent(!!options.items && !found)
-  const own = placed || found
+  const [place, own] = usePlacedContent(!!options.items && !found)
   return (
     <HandleScope handle={combobox}>
       <ContainerContext.Provider value={container}>
         <SheetHeaderContext.Provider value={header}>
           <Placed value={place}>{children}</Placed>
-          <Placed value={null}>
-            {options.items && !own && <ComboboxContent />}
-          </Placed>
+          {options.items && !found && (
+            <NotPlaced own={own}>
+              <ComboboxContent />
+            </NotPlaced>
+          )}
           <FormInputs handle={combobox} />
         </SheetHeaderContext.Provider>
       </ContainerContext.Provider>
@@ -217,12 +219,13 @@ function ComboboxContent({
     anchor,
     keepMounted,
   }
-  const [, setHeader] = React.useContext(SheetHeaderContext)
+  const header = useSheetHeader(combobox)
+  const viewport = useSheetViewport(combobox, render)
   // Reading the part's state subscribes, so items that arrive after the
   // combobox rendered still render the list. `combobox.state` doesn't subscribe.
   const body = (state: ComboboxContentState) => (
     <>
-      {sheetHeader(combobox, setHeader)}
+      {header()}
       {typeof children === "function"
         ? children(state)
         : (children ??
@@ -232,9 +235,16 @@ function ComboboxContent({
   const element = usePart(combobox, "content", content, {
     ...props,
     children: body,
-    render: sheetViewport(combobox, render),
+    render: viewport,
   })
-  return element && renderPopup(element, target)
+  // A field around the combobox doesn't reach into its popup: an input there searches the list.
+  return (
+    element && (
+      <FieldContext.Provider value={null}>
+        {renderPopup(element, target)}
+      </FieldContext.Provider>
+    )
+  )
 }
 
 /**

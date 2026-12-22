@@ -12,7 +12,10 @@ import type {
   DialogShortcutState,
   DialogTriggerProps,
   DialogTriggerState,
+  DialogViewportProps,
+  DialogViewportState,
 } from "@ui-sdk/core/dialog"
+import type { Primitive } from "@ui-sdk/core"
 import * as React from "react"
 import {
   Connected,
@@ -21,7 +24,6 @@ import {
   usePopupContainer,
   useControllerEntry,
   type PopupContainer,
-  type sheetViewport,
 } from "./popup"
 import {
   createParts,
@@ -32,6 +34,8 @@ import {
   usePart,
   usePrimitive,
   type PartProps,
+  type PrimitiveHandle,
+  type RenderProp,
 } from "./use-primitive"
 
 type TriggerPartProps = Omit<
@@ -57,12 +61,17 @@ const TriggerContext = React.createContext<{ shortcut?: string } | null>(null)
 
 const text = (state: DialogShortcutState) => state.text
 
+type UseViewport = <State>(
+  popup: PrimitiveHandle<Primitive>,
+  render?: RenderProp<State>
+) => RenderProp<State> | undefined
+
 // Dialog and AlertDialog render the same parts over their own primitive.
-// `viewport` renders the viewport around the content, for a dialog that can present as a sheet.
+// `useViewport` renders the viewport around the content, for a dialog that can present as a sheet.
 function dialogParts(
   primitive: typeof dialogPrimitive,
   name: string,
-  viewport?: typeof sheetViewport
+  useViewport: UseViewport = (_, render) => render
 ) {
   const parts = createParts(primitive, {
     title: "h2",
@@ -72,6 +81,8 @@ function dialogParts(
   })
   // Where the popup renders. Set on the root or the content.
   const ContainerContext = React.createContext<PopupContainer>(undefined)
+  // The dialog of the viewport the app placed, whose content renders inside as it is.
+  const ViewportContext = React.createContext<unknown>(null)
 
   function Root({
     children,
@@ -138,6 +149,27 @@ function dialogParts(
     return element && renderPopup(element, target)
   }
 
+  function Viewport({
+    keepMounted,
+    ...props
+  }: PartProps<"div", DialogViewportState> & DialogViewportProps) {
+    const handle = useHandle(primitive)
+    const target = usePopupContainer(React.useContext(ContainerContext))
+    const element = usePart(
+      handle,
+      "viewport",
+      { placed: true, keepMounted },
+      props
+    )
+    return (
+      element && (
+        <ViewportContext.Provider value={handle}>
+          {renderPopup(element, target)}
+        </ViewportContext.Provider>
+      )
+    )
+  }
+
   function Content<Payload = unknown>({
     initialFocus,
     finalFocus,
@@ -151,24 +183,36 @@ function dialogParts(
     const target = usePopupContainer(
       useOwnContainer(container, ContainerContext)
     )
+    const withViewport = useViewport(handle, render)
+    const placed = React.useContext(ViewportContext) === handle
     // The payload's type is the app's, from `Payload`; the part hands its state on as it is.
     const partProps = {
       ...props,
-      render: viewport ? viewport(handle, render) : render,
+      render: placed ? render : withViewport,
     } as ContentPartProps
     const element = usePart(
       handle,
       "content",
-      { initialFocus, finalFocus, keepMounted, inline },
+      {
+        initialFocus,
+        finalFocus,
+        keepMounted,
+        inline,
+        // Core warns that it does nothing in a viewport.
+        container: placed ? container : undefined,
+      },
       partProps
     )
-    return element && (inline ? element : renderPopup(element, target))
+    return (
+      element && (inline || placed ? element : renderPopup(element, target))
+    )
   }
 
   return {
     Root,
     Trigger,
     Backdrop,
+    Viewport,
     Content,
     Title: parts.Title,
     Description: parts.Description,

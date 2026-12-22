@@ -335,6 +335,20 @@ test("writing attributes replaces a label reference to an id ui-sdk made, like o
   expect(copy.getAttribute("aria-labelledby")).toBe("ui-sdk-tabs-4-tab-a")
 })
 
+test("writing attributes replaces a label's for that points at an id ui-sdk made, like one a copied element carries", () => {
+  const copy = element()
+  copy.setAttribute("for", "ui-sdk-field-1-control")
+  applyAttrs(copy, { for: "ui-sdk-field-4-control" })
+  expect(copy.getAttribute("for")).toBe("ui-sdk-field-4-control")
+})
+
+test("writing attributes keeps the author's for on a label", () => {
+  const label = element()
+  label.setAttribute("for", "email")
+  applyAttrs(label, { for: "ui-sdk-field-4-control" })
+  expect(label.getAttribute("for")).toBe("email")
+})
+
 test("references follow an author's id after its bound element moves into a shadow root", async () => {
   const instance = tabs({ id: "t" })
   const panel = instance.part("panel", { value: "a" })

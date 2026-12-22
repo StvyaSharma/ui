@@ -156,7 +156,7 @@ Add `open-on-focus` to offer suggestions as soon as the input receives focus. Th
 
 ## Highlight Matches
 
-`ui-autocomplete-item-text` marks the matching text, ignoring case and accents using the current locale. Each match is a `<mark>` you can style.
+`ui-autocomplete-item-text` marks the matching text, ignoring case and accents using the current locale. Each match is a `<mark>` you can style. With `filter` set to `false`, as for results a server already matched, the list can't tell how an item matched, so mark the text yourself with [`matchRanges` and `matchSegments`](../../core/text#highlight-what-matched).
 
 <ComponentExample
   name="autocomplete/highlight"

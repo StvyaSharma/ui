@@ -61,4 +61,4 @@ function elementOf(ref: string) {
 }
 
 export { elementOf, observe, type ObservedChange }
-export { withSource } from "../../foundation/kernel/details"
+export { withGivenSource as withSource } from "../../foundation/kernel/details"

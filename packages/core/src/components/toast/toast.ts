@@ -6,8 +6,9 @@ import { definePrimitive } from "../../foundation/kernel/primitive"
 import type {
   Named,
   PrimitiveOptions,
+  WithFeatures,
 } from "../../foundation/kernel/primitive-types"
-import { toastSlots } from "./toast-parts"
+import { toastSlots, type toastProgress } from "./toast-parts"
 import {
   hasToasts,
   initialToastState,
@@ -42,7 +43,7 @@ type ToastRegionOptions = {
    */
   maxVisible?: number
   /**
-   * Whether the stack is always expanded. Otherwise it expands while the pointer or focus is in it.
+   * Whether the stack is always expanded. Otherwise it expands while the pointer or keyboard focus is in it.
    * @defaultValue false
    */
   expanded?: boolean
@@ -51,6 +52,16 @@ type ToastRegionOptions = {
    * @defaultValue "F6"
    */
   shortcut?: string | null
+  /**
+   * Whether the pointer resting on the region pauses its toasts' timers. Focus in the region always does.
+   * @defaultValue true
+   */
+  pauseOnHover?: boolean
+  /**
+   * Whether the window losing focus, like to another app, pauses the timers. A hidden page always does.
+   * @defaultValue true
+   */
+  pauseOnWindowBlur?: boolean
   /**
    * What screen readers hear once a toast's action or close button has been pending for a second,
    * so a slow action doesn't pass in silence. Set it in the page's language. An empty string says nothing.
@@ -100,8 +111,19 @@ type ToastState = {
   front: boolean
   /** Whether the stack is expanded. */
   expanded: boolean
+  /** Whether its timer is paused: the pointer or keyboard focus is in the region, the page or its window is away, it's being swiped, or one of its actions is pending. Never for a toast that stays until it's dismissed. */
+  paused: boolean
   /** Whether it's animating out. */
   leaving: boolean
+}
+
+/**
+ * The state the `progress` slot hands `render` functions and state-based class names.
+ * @experimental
+ */
+type ToastProgressState = {
+  /** Whether the bar stands still: the toast's timer is paused, or the toast is closing. */
+  paused: boolean
 }
 
 /**
@@ -132,6 +154,8 @@ const toastRegionPrimitive = /* @__PURE__ */ definePrimitive({
     maxVisible: "number",
     expanded: "boolean",
     shortcut: shortcutAttribute,
+    pauseOnHover: "boolean",
+    pauseOnWindowBlur: "boolean",
     pendingAnnouncement: "string",
     // Internal: passed by renderers.
     placed: "boolean",
@@ -150,16 +174,19 @@ const toastRegionPrimitive = /* @__PURE__ */ definePrimitive({
  * The type of `toastRegion`.
  * @stable
  */
-interface ToastRegionPrimitive extends Named<typeof toastRegionPrimitive> {}
+interface ToastRegionPrimitive extends WithFeatures<
+  Named<typeof toastRegionPrimitive>,
+  typeof toastProgress
+> {}
 
 /**
  * The toast region primitive, with the slots `region`, `list`, `root`,
- * `title`, `description`, `action`, `close`.
+ * `title`, `description`, `progress`, `action`, `close`.
  * Render it with an adapter's `usePrimitive`, or compose it inside your own
- * primitive.
+ * primitive. Its types list the slots of the features its parts register, too.
  * @stable
  */
-const toastRegion: ToastRegionPrimitive = toastRegionPrimitive
+const toastRegion = toastRegionPrimitive as ToastRegionPrimitive
 
 /**
  * Props for a toast's action button.
@@ -195,6 +222,7 @@ export {
   type ToastButtonState,
   type ToastCloseProps,
   type ToastItem,
+  type ToastProgressState,
   toastRegion,
   type ToastRegionOptions,
   type ToastRegionPrimitive,

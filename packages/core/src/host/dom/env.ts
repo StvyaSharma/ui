@@ -1,0 +1,33 @@
+const isBrowser =
+  typeof window !== "undefined" && typeof document !== "undefined"
+
+// iPhone and iPad, including iPads that report a Mac.
+function isIOS() {
+  return (
+    isBrowser &&
+    (/iP(hone|ad|od)/.test(navigator.platform) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1))
+  )
+}
+
+function isAndroid() {
+  return isBrowser && /Android/i.test(navigator.userAgent)
+}
+
+function isRTL(el: Element | null | undefined) {
+  return !!el && isBrowser && getComputedStyle(el).direction === "rtl"
+}
+
+// Some test setups define `CSS` with only `escape`, so `supports` is checked too.
+function cssSupports(property: string, value: string) {
+  return (
+    typeof CSS !== "undefined" &&
+    typeof CSS.supports === "function" &&
+    CSS.supports(property, value)
+  )
+}
+
+// The page's `lang` says it on the web.
+const deviceLocale = () => undefined as string | undefined
+
+export { cssSupports, deviceLocale, isAndroid, isBrowser, isIOS, isRTL }

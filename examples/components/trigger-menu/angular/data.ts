@@ -76,7 +76,7 @@ class Example {
     })
 
   readonly triggers: TriggerDefinition[] = [
-    { char: "@", items: this.people },
+    { char: "@", items: this.people, maxVisible: 10 },
     { char: "/", boundary: "start", items: this.commands },
     { char: "#", items: this.searchChannels },
   ]

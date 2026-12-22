@@ -1,5 +1,6 @@
 // Reading numbers people type in their locale's format, and the `"start/end"`
 // string a range submits as one form value. Pure, so it runs on the server too.
+import { numberParts } from "#host/intl"
 import { numberFormatter } from "./format"
 import { decimalsOf, roundTo } from "./steps"
 
@@ -45,7 +46,7 @@ function symbolsOf(
   const samples = [-12345.6, 12345.6, 0, 1, 2, 3, 5, 11, 21, 22, 1.5, 0.1]
   const words = new Map<string, number>()
   const parts = samples.flatMap((sample) => {
-    const sampleParts = formatter.formatToParts(sample)
+    const sampleParts = numberParts(formatter, sample)
     const key = wordKey(formatter.format(sample))
     if (
       Number.isInteger(sample) &&
@@ -61,10 +62,13 @@ function symbolsOf(
   // Formats that show no decimals or no grouping, like percents, yen or
   // `useGrouping: false`, still read the locale's own separators.
   const numbering = formatter.resolvedOptions().numberingSystem
-  const separators = numberFormatter(locale, {
-    numberingSystem: numbering,
-    minimumFractionDigits: 1,
-  }).formatToParts(12345.6)
+  const separators = numberParts(
+    numberFormatter(locale, {
+      numberingSystem: numbering,
+      minimumFractionDigits: 1,
+    }),
+    12345.6
+  )
   const separator = (type: "group" | "decimal") =>
     find(type) ?? separators.find((part) => part.type === type)?.value
   const strip = parts

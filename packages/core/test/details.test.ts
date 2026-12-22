@@ -1,4 +1,4 @@
-import { describe, expect, expectTypeOf, test } from "vitest"
+import { describe, expect, expectTypeOf, test, vi } from "vitest"
 import type { DialogOpenChangeDetails } from "../src/components/dialog/dialog"
 import { sourceOf } from "../src/foundation/kernel/modality"
 import {
@@ -54,6 +54,24 @@ describe("source", () => {
         })
       )
     ).toBe("virtual")
+  })
+
+  test("a one-pixel mouse press with no pressure is virtual only on a touch screen", () => {
+    const press = event("pointerdown", {
+      pointerType: "mouse",
+      width: 1,
+      height: 1,
+      pressure: 0,
+      detail: 0,
+    })
+    try {
+      vi.stubGlobal("navigator", { maxTouchPoints: 5 })
+      expect(sourceOf(press)).toBe("virtual")
+      vi.stubGlobal("navigator", { maxTouchPoints: 0 })
+      expect(sourceOf(press)).toBe("mouse")
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   test("an event a script dispatched is programmatic", () => {

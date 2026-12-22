@@ -2,7 +2,7 @@
 
 A library of behaviors for agents to build and drive the next generation of user interfaces.
 
-Keyboard navigation, focus, selection, dismissal, popups, drag and drop and the ARIA they need live in `@ui-sdk/core`, with adapters for React, Vue, Svelte, Solid, Web Components and Angular.
+Keyboard navigation, focus, selection, dismissal, popups, drag and drop and the ARIA they need live in `@ui-sdk/core`, with adapters for React, Vue, Svelte, Solid, Web Components, Angular and React Native.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/behaviors-dark.svg">
@@ -19,7 +19,7 @@ UI SDK is in beta. Install core and the adapter for your framework:
 npm install @ui-sdk/react @ui-sdk/core
 ```
 
-For other frameworks, swap `@ui-sdk/react` for `@ui-sdk/vue`, `@ui-sdk/svelte`, `@ui-sdk/solid`, `@ui-sdk/web` or `@ui-sdk/angular`.
+For other frameworks, swap `@ui-sdk/react` for `@ui-sdk/vue`, `@ui-sdk/svelte`, `@ui-sdk/solid`, `@ui-sdk/web` or `@ui-sdk/angular`. For iOS and Android, use `@ui-sdk/react-native`, which is experimental.
 
 Then give your agent the UI SDK skill:
 
@@ -230,7 +230,11 @@ Please do not open public issues for security vulnerabilities. Instead, follow
 [SECURITY.md](SECURITY.md) and report responsibly to
 [responsible.disclosure@vercel.com](mailto:responsible.disclosure@vercel.com).
 
-## Beta terms
+## Beta
 
-UI SDK is currently in beta and subject to the [Vercel beta terms](https://vercel.com/docs/release-phases/public-beta-agreement);
-the framework, APIs, documentation, and behavior may change before general availability.
+UI SDK is currently in beta. The framework, APIs, documentation, and behavior
+may change before general availability.
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE).

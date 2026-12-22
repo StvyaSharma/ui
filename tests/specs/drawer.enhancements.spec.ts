@@ -272,14 +272,17 @@ test.describe("touch", { tag: "@enhancement" }, () => {
 })
 
 test.describe("compositor", { tag: "@enhancement" }, () => {
-  // The running animations on an element, with the properties they animate and their easing.
+  // The animations playing on an element, or held paused for an open's first frame,
+  // with the properties they animate and their easing.
   const animations = (page: Page, selector: string) =>
     page.evaluate(
       (selector) =>
         document
           .querySelector(selector)!
           .getAnimations()
-          .filter((animation) => animation.playState === "running")
+          .filter((animation) =>
+            ["running", "paused"].includes(animation.playState)
+          )
           .map((animation) => {
             const effect = animation.effect as KeyframeEffect
             const keyframe = effect.getKeyframes()[0]
@@ -606,6 +609,35 @@ test.describe("scroll-snap driver", { tag: "@enhancement" }, () => {
       (el) => (el as HTMLElement & { lowestOpenTop?: number }).lowestOpenTop!
     )
     expect(lowestOpenTop).toBeLessThan(height + 40)
+  })
+
+  test("a scroll no finger drove, like scrollIntoView, leaves it open where it rested", async ({
+    page,
+  }) => {
+    const rested = await sheetRect(page)
+    await drawerDialog(page).evaluate((sheet) =>
+      sheet
+        .querySelector('[data-slot="drawer-title"]')!
+        .scrollIntoView({ block: "end" })
+    )
+    await expect.poll(async () => (await sheetRect(page)).top).toBe(rested.top)
+    await waitForRest(page)
+    await expect(drawerDialog(page)).toHaveAttribute("data-open", "")
+    expect(await drawerLog(page)).not.toContain("drawer:false:swipe")
+  })
+
+  test("focus moving below the fold at a middle snap point grows it to show the focused element", async ({
+    page,
+  }) => {
+    await handle(page).click()
+    await expect(drawerDialog(page)).toHaveAttribute("data-snap-point", "0.5")
+    await waitForRest(page)
+    const action = drawerDialog(page).getByRole("button", { name: "Submit" })
+    await expect(action).not.toBeInViewport()
+    await action.evaluate((el) => (el as HTMLElement).focus())
+    await waitForRest(page)
+    await expect(drawerDialog(page)).toHaveAttribute("data-open", "")
+    await expect(action).toBeInViewport()
   })
 
   test("the handle moves it with a spring, like the pointer driver", async ({

@@ -10,12 +10,15 @@ export {
 } from "./action"
 export { afterBind } from "./after-bind"
 export { checkedAttrs, idPart, openAttrs } from "./attrs"
+export { isField } from "./button-keys"
+export { isButtonType, takesButtonType } from "./button-type"
 export { flagWhileBound, keyWhileBound, later, settleFlag } from "./bound-keys"
 export { changeFrom, commitFrom, log } from "./change"
 export { createController, isControllerAttached } from "./controller"
 export { deriveFromOptions, deriveState } from "./derive"
 export {
   byAgent,
+  callerSource,
   type ChangeDetails,
   type ChangeOptions,
   type ChangeReason,
@@ -28,12 +31,14 @@ export {
   isDismissal,
   resolveSource,
   type TextChangeDetails,
+  withAgentFor,
+  withGivenSource,
   withSource,
 } from "./details"
-export { settleDraft } from "./draft"
+export { createSettle, settleDraft } from "./draft"
 export { takeEarlyText } from "./early-text"
 export { elements } from "./elements"
-export { isComposing, isEditing, on, selectEvent } from "./events"
+export { isComposing, isEditing, on, onDocument, selectEvent } from "./events"
 export { itemKey } from "./item-key"
 export { createUndoStack, type UndoStackOptions } from "./undo-stack"
 export { css } from "./inline-style"
@@ -45,13 +50,15 @@ export {
   dispatch,
   inputSource,
 } from "./input-source"
-export { applyAttrs, direct, live, releaseAttrs } from "./live"
+export { applyAttrs, direct, isAuthored, live, releaseAttrs } from "./live"
 export {
+  focusedBefore,
   isFocusFromKeyboard,
   modalityOf,
   moveFocus,
   restoreFocus,
   sourceOf,
+  trackInlineModality,
   trackInput,
   trackModality,
 } from "./modality"

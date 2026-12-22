@@ -155,18 +155,29 @@ function createTriggerSelect({
     }
   }
 
+  // The default insert ends with a space, so it takes the place of one right after the match.
+  function spaced(range: TextRange) {
+    const text = (editor()?.element as HTMLInputElement | undefined)?.value
+    return typeof text === "string" && text[range.end] === " "
+      ? { ...range, end: range.end + 1 }
+      : range
+  }
+
   // Choosing a highlighted item: an item with arguments asks for them first.
   function choose(key: string, event?: Event, { tab = false } = {}) {
     const level = levels.current()
     if (!level) {
       return
     }
-    if (level.item) {
-      return accept(event, { tab })
-    }
     const item = itemFor(key)
+    if (!item || item.disabled) {
+      return
+    }
+    if (level.item) {
+      return accept(event, { tab, key })
+    }
     const at = levels.caret()
-    if (!item || item.disabled || at === null) {
+    if (at === null) {
       return
     }
     if (!item.arguments?.length) {
@@ -191,8 +202,14 @@ function createTriggerSelect({
     )
   }
 
-  // Accepts the current argument: the highlighted suggestion, else the typed text.
-  function accept(event?: Event, { tab = false } = {}) {
+  // Accepts the current argument: the chosen suggestion, else the highlighted one, else the typed text.
+  function accept(
+    event?: Event,
+    {
+      tab = false,
+      key = highlighted(),
+    }: { tab?: boolean; key?: string | null } = {}
+  ) {
     const level = levels.current()!
     const argument = argumentOf(level)
     const at = levels.caret()
@@ -200,7 +217,6 @@ function createTriggerSelect({
       return
     }
     const query = (levels.textFrom(level.queryStart) ?? "").trim()
-    const key = highlighted()
     const chosen = key !== null ? itemFor(key) : undefined
     const value = chosen
       ? toKey(chosen.value)
@@ -296,12 +312,19 @@ function createTriggerSelect({
       waiting(pending)
     }
     if (!selectDetails.defaultPrevented) {
+      const custom = rule.insert?.(item as TriggerMenuDataItem<any>, {
+        match,
+        arguments: level.values,
+      })
       const content =
-        rule.insert?.(item as TriggerMenuDataItem<any>, {
-          match,
-          arguments: level.values,
-        }) ?? defaultInsert(item, level, rule, !!editor()?.tokens, toKey)
-      write(range, content, typeof content === "string" ? undefined : pending)
+        custom ?? defaultInsert(item, level, rule, !!editor()?.tokens, toKey)
+      write(
+        custom === undefined && typeof content === "string"
+          ? spaced(range)
+          : range,
+        content,
+        typeof content === "string" ? undefined : pending
+      )
     }
     const after = item.after ?? "compose"
     if (after === "continue") {

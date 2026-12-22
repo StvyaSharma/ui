@@ -6,7 +6,7 @@ export const dynamic = "force-static"
 export function GET() {
   const text = `# ui-sdk
 
-> The layer underneath a UI library: how interfaces behave, written once in a framework-free TypeScript core and rendered in React, Vue, Svelte, Solid, web components and Angular.
+> The layer underneath a UI library: how interfaces behave, written once in a framework-free TypeScript core and rendered in React, Vue, Svelte, Solid, web components, Angular and React Native.
 
 To build something ui-sdk doesn't ship, read Core: build a component, compose behaviors, then explore the helpers you need. To render a primitive, or to use what we ship, read your framework's llms.txt: its Rendering page, then every component's parts, props, state and styling hooks. To operate a page, or hand it to the browser's agent, read Agents.
 
@@ -24,6 +24,7 @@ ${frameworkIds
       `- [${frameworks[id].label}](/docs/${id}/llms.txt): its Rendering page, then every component's reference, in one file. Pages: [Rendering](/docs/${id}/rendering), [Components](/docs/${id}/components)`
   )
   .join("\n")}
+- [React Native](/docs/react-native/llms.txt): iOS and Android, with every component's parts, in one file
 - [Web Components on a web page](/web.md): the same, for a page with no build step that loads \`web.js\` and \`web.css\` from this site
 `
   return new Response(text, {

@@ -24,7 +24,7 @@ import { isSameKeys } from "../selection/listbox-range"
 type ReorderDraft = {
   /** The key of the item picked up. */
   key: string
-  /** Every key moving together, in list order, the picked-up item included. */
+  /** Every key moving together, in list order, the picked-up item included. Empty once dropped, while the draft waits for the owner's value. */
   keys: string[]
   /** Every key in the order the list shows now, the moving items included. */
   order: string[]
@@ -99,6 +99,12 @@ type ReorderOptions<State extends object, Props = any> = {
   label?: (key: string) => string | undefined
   /** The text screen readers hear for each step. Defaults to English. */
   message?: (message: ReorderMessage) => string
+  /**
+   * Runs each change to what the list shows: picking an item up, each move,
+   * the drop and putting it back. Call `commit` once, before `step` returns,
+   * and measure the items before and after it to make them glide.
+   */
+  step?: (commit: () => void) => void
 }
 
 /**
@@ -244,20 +250,13 @@ function createReorder<State extends object, Props = any>(
   const orientation = () => options.orientation?.() ?? "vertical"
   const element = (key: string) =>
     items.list().find((item) => item.key === key)?.el
-  const {
-    draft,
-    value,
-    setDraft,
-    focusLater,
-    cancelWhenFocusLeaves,
-    drop,
-    cancel,
-  } = createDraftMove({
+  const draftMove = createDraftMove({
     store,
     draft: options.draft,
     value: options.key,
     shown: (current: ReorderDraft) => current.order,
     same: isSameKeys,
+    putDown: (current) => ({ ...current, keys: [] }),
     rebase(current, now, moved) {
       if (!now.includes(current.key)) {
         return null
@@ -277,8 +276,18 @@ function createReorder<State extends object, Props = any>(
     say: (type, current, order) =>
       say(type, current.key, order, current.keys.length),
     element,
+    step: options.step,
     onDestroy: context.onDestroy,
   })
+  const {
+    draft,
+    latest,
+    setDraft,
+    focusLater,
+    cancelWhenFocusLeaves,
+    drop,
+    cancel,
+  } = draftMove
 
   function say(
     type: ReorderMessage["type"],
@@ -308,7 +317,7 @@ function createReorder<State extends object, Props = any>(
 
   // Picks up an item and its group, gathered into one block where the item is.
   function grab(key: string, pointer: boolean) {
-    const current = value()
+    const current = latest()
     if (draft() || !current.includes(key) || isDisabled(key)) {
       return false
     }
@@ -500,13 +509,18 @@ function createReorder<State extends object, Props = any>(
         if (!drag) {
           return
         }
-        drag.stop()
+        const { stop } = drag
         drag = undefined
-        if (canceled) {
-          cancel()
-        } else {
-          drop("drag", lastMove ?? endEvent)
-        }
+        // Letting go of `--drag-x` and `--drag-y` in the drop's step lets the
+        // item glide from under the pointer to its place.
+        draftMove.inStep(() => {
+          stop()
+          if (canceled) {
+            cancel()
+          } else {
+            drop("drag", lastMove ?? endEvent)
+          }
+        })
       },
     })
   }
@@ -609,7 +623,7 @@ function createReorder<State extends object, Props = any>(
     cancel: () => cancel(),
     /** Moves an item to `index` at once, like a "Move to top" menu item. Returns whether it went through. */
     move(key: string, index: number) {
-      const order = value()
+      const order = latest()
       if (!order.includes(key)) {
         return false
       }

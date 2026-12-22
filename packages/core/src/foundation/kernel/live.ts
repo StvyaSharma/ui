@@ -10,6 +10,11 @@ import {
 } from "./part"
 import type { Attrs, Part } from "./primitive-types"
 
+// A copied element carries references to ids its original's parts made,
+// which aren't the author's.
+const madeReference = (name: string, value: string) =>
+  (name === "aria-labelledby" || name === "for") && madeLabel(value)
+
 /**
  * Attributes from live state, written straight to the bound element on every
  * change, without a render. A slot's `live`, like
@@ -91,6 +96,16 @@ function direct(names: readonly string[]) {
             continue
           }
           const current = el.getAttribute(name)
+          if (name === "aria-labelledby" && madeLabel(value)) {
+            const label = el.getAttribute("aria-label")
+            // The author's `aria-label`, not the part's, keeps it off, as in `yieldToAuthor`.
+            if (label?.trim() && label !== values["aria-label"]) {
+              if (current !== null && current === last[name]) {
+                el.removeAttribute(name)
+              }
+              continue
+            }
+          }
           if (current === value) {
             continue
           }
@@ -139,7 +154,8 @@ function applyAttrs(el: HTMLElement, attrs: Attrs, channel = "render") {
 /**
  * Lets go of an element, like a part leaving its owner: removes what `channel`
  * added, and puts back what it found there, like an author's `disabled`, even
- * where it wrote the same value. What it wrote of `keep` stays, still its own.
+ * where it wrote the same value, or the other half of a state its first write
+ * took off. What it wrote of `keep` stays, still its own.
  */
 function releaseAttrs(el: HTMLElement, channel: string, keep: string[] = []) {
   const written = applied.get(el)?.[channel]
@@ -168,15 +184,38 @@ function markAuthored(el: HTMLElement, name: string) {
   }
 }
 
+/** Whether `el` has `name` set by its author, not to a value a channel wrote. */
+function isAuthored(el: HTMLElement, name: string) {
+  const current = el.getAttribute(name)
+  if (current === null) {
+    return false
+  }
+  for (const written of Object.values(applied.get(el) ?? {})) {
+    if (written.get(name) === current) {
+      return false
+    }
+  }
+  return true
+}
+
 function writeAttrs(
   el: HTMLElement,
   attrs: Attrs,
   channel: string,
-  release: boolean
+  release: boolean,
+  firstWrite?: (
+    el: HTMLElement,
+    attrs: Attrs,
+    channel: string,
+    channels?: Record<string, Map<string, string>>
+  ) => void
 ) {
   const outer = writing
   writing = el
   try {
+    if (firstWrite && !applied.get(el)?.[channel]) {
+      firstWrite(el, attrs, channel, applied.get(el))
+    }
     writeChannel(el, attrs, channel, release)
   } finally {
     writing = outer
@@ -210,6 +249,10 @@ function writeFirst(el: HTMLElement, attrs: Attrs, channel: string) {
       }
     }
   }
+  // Before any channel writes, a name on the element is the author's.
+  const named =
+    madeLabel(attrs["aria-labelledby"]) &&
+    !!el.getAttribute("aria-label")?.trim()
   for (const [name, value] of Object.entries(attrs)) {
     if (value === undefined || name === "style") {
       continue
@@ -218,11 +261,18 @@ function writeFirst(el: HTMLElement, attrs: Attrs, channel: string) {
     if (name === "id" && keepsId(current, {}, channel)) {
       continue
     }
+    if (name === "aria-labelledby" && named) {
+      if (madeLabel(current)) {
+        keepFound(el, channel, name, current)
+        el.removeAttribute(name)
+      }
+      continue
+    }
     if (
       current !== null &&
       current !== value &&
       authorOwned.has(name) &&
-      !(name === "aria-labelledby" && madeLabel(current))
+      !madeReference(name, current)
     ) {
       continue
     }
@@ -314,7 +364,7 @@ function writeAgain(
       if (
         current === null ||
         current === written.get(name) ||
-        (name === "aria-labelledby" && madeLabel(current))
+        madeReference(name, current)
       ) {
         return
       }
@@ -336,6 +386,16 @@ function writeAgain(
     for (const name of authors) {
       written.delete(name)
     }
+  }
+  // A reference outranks `aria-label`, so one to ids ui-sdk made gives way to the author's.
+  const reference = written.get("aria-labelledby")
+  if (
+    reference !== undefined &&
+    madeLabel(reference) &&
+    isAuthored(el, "aria-label") &&
+    !!el.getAttribute("aria-label")?.trim()
+  ) {
+    written.delete("aria-labelledby")
   }
   if (previous) {
     for (const name of previous.keys()) {
@@ -403,7 +463,18 @@ function writeAgain(
     delete channels[channel]
   }
   if (release) {
-    delete found.get(el)?.[channel]
+    const originals = found.get(el)?.[channel]
+    for (const [name, value] of originals ?? []) {
+      if (!previous?.has(name) && !el.hasAttribute(name)) {
+        el.setAttribute(name, value)
+      }
+    }
+    // What it keeps writing is still over what it found there.
+    for (const name of originals ? [...originals.keys()] : []) {
+      if (!written.has(name)) {
+        originals!.delete(name)
+      }
+    }
   }
 }
 
@@ -487,8 +558,12 @@ export {
   applyAttrs,
   direct,
   type Direct,
+  isAuthored,
+  keepFound,
   live,
   type Live,
   markAuthored,
   releaseAttrs,
+  styleDeclarations,
+  writeAttrs,
 }

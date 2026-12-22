@@ -1,0 +1,38 @@
+---
+title: Introduction
+description: Use unstyled React Native components with selection, popups, gestures, and screen reader support built in.
+---
+
+`@ui-sdk/react-native` gives you components such as Select, Dialog, and Tabs for iOS and Android. They run on the same core as the web packages, so a Select picks, filters, and closes by the same rules on a phone as it does in a browser.
+
+You choose the markup and styles. The parts render React Native's own views and take a `style`, and the package sets the accessibility props that VoiceOver and TalkBack read.
+
+<Callout>
+
+The whole package is experimental. Its names follow `@ui-sdk/react`, but details can still change.
+
+</Callout>
+
+## Start Here
+
+<Cards>
+  <Card
+    title="Installation"
+    href="/docs/react-native/installation"
+    description="Install the packages in your Expo or React Native app."
+  />
+  <Card
+    title="First Component"
+    href="/docs/react-native/first-component"
+    description="Add a switch and style its state."
+  />
+  <Card
+    title="Components"
+    href="/docs/react-native/components"
+    description="Every component's parts, and what to know about each on a phone."
+  />
+</Cards>
+
+## Coming from the Web
+
+If you already use `@ui-sdk/react`, most of what you know carries over: part names, options, callbacks with `details.cancel()`, and controllers. [Differences from Web](/docs/react-native/differences-from-web) lists what doesn't.

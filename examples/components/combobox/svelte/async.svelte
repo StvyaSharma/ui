@@ -73,7 +73,7 @@
   defaultQuery="the"
   filter={false}
   status={movies.state.status}
-  onQueryChange={(query) => movies.setQuery(query)}
+  onQueryChange={movies.setQuery}
 >
   <div data-slot="stack">
     <ComboboxLabel>Movie</ComboboxLabel>

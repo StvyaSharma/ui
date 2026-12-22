@@ -13,6 +13,7 @@ import {
 import * as React from "react"
 import { createRoot } from "react-dom/client"
 import {
+  nestedPopoverOptions,
   popoverContentOptions,
   popoverFixture,
   popoverOptions,
@@ -20,6 +21,7 @@ import {
 } from "tests/fixtures/popover.ts"
 
 const controller = createPopoverController()
+const nestedController = createPopoverController()
 
 const parts = popoverParts()
 
@@ -57,7 +59,10 @@ function Fixture() {
           </PopoverDescription>
           <label className="field">
             {popoverFixture.field}
-            <input defaultValue={popoverFixture.defaultValue} />
+            <input
+              defaultValue={popoverFixture.defaultValue}
+              autoFocus={parts.autoFocus}
+            />
           </label>
           <div className="actions">
             <button onClick={() => setAction("save")}>
@@ -90,8 +95,14 @@ function Fixture() {
             </Menu>
           )}
           {parts.nested && (
-            <Popover>
-              <PopoverTrigger>{popoverFixture.nested.trigger}</PopoverTrigger>
+            <Popover controller={nestedController} {...nestedPopoverOptions()}>
+              {parts.nestedTrigger ? (
+                <PopoverTrigger>{popoverFixture.nested.trigger}</PopoverTrigger>
+              ) : (
+                <button onClick={() => nestedController.open()}>
+                  {popoverFixture.nested.trigger}
+                </button>
+              )}
               <PopoverContent className="popup">
                 <PopoverTitle className="title">
                   {popoverFixture.nested.title}

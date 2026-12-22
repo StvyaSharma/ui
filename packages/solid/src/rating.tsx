@@ -7,7 +7,7 @@ import {
 } from "@ui-sdk/core/rating"
 import type { JSX } from "@solidjs/web"
 import { createContext, For, merge, omit, useContext } from "solid-js"
-import { joinField, useFieldControl } from "./field-context"
+import { joinField, useFieldControl, withLabel } from "./field-context"
 import { createParts, usePart, type PartProps } from "./use-primitive"
 
 const parts = createParts(rating, {})
@@ -43,6 +43,7 @@ function Rating(
     "name",
     "form",
     "loop",
+    "previewOnHover",
     "getValueLabel",
     "controller",
     "debug",
@@ -50,7 +51,7 @@ function Rating(
   )
   const stars = () => Array.from({ length: props.max ?? 5 }, (_, at) => at + 1)
   const step = () => props.step ?? 1
-  const root = merge(joinField(field, rest, "div"), {
+  const root = merge(joinField(field && withLabel(field, props), rest, "div"), {
     children: () => (
       <For each={stars()}>
         {(index) => (
@@ -98,13 +99,16 @@ function RatingItem(props: PartProps<"span", RatingItemState>) {
       {(score) => <RatingRadio value={String(score)} />}
     </For>
   )
-  const content = (state: RatingItemState) =>
-    [
-      typeof props.children === "function" && props.children.length > 0
-        ? props.children(state)
-        : props.children,
+  // Every read of a JSX children getter makes the icon again.
+  const content = (state: RatingItemState) => {
+    const children = props.children
+    return [
+      typeof children === "function" && children.length > 0
+        ? children(state)
+        : children,
       radios,
     ] as JSX.Element
+  }
   return usePart(
     rating,
     "item",

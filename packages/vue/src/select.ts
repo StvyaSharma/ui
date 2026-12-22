@@ -26,6 +26,8 @@ import {
   type ListHighlightDetails,
   type SelectController,
   type SelectDismissReason,
+  type SelectFinalFocus,
+  type SelectInitialFocus,
   type SelectOptions,
   type SelectOpenChangeReason,
   type SelectQueryChangeReason,
@@ -225,12 +227,11 @@ const Select = /* @__PURE__ */ renderless(
         learnLabels(select.api.internal, children)
         // A data select renders its list, unless the app placed a SelectContent:
         // in the markup, or inside a component of its own.
-        // Only a data one asks, so a composed one never renders again when its content mounts.
-        const own =
-          !props.items || placed() || hasChild(children, SelectContent)
         return [
           children,
-          props.items && !own && h(NotPlaced, () => h(SelectContent)),
+          props.items &&
+            !hasChild(children, SelectContent) &&
+            h(NotPlaced, { placed }, () => h(SelectContent)),
           h(FormInputs, { handle: select }),
         ]
       }
@@ -408,6 +409,8 @@ const SelectContent = withElement(
       arrowPadding: Number,
       anchor: [Object, String] as PropType<Anchor | string | null>,
       alignItemWithTrigger: optionalBoolean,
+      initialFocus: [String, Object, Function] as PropType<SelectInitialFocus>,
+      finalFocus: [String, Object, Function] as PropType<SelectFinalFocus>,
       keepMounted: optionalBoolean,
       container: containerProp,
     },
@@ -779,6 +782,8 @@ export type {
   SelectController,
   SelectDismissReason,
   SelectEmptyState,
+  SelectFinalFocus,
+  SelectInitialFocus,
   SelectInputState,
   SelectItemIconProps,
   SelectItemIconState,

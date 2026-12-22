@@ -7,6 +7,7 @@
  * @experimental
  */
 function clamp(value: number, min: number, max: number) {
+  "worklet"
   return Math.min(Math.max(value, min), max)
 }
 
@@ -15,6 +16,7 @@ function clamp(value: number, min: number, max: number) {
  * @experimental
  */
 function decimalsOf(value: number) {
+  "worklet"
   if (!Number.isFinite(value) || Number.isInteger(value)) {
     return 0
   }
@@ -28,6 +30,7 @@ function decimalsOf(value: number) {
  * @experimental
  */
 function roundTo(value: number, decimals: number) {
+  "worklet"
   return Number(value.toFixed(Math.min(decimals, 100)))
 }
 
@@ -35,6 +38,7 @@ function roundTo(value: number, decimals: number) {
 // so it's cut by significant digits: 123456788.99999999 is 123456789. Doubles
 // hold 15 digits exactly, so 98765432101.23 still counts its cents.
 function stepCount(distance: number, step: number) {
+  "worklet"
   return Number((distance / step).toPrecision(15))
 }
 
@@ -48,10 +52,12 @@ type StepRange = { min: number; max: number; step: number }
 // The step grid starts at `min` when it's finite, like a native range input,
 // and at 0 otherwise.
 function stepBase(range: StepRange) {
+  "worklet"
   return Number.isFinite(range.min) ? range.min : 0
 }
 
 function precisionOf(range: StepRange) {
+  "worklet"
   return Math.max(decimalsOf(range.step), decimalsOf(stepBase(range)))
 }
 
@@ -61,6 +67,7 @@ function precisionOf(range: StepRange) {
  * @experimental
  */
 function maxOnGrid(range: StepRange) {
+  "worklet"
   if (!Number.isFinite(range.max) || !(range.step > 0)) {
     return range.max
   }
@@ -75,6 +82,7 @@ function onGrid(
   range: StepRange,
   round: (steps: number) => number = Math.round
 ) {
+  "worklet"
   if (!(range.step > 0)) {
     return value
   }
@@ -87,6 +95,7 @@ function onGrid(
 
 // The nearest value on the step grid, within the bounds. Public as `scrubTo` without snap points.
 function snapToStep(value: number, range: StepRange) {
+  "worklet"
   if (!(range.step > 0)) {
     return clamp(value, range.min, range.max)
   }

@@ -73,7 +73,7 @@ function Example() {
       defaultQuery="the"
       filter={false}
       status={movies.status}
-      onQueryChange={(query) => movies.setQuery(query)}
+      onQueryChange={movies.setQuery}
     >
       <div data-slot="stack">
         <ComboboxLabel>Movie</ComboboxLabel>

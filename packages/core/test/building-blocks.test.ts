@@ -638,6 +638,66 @@ describe("bindPanel", () => {
     expect(el.hasAttribute("data-ending-style")).toBe(false)
     cleanup()
   })
+
+  function panelOf(
+    el: HTMLElement,
+    opening: "mount" | "animate",
+    state: { open: boolean; exiting: boolean }
+  ) {
+    const listeners = new Set<() => void>()
+    el.getAnimations = () => []
+    document.body.append(el)
+    const cleanup = bindPanel(el, {
+      size: () => {},
+      isOpen: () => state.open,
+      isExiting: () => state.exiting,
+      isFindable: () => false,
+      opening: () => opening,
+      reveal: () => {},
+      trigger: () => undefined,
+      subscribe: (listener) => (
+        listeners.add(listener),
+        () => listeners.delete(listener)
+      ),
+      settled: () => {},
+      exited: () => (state.exiting = false),
+    })
+    const change = (open: boolean, exiting = false) => {
+      Object.assign(state, { open, exiting })
+      listeners.forEach((listener) => listener())
+    }
+    return { change, cleanup }
+  }
+
+  test("a panel rendered hidden, opened and closed in one task, is hidden again", () => {
+    const el = document.createElement("div")
+    el.setAttribute("hidden", "")
+    const { change, cleanup } = panelOf(el, "animate", {
+      open: false,
+      exiting: false,
+    })
+    change(true)
+    expect(el.hasAttribute("hidden")).toBe(false)
+    change(false)
+    expect(el.getAttribute("hidden")).toBe("")
+    cleanup()
+    el.remove()
+  })
+
+  for (const opening of ["mount", "animate"] as const) {
+    test(`a panel rendered shown stays shown after its exit, for its framework to remove (${opening})`, () => {
+      const el = document.createElement("div")
+      const { change, cleanup } = panelOf(el, opening, {
+        open: opening === "mount",
+        exiting: false,
+      })
+      change(true)
+      change(false, true)
+      expect(el.hasAttribute("hidden")).toBe(false)
+      cleanup()
+      el.remove()
+    })
+  }
 })
 
 describe("animateOut", () => {
@@ -718,6 +778,57 @@ describe("animateOut", () => {
     el.remove()
   })
 
+  test("a settle started in script just before the timeline's time holds the exit", async () => {
+    vi.useFakeTimers()
+    const el = document.createElement("div")
+    const settle = {
+      pending: false,
+      startTime: 999,
+      timeline: { currentTime: 1000 },
+      finished: new Promise(() => {}),
+      effect: { getComputedTiming: () => ({ endTime: 500, localTime: 1 }) },
+    } as unknown as Animation
+    el.getAnimations = () => [settle]
+    document.body.append(el)
+    const done = vi.fn()
+    animateOut(el, done)
+    await vi.advanceTimersByTimeAsync(100)
+    expect(done).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(done).toHaveBeenCalledTimes(1)
+    vi.useRealTimers()
+    el.remove()
+  })
+
+  test("an animation paused inside, or running again after a pause, doesn't hold the exit", async () => {
+    vi.useFakeTimers()
+    const el = document.createElement("div")
+    const ran = {
+      startTime: null,
+      currentTime: 1500,
+      finished: new Promise(() => {}),
+      effect: { getComputedTiming: () => ({ endTime: 20_000, localTime: 0 }) },
+    }
+    const paused = { ...ran, playState: "paused", pending: false }
+    const resuming = { ...ran, playState: "running", pending: true }
+    const leaving = {
+      playState: "running",
+      pending: true,
+      startTime: null,
+      currentTime: 0,
+      finished: Promise.resolve(),
+    }
+    el.getAnimations = () =>
+      [paused, resuming, leaving] as unknown as Animation[]
+    document.body.append(el)
+    const done = vi.fn()
+    animateOut(el, done)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(done).toHaveBeenCalledTimes(1)
+    vi.useRealTimers()
+    el.remove()
+  })
+
   test("a paused animation inside doesn't hold the exit", async () => {
     vi.useFakeTimers()
     const el = document.createElement("div")
@@ -773,6 +884,17 @@ describe("animateOut", () => {
     animateOut(kept, () => {})
     await nextFrames(3)
     expect(kept.hasAttribute("inert")).toBe(true)
+  })
+
+  test("an exit stopped after it settles leaves inert as its owner last wrote it", async () => {
+    const el = animating()
+    el.setAttribute("inert", "")
+    const stop = animateOut(el, () => {})
+    await nextFrames(3)
+    expect(el.hasAttribute("inert")).toBe(true)
+    el.removeAttribute("inert")
+    stop()
+    expect(el.hasAttribute("inert")).toBe(false)
   })
 })
 

@@ -33,6 +33,7 @@ type SortableOptions = {
   orientation?: "horizontal" | "vertical" | "grid"
   group?: string[]
   preview?: boolean
+  step?: (commit: () => void) => void
 }
 type SortableState = {
   value: string[]
@@ -50,6 +51,7 @@ const sortable = definePrimitive({
     orientation: "string",
     group: "list",
     preview: "boolean",
+    step: "callback",
   },
   state: (options: SortableOptions): SortableState => ({
     value: options.value ?? options.defaultValue ?? [],
@@ -79,6 +81,7 @@ const sortable = definePrimitive({
         return group.includes(key) ? group : [key]
       },
       preview: context.options().preview,
+      step: context.options().step,
     })
     return { roving, reorder }
   },
@@ -445,20 +448,172 @@ describe("createReorder with the keyboard", () => {
     expect(rendered.every((order) => order[0] === "b")).toBe(true)
   })
 
-  test("a controlled list whose parent keeps the old value shows it again", async () => {
+  test("a controlled list whose parent keeps the old value shows it again a second later", async () => {
     const { instance, els, press, shownOrder } = render({
       value: ["a", "b", "c", "d"],
       onValueChange: () => {},
     })
     await tick()
-    els.get("a")!.focus()
-    press(" ")
-    press("ArrowDown")
-    press(" ")
+    vi.useFakeTimers()
+    try {
+      els.get("a")!.focus()
+      press(" ")
+      press("ArrowDown")
+      press(" ")
+      await vi.advanceTimersByTimeAsync(999)
+      expect(shownOrder()).toEqual(["b", "a", "c", "d"])
+      await vi.advanceTimersByTimeAsync(1)
+      expect(instance.get().moving).toBeNull()
+      expect(shownOrder()).toEqual(["a", "b", "c", "d"])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  test("an item dropped while its controlled value is on the way is put down, and picking it up again lasts past the wait", async () => {
+    const { instance, els, press } = render({
+      value: ["a", "b", "c", "d"],
+      onValueChange: () => {},
+    })
+    const order = () => instance.api.reorder.order(instance.get())
     await tick()
+    vi.useFakeTimers()
+    try {
+      els.get("a")!.focus()
+      press(" ")
+      press("ArrowDown")
+      press(" ")
+      await vi.advanceTimersByTimeAsync(500)
+      els.get("a")!.focus()
+      press("ArrowDown")
+      press("Escape")
+      expect(order()).toEqual(["b", "a", "c", "d"])
+      els.get("a")!.focus()
+      press(" ")
+      expect(instance.get().moving?.key).toBe("a")
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(instance.get().moving?.key).toBe("a")
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  test("an item dropped while its controlled value is on the way isn't moving, and the next move starts from the order on screen", async () => {
+    const onValueChange = vi.fn()
+    const { instance, els, press } = render({
+      value: ["a", "b", "c", "d"],
+      onValueChange,
+    })
+    const { reorder } = instance.api
     await tick()
-    expect(instance.get().moving).toBeNull()
-    expect(shownOrder()).toEqual(["a", "b", "c", "d"])
+    vi.useFakeTimers()
+    try {
+      els.get("a")!.focus()
+      press(" ")
+      press("ArrowDown")
+      press(" ")
+      expect(reorder.order(instance.get())).toEqual(["b", "a", "c", "d"])
+      expect(reorder.moving(instance.get(), "a")).toBe(false)
+      expect(reorder.dragging(instance.get(), "a")).toBe(false)
+      await vi.advanceTimersByTimeAsync(100)
+      els.get("a")!.focus()
+      press(" ")
+      expect(reorder.moving(instance.get(), "a")).toBe(true)
+      press("ArrowDown")
+      press(" ")
+      expect(onValueChange.mock.calls.at(-1)![0]).toEqual(["b", "c", "a", "d"])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  test("a second drop during a save keeps its order on screen while the first drop's value arrives", async () => {
+    const onValueChange = vi.fn()
+    const { instance, els, press, shownOrder } = render({
+      value: ["a", "b", "c", "d"],
+      onValueChange,
+    })
+    const { reorder } = instance.api
+    await tick()
+    vi.useFakeTimers()
+    try {
+      els.get("a")!.focus()
+      press(" ")
+      press("ArrowDown")
+      press(" ")
+      await vi.advanceTimersByTimeAsync(100)
+      els.get("c")!.focus()
+      press(" ")
+      press("ArrowUp")
+      press(" ")
+      const [[first], [second]] = onValueChange.mock.calls
+      expect(second).toEqual(["b", "c", "a", "d"])
+      instance.setOptions({ value: [...first], onValueChange })
+      await vi.advanceTimersByTimeAsync(100)
+      expect(reorder.order(instance.get())).toEqual(second)
+      expect(shownOrder()).toEqual(second)
+      instance.setOptions({ value: [...second], onValueChange })
+      await vi.advanceTimersByTimeAsync(0)
+      expect(instance.get().moving).toBeNull()
+      expect(shownOrder()).toEqual(second)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  test("a pickup during two drops' saves keeps the order on screen when the first drop's value arrives", async () => {
+    const onValueChange = vi.fn()
+    const { instance, els, press } = render({
+      value: ["a", "b", "c", "d"],
+      onValueChange,
+    })
+    const { reorder } = instance.api
+    await tick()
+    vi.useFakeTimers()
+    try {
+      els.get("a")!.focus()
+      press(" ")
+      press("ArrowDown")
+      press(" ")
+      await vi.advanceTimersByTimeAsync(100)
+      els.get("c")!.focus()
+      press(" ")
+      press("ArrowUp")
+      press(" ")
+      await vi.advanceTimersByTimeAsync(100)
+      els.get("d")!.focus()
+      press(" ")
+      const [[first]] = onValueChange.mock.calls
+      instance.setOptions({ value: [...first], onValueChange })
+      expect(instance.get().moving?.key).toBe("d")
+      expect(reorder.order(instance.get())).toEqual(["b", "c", "a", "d"])
+      press("ArrowUp")
+      press(" ")
+      expect(onValueChange.mock.calls.at(-1)![0]).toEqual(["b", "c", "d", "a"])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  test("a list destroyed while its dropped draft waits leaves its store alone", async () => {
+    const { instance, els, press } = render({
+      value: ["a", "b", "c", "d"],
+      onValueChange: () => {},
+    })
+    await tick()
+    vi.useFakeTimers()
+    try {
+      els.get("a")!.focus()
+      press(" ")
+      press("ArrowDown")
+      press(" ")
+      const dropped = instance.get().moving
+      instance.destroy()
+      vi.advanceTimersByTime(1000)
+      expect(instance.get().moving).toBe(dropped)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   test("a controlled list whose new value also drops an item lets go of the dropped one", async () => {
@@ -639,6 +794,130 @@ describe("createReorder with a pointer", () => {
         "keydown",
       ])
     )
+  })
+})
+
+describe("createReorder with step", () => {
+  function recordSteps(view: () => ReturnType<typeof render>) {
+    const steps: { before: string[]; after: string[] }[] = []
+    const shown = () => {
+      const { instance } = view()
+      return instance.api.reorder.order(instance.get())
+    }
+    const step = (commit: () => void) => {
+      const before = shown()
+      commit()
+      steps.push({ before, after: shown() })
+    }
+    return { steps, step }
+  }
+
+  test("each keyboard pickup, move and drop runs once in step, and commit writes it", async () => {
+    const { steps, step } = recordSteps(() => view)
+    const onValueChange = vi.fn()
+    const view = render({
+      defaultValue: ["a", "b", "c", "d"],
+      onValueChange,
+      step,
+    })
+    await tick()
+    view.els.get("a")!.focus()
+    view.press(" ")
+    view.press("ArrowDown")
+    view.press("ArrowDown")
+    view.press(" ")
+    expect(steps).toEqual([
+      { before: ["a", "b", "c", "d"], after: ["a", "b", "c", "d"] },
+      { before: ["a", "b", "c", "d"], after: ["b", "a", "c", "d"] },
+      { before: ["b", "a", "c", "d"], after: ["b", "c", "a", "d"] },
+      { before: ["b", "c", "a", "d"], after: ["b", "c", "a", "d"] },
+    ])
+    expect(onValueChange).toHaveBeenCalledTimes(1)
+    expect(view.instance.get()).toMatchObject({
+      value: ["b", "c", "a", "d"],
+      moving: null,
+    })
+  })
+
+  test("Escape puts the item back in one step", async () => {
+    const { steps, step } = recordSteps(() => view)
+    const view = render({ defaultValue: ["a", "b", "c", "d"], step })
+    await tick()
+    view.els.get("a")!.focus()
+    view.press(" ")
+    view.press("ArrowDown")
+    view.press("Escape")
+    expect(steps.at(-1)).toEqual({
+      before: ["b", "a", "c", "d"],
+      after: ["a", "b", "c", "d"],
+    })
+    expect(steps).toHaveLength(3)
+  })
+
+  test("a refused drop goes back in its one step", async () => {
+    const { steps, step } = recordSteps(() => view)
+    const view = render({
+      defaultValue: ["a", "b", "c", "d"],
+      onValueChange: (_value, details) => details.cancel(),
+      step,
+    })
+    await tick()
+    view.els.get("a")!.focus()
+    view.press(" ")
+    view.press("ArrowDown")
+    view.press(" ")
+    expect(steps).toHaveLength(3)
+    expect(steps.at(-1)!.after).toEqual(["a", "b", "c", "d"])
+  })
+
+  test("a controlled list's new value arriving after the drop runs no step", async () => {
+    const { steps, step } = recordSteps(() => view)
+    const onValueChange = (value: string[]) =>
+      queueMicrotask(() =>
+        view.instance.setOptions({ value, onValueChange, step })
+      )
+    const view = render({ value: ["a", "b", "c", "d"], onValueChange, step })
+    await tick()
+    view.els.get("a")!.focus()
+    view.press(" ")
+    view.press("ArrowDown")
+    view.press(" ")
+    expect(steps).toHaveLength(3)
+    await tick()
+    expect(view.instance.get()).toMatchObject({
+      value: ["b", "a", "c", "d"],
+      moving: null,
+    })
+    expect(steps).toHaveLength(3)
+  })
+
+  test("each pointer move runs in step, and the drop lets go of --drag-x and --drag-y inside its step", async () => {
+    const offsets: string[] = []
+    let calls = 0
+    const view = render({
+      defaultValue: ["a", "b", "c", "d"],
+      step: (commit) => {
+        calls++
+        offsets.push(view.els.get("a")!.style.getPropertyValue("--drag-y"))
+        commit()
+        offsets.push(view.els.get("a")!.style.getPropertyValue("--drag-y"))
+      },
+    })
+    stackRects(view.list)
+    await tick()
+    pointer("pointerdown", { target: view.els.get("a"), x: 10, y: 20 })
+    pointer("pointermove", { x: 10, y: 70 })
+    await frame()
+    await tick()
+    await frame()
+    expect(calls).toBe(2)
+    pointer("pointerup", { x: 10, y: 70 })
+    expect(calls).toBe(3)
+    expect(offsets.slice(-2)).toEqual(["10px", ""])
+    expect(view.instance.get()).toMatchObject({
+      value: ["b", "a", "c", "d"],
+      moving: null,
+    })
   })
 })
 

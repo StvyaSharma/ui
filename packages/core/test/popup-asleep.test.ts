@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, test } from "vitest"
+import { afterEach, describe, expect, test, vi } from "vitest"
 import { collapsible } from "../src/components/collapsible/collapsible"
 import { alertDialog, dialog } from "../src/components/dialog/dialog"
 import { drawer } from "../src/components/drawer/drawer"
@@ -176,6 +176,21 @@ describe("closed popups stay asleep until used", () => {
     await Promise.resolve()
     expect(attrs(trigger)["aria-keyshortcuts"]).toBe("Meta+S")
     expect(asleep(trigger)).toBe(true)
+  })
+
+  test("a closed tooltip's content reads no styles unless a part of it is hidden", () => {
+    const plain = document.body.appendChild(document.createElement("div"))
+    plain.innerHTML = "Save <kbd>S</kbd>"
+    const read = vi.spyOn(window, "getComputedStyle")
+    bind(tooltip({ id: "tip" }).part("content"), plain)
+    expect(read).not.toHaveBeenCalled()
+    read.mockRestore()
+    expect(plain.hasAttribute("aria-label")).toBe(false)
+
+    const keys = document.body.appendChild(document.createElement("div"))
+    keys.innerHTML = 'Save <kbd aria-hidden="true">S</kbd>'
+    bind(tooltip({ id: "tip-keys" }).part("content"), keys)
+    expect(keys.getAttribute("aria-label")).toBe("Save")
   })
 
   test("a shortcut part inherits its trigger's shortcut while asleep", () => {

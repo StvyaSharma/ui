@@ -6,6 +6,7 @@ import {
   lastAction,
   menuNamed,
   opacityOf,
+  pageNow,
   slowTransitions,
   test,
   transitionedIn,
@@ -14,7 +15,9 @@ import {
 import {
   addScroller,
   composingEscape,
+  dropFocus,
   emulateAndroidBack,
+  holdsFocus,
   moveIntoShadowRoot,
   openCloseWatchers,
   pressBack,
@@ -60,6 +63,15 @@ test.describe("trigger", () => {
     await page.getByRole("button", { name: "File" }).click()
     await expect(menuNamed(page, "File")).toBeVisible()
     await expect.poll(() => focusIsWithin(page, "menu")).toBe(true)
+  })
+
+  test("focus stays in the menu when its focused element leaves the page", async ({
+    page,
+  }) => {
+    await page.getByRole("button", { name: "File" }).click()
+    await dropFocus(menuNamed(page, "File"), "remove")
+    await expect.poll(() => focusIsWithin(page, "menu")).toBe(true)
+    await expect(menuNamed(page, "File")).toBeVisible()
   })
 
   test("click on the open trigger closes the menu", async ({ page }) => {
@@ -361,6 +373,18 @@ test.describe("dismissal", () => {
     await expect(menuNamed(page, "File")).toBeHidden()
   })
 
+  test("a press on empty space returns focus to the trigger", async ({
+    page,
+  }) => {
+    const trigger = page.getByRole("button", { name: "File" })
+    await trigger.focus()
+    await page.keyboard.press("Enter")
+    await expect(page.getByRole("menuitem", { name: "New file" })).toBeFocused()
+    await page.mouse.click(5, 5)
+    await expect(menuNamed(page, "File")).toBeHidden()
+    await expect(trigger).toBeFocused()
+  })
+
   test(
     "Escape while an input method is composing text leaves the menu open",
     { tag: "@enhancement" },
@@ -484,6 +508,17 @@ test.describe("submenu", () => {
     )
   }
 
+  test("focus stays in the submenu when its focused element leaves the page", async ({
+    page,
+  }) => {
+    await page.keyboard.press("ArrowRight")
+    await expect(page.getByRole("menuitem", { name: "Email" })).toBeFocused()
+    const submenu = menuNamed(page, "Share")
+    await dropFocus(submenu, "remove")
+    await expect.poll(() => holdsFocus(submenu)).toBe(true)
+    await expect(submenu).toBeVisible()
+  })
+
   test("ArrowLeft closes the submenu and returns focus to its trigger", async ({
     page,
   }) => {
@@ -575,12 +610,13 @@ test.describe("submenu with a pointer", () => {
     )
   })
 
-  test("resting on a sibling item on the way to the submenu moves to it once the safe area expires", async ({
+  test("resting on a sibling item on the way to the submenu moves to it after 100ms", async ({
     page,
     open,
   }) => {
     await page.clock.install()
     await open("menu")
+    await page.clock.pauseAt((await pageNow(page)) + 1000)
     await page.getByRole("button", { name: "File" }).click()
     const share = (await page
       .getByRole("menuitem", { name: "Share" })
@@ -597,10 +633,12 @@ test.describe("submenu with a pointer", () => {
     await page.mouse.move(box.x + box.width - 4, box.y + box.height / 2, {
       steps: 4,
     })
-    await expect(menuNamed(page, "Share")).toBeVisible()
+    await page.clock.runFor(90)
+    await expect(remove).not.toBeFocused()
+    await page.clock.runFor(60)
+    await expect(remove).toBeFocused()
     await page.clock.runFor(300)
     await expect(menuNamed(page, "Share")).toBeHidden()
-    await expect(remove).toBeFocused()
   })
 
   test("moving to a sibling item closes the submenu", async ({ page }) => {

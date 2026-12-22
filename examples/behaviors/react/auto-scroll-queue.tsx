@@ -67,7 +67,7 @@ const upNext = definePrimitive({
     }
   },
   slots: (slot) => ({
-    root: slot<{}, { order: string[] }>({
+    root: slot<object, { order: string[] }>({
       state: (state, { api }) => ({ order: api.reorder.order(state) }),
     }),
     list: slot({
@@ -81,7 +81,7 @@ const upNext = definePrimitive({
       attrs: (state, part) => ({
         role: "option",
         "aria-roledescription": "sortable item",
-        "aria-selected": String(state.moving?.key === part.key),
+        "aria-selected": String(part.api.reorder.moving(state, part.key)),
         tabindex: part.api.roving.tabIndex(state, part),
         "data-dragging": part.api.reorder.dragging(state, part.key)
           ? ""

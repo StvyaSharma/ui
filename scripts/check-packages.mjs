@@ -20,6 +20,8 @@
 // entry whose `types` file isn't in the tarball is listed with that path: a
 // build that stopped or a wrong `publishConfig.exports` path, which look the
 // same from here.
+// React Native's entries resolve core through its `react-native` condition, with a
+// newer React than the workspace's.
 // Node then imports every core, React and Vue entry, as an app's server would.
 // Every relative import in a packed module must name a file, since Node's
 // loader takes neither a folder nor a path without its extension. That covers
@@ -99,6 +101,21 @@ const compilerOptions = {
 // Node. Their tools' own declarations aren't clean without `skipLibCheck`,
 // which those apps set, so only errors in ui-sdk's files count.
 const toolOptions = { ...compilerOptions, lib: ["es2022"], types: ["node"] }
+// React Native's own declarations aren't clean without `skipLibCheck` either.
+const nativeOptions = {
+  ...compilerOptions,
+  jsx: "react-jsx",
+  customConditions: ["react-native"],
+}
+// React Native needs a newer React than the workspace's, so its package gets its own copies.
+const nativePeers = [
+  "react",
+  "react-native",
+  "@types/react",
+  "react-native-gesture-handler",
+  "react-native-reanimated",
+  "react-native-worklets",
+]
 const frameworkOptions = {
   // Core's consumers ship primitives, so their declarations have to emit too.
   core: { declaration: true, emitDeclarationOnly: true },
@@ -147,14 +164,18 @@ const appPaths = new RegExp(`${escapedApp}/[^'"\\s]+`, "g")
 let errorCount = 0
 let missingCount = 0
 try {
-  for (const peer of peers) {
-    const link = path.join(app, "node_modules", peer)
-    mkdirSync(path.dirname(link), { recursive: true })
-    symlinkSync(path.join(root, "node_modules", peer), link, "dir")
-  }
+  linkPeers(peers, root, app)
   // Every package goes in first, since each one's declarations and
   // consumers can import any other.
   const manifests = new Map(names.map((name) => [name, install(name)]))
+  // Beside its declarations, and beside the app files that import them.
+  for (const folder of ["node_modules/@ui-sdk/react-native", "react-native"]) {
+    linkPeers(
+      nativePeers,
+      path.join(root, "packages/react-native"),
+      path.join(app, folder)
+    )
+  }
   const reported = new Set()
   for (const [name, manifest] of manifests) {
     const found = checkPackage(name, manifest, manifests, reported)
@@ -176,6 +197,19 @@ if (errorCount || missingCount) {
 console.log(
   "\nEvery packed entry typechecks, every relative import names a file, and every core, React and Vue entry imports in Node."
 )
+
+function linkPeers(names, from, to) {
+  for (const name of names) {
+    const link = path.join(to, "node_modules", name)
+    mkdirSync(path.dirname(link), { recursive: true })
+    const own = path.join(from, "node_modules", name)
+    symlinkSync(
+      existsSync(own) ? own : path.join(root, "node_modules", name),
+      link,
+      "dir"
+    )
+  }
+}
 
 // Packs a package as it's published and unpacks it into the app's node_modules.
 function install(name) {
@@ -221,13 +255,20 @@ function checkPackage(name, manifest, manifests, reported) {
   const checks = [
     writeEntryImports(name, manifest.name, subpaths, "entries.ts"),
     ...consumers,
-  ].map((file) => typecheck(name, file))
+  ].map((file) =>
+    name === "react-native"
+      ? typecheckOurs(file, nativeOptions)
+      : typecheck(name, file)
+  )
   if (name === "angular") {
     checks.push(...consumers.map(typecheckTemplates))
   }
   if (tools.length) {
     checks.push(
-      typecheckTool(writeEntryImports(name, manifest.name, tools, "tools.ts"))
+      typecheckOurs(
+        writeEntryImports(name, manifest.name, tools, "tools.ts"),
+        toolOptions
+      )
     )
   }
   let repeated = 0
@@ -316,6 +357,12 @@ function findBundledSiblings(name, manifest) {
     )
 }
 
+function packedFiles(packageDir) {
+  return readdirSync(packageDir, { recursive: true }).filter(
+    (file) => !file.startsWith("node_modules")
+  )
+}
+
 // Each `@ui-sdk` module the package's declarations import that isn't an entry
 // of its package, once per file.
 function findUnpublishedImports(name, manifest, manifests) {
@@ -329,7 +376,7 @@ function findUnpublishedImports(name, manifest, manifests) {
     /(?:\bfrom\s*|\bimport\s*\(\s*)["'](@ui-sdk\/[^/"']+)(\/[^"']+)?["']/g
   const packageDir = path.join(app, "node_modules", manifest.name)
   const problems = new Set()
-  for (const file of readdirSync(packageDir, { recursive: true })) {
+  for (const file of packedFiles(packageDir)) {
     if (!file.endsWith(".d.ts")) {
       continue
     }
@@ -352,7 +399,7 @@ function findUnresolvedImports(name, manifest) {
     /(?:\bfrom\s*|\bimport\s*\(?\s*)["'](\.{1,2}\/[^"']+)["']/g
   const packageDir = path.join(app, "node_modules", manifest.name)
   const problems = new Set()
-  for (const file of readdirSync(packageDir, { recursive: true })) {
+  for (const file of packedFiles(packageDir)) {
     if (!/\.(m?js|jsx|svelte)$/.test(file)) {
       continue
     }
@@ -468,11 +515,9 @@ function typecheckTemplates(file) {
   return [...errors, ...diagnostics]
 }
 
-function typecheckTool(file) {
-  const { options, errors } = ts.convertCompilerOptionsFromJson(
-    toolOptions,
-    app
-  )
+// Typechecks a file, keeping only the errors in it and in ui-sdk's packages.
+function typecheckOurs(file, json) {
+  const { options, errors } = ts.convertCompilerOptionsFromJson(json, app)
   const ours = path.join(app, "node_modules/@ui-sdk/")
   return [
     ...errors,

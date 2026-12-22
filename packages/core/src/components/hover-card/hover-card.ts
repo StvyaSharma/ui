@@ -269,7 +269,7 @@ const hoverCardPrimitive = /* @__PURE__ */ definePrimitive({
           styleReset.prepareClient("hover-card", "content")
           preparePosition()
           // Focus that wakes it opens it only from the keyboard, which this tells from the start.
-          trackInput()
+          trackInput(el)
           const unbind = bindTrigger(store, key, (leaving) =>
             nextAsleep(part, "trigger", leaving)
           )

@@ -10,7 +10,8 @@ import { setStyle, writeStyle } from "../platform/style"
 import type { Layer } from "../platform/layers"
 import type { Popup } from "./popup"
 import type { SheetConfig } from "./presentation"
-import { attachSheet, parentSheet, sheetLayers, type Sheet } from "./sheet"
+import { attachSheet, type Sheet } from "./sheet"
+import { parentSheet, sheetLayers } from "./sheet-layers"
 import { prepareVariables } from "./sheet-effects"
 
 // The dim is the viewport's `::backdrop`: black at 0.2, like iOS, unless the
@@ -78,7 +79,7 @@ function presentSheet(el: HTMLElement, popup: Popup, config: SheetConfig) {
   if (config.drillIn) {
     return drillIn(el, popup, config)
   }
-  const host = el.parentElement
+  const host = config.host?.() ?? el.parentElement
   if (!host) {
     return
   }

@@ -149,12 +149,121 @@
       "count": 1
     }
   },
-  "packages/react/src/async-options.ts": {
+  "packages/react-native/src/autocomplete.tsx": {
     "react-hooks/refs": {
       "count": 1
     }
   },
-  "packages/react/src/children.ts": {
+  "packages/react-native/src/carousel.tsx": {
+    "react-hooks/immutability": {
+      "count": 2
+    },
+    "react-hooks/refs": {
+      "count": 3
+    }
+  },
+  "packages/react-native/src/color-picker.tsx": {
+    "react-hooks/refs": {
+      "count": 2
+    }
+  },
+  "packages/react-native/src/combobox.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "packages/react-native/src/date-picker.tsx": {
+    "react-hooks/refs": {
+      "count": 2
+    }
+  },
+  "packages/react-native/src/drag.ts": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "packages/react-native/src/drawer-sheet.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "packages/react-native/src/gesture-touches.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "packages/react-native/src/image-cropper.tsx": {
+    "react-hooks/immutability": {
+      "count": 1
+    },
+    "react-hooks/refs": {
+      "count": 5
+    }
+  },
+  "packages/react-native/src/list-parts.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "packages/react-native/src/menu.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "packages/react-native/src/popup-parts.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "packages/react-native/src/popup.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "packages/react-native/src/resizable.tsx": {
+    "react-hooks/refs": {
+      "count": 3
+    }
+  },
+  "packages/react-native/src/search-popup.tsx": {
+    "react-hooks/refs": {
+      "count": 3
+    }
+  },
+  "packages/react-native/src/segmented-input.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "packages/react-native/src/select.tsx": {
+    "react-hooks/refs": {
+      "count": 2
+    }
+  },
+  "packages/react-native/src/slider.tsx": {
+    "react-hooks/refs": {
+      "count": 4
+    }
+  },
+  "packages/react-native/src/toast-swipe.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "packages/react-native/src/tooltip.tsx": {
+    "react-hooks/refs": {
+      "count": 2
+    }
+  },
+  "packages/react-native/src/use-primitive.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    },
+    "react-hooks/rules-of-hooks": {
+      "count": 2
+    }
+  },
+  "packages/react/src/async-options.ts": {
     "react-hooks/refs": {
       "count": 1
     }

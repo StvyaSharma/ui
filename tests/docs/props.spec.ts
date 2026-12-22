@@ -67,6 +67,9 @@ const components: Record<string, Component> = {
       toasts: "ToastRegionState",
       // Only changes the words of the polite pending announcement. Button's pending examples show it.
       pendingAnnouncement: "ToastRegionOptions",
+      // Turning a pause off doesn't show in a preview. The page describes both under Duration.
+      pauseOnHover: "ToastRegionOptions",
+      pauseOnWindowBlur: "ToastRegionOptions",
     },
   },
   toaster: {
@@ -265,11 +268,13 @@ const components: Record<string, Component> = {
     types: [
       "DialogOptions",
       "DialogTriggerProps",
+      "DialogViewportProps",
       "DialogContentProps",
       "DialogCloseProps",
       "DialogShortcutProps",
       "DialogTriggerState",
       "DialogBackdropState",
+      "DialogViewportState",
       "DialogContentState",
       "DialogCloseState",
       "DialogShortcutState",
@@ -643,6 +648,10 @@ const components: Record<string, Component> = {
       "ToggleIconProps",
       "ToggleIconState",
     ],
+    allowed: {
+      // Set by `pressed="mixed"`, which the Mixed section shows. It's the state's `data-mixed`.
+      mixed: "ToggleState",
+    },
   },
   "toggle group": {
     source: "toggle/toggle-group.ts",
@@ -663,6 +672,17 @@ const components: Record<string, Component> = {
       "ToolbarInputState",
       "ToolbarGroupState",
       "ToolbarSeparatorState",
+    ],
+  },
+  stepper: {
+    source: "stepper/stepper.ts",
+    examples: "stepper",
+    types: [
+      "StepperOptions",
+      "StepperItemProps",
+      "StepperPanelProps",
+      "StepperState",
+      "StepperItemState",
     ],
   },
   timeline: {
@@ -764,6 +784,8 @@ const components: Record<string, Component> = {
       form: "RatingOptions",
       // Rating numbers its stars itself, so no example needs the number.
       index: "RatingItemState",
+      // On by default. The Preview section says how to turn it off.
+      previewOnHover: "RatingOptions",
     },
   },
   "segmented-control": {

@@ -1,11 +1,13 @@
-// Enter and exit animations without a framework. The popup gets
-// data-starting-style for its first frame and data-ending-style while it
-// animates out. Unmounting waits for every running animation, with a timeout
-// from the computed durations so an infinite or stuck animation cannot block it.
+// Enter and exit animations without a framework: data-starting-style for the
+// first frame, data-ending-style while animating out, from animateOut and from
+// a part's attrs (exitAttrs). Unmounting waits for them, with a timeout.
 import { dev, measured } from "#dev"
 import { entering } from "../platform/style"
 
 const pendingResets = new WeakMap<HTMLElement, () => void>()
+const starting = new Map<HTMLElement, number>()
+let changes: MutationRecord[] = []
+let watcher: MutationObserver | undefined
 
 /**
  * Starts an element's enter animation: `data-starting-style` for its first
@@ -19,19 +21,22 @@ function animateIn(el: HTMLElement, done?: () => void) {
   // An element already shown would transition to its starting style and back,
   // so it jumps there with what's inside it, like an icon's path. Anything
   // already moving eases back instead. jsdom has no getAnimations.
-  const running = entering.delete(el)
-    ? []
-    : el.getAnimations?.({ subtree: true }).filter(isTransition)
-  const settled = running?.every((animation) => targetOf(animation) !== el)
-  el.setAttribute("data-starting-style", "")
-  if (running && settled) {
-    for (const animation of el.getAnimations?.({ subtree: true }) ?? []) {
-      if (
-        isTransition(animation) &&
-        !running.some((moving) => continues(animation, moving))
-      ) {
-        animation.finish()
-      }
+  if (entering.delete(el)) {
+    el.setAttribute("data-starting-style", "")
+    queueStart(el)
+  } else {
+    const running = el.getAnimations?.({ subtree: true }).filter(isTransition)
+    el.setAttribute("data-starting-style", "")
+    if (running?.every((animation) => targetOf(animation) !== el)) {
+      finishAll(
+        el
+          .getAnimations({ subtree: true })
+          .filter(
+            (animation): animation is CSSTransition =>
+              isTransition(animation) &&
+              !running.some((moving) => continues(animation, moving))
+          )
+      )
     }
   }
   let stopWaiting: (() => void) | undefined
@@ -46,10 +51,86 @@ function animateIn(el: HTMLElement, done?: () => void) {
       }))
   )
   return () => {
+    starting.delete(el)
     cancelAnimationFrame(frame)
     clearTimeout(timer)
     stopWaiting?.()
     el.removeAttribute("data-starting-style")
+  }
+}
+
+// Elements that mount together, like the checked items of a menu that opens,
+// flush style once, after the calls of this task and before any frame. A change
+// inside one after its call, like an item highlighted as it opens, still plays.
+function queueStart(el: HTMLElement) {
+  const Observer = el.ownerDocument?.defaultView?.MutationObserver
+  if (!Observer) {
+    return finishAll(startedIn(el, 0, new Map()))
+  }
+  if (!starting.size) {
+    queueMicrotask(jumpToStart)
+  }
+  watcher ??= new Observer((records) => changes.push(...records))
+  record()
+  watcher.observe(el, { attributes: true, childList: true, subtree: true })
+  starting.set(el, changes.length)
+}
+
+function record() {
+  changes.push(...(watcher?.takeRecords() ?? []))
+}
+
+// Each node changed in this task, with when it last changed.
+function changedAtNow() {
+  record()
+  const changedAt = new Map<Node, number>()
+  changes.forEach((change, index) => {
+    const nodes =
+      change.type === "attributes" ? [change.target] : change.addedNodes
+    nodes.forEach((node) => changedAt.set(node, index))
+  })
+  return changedAt
+}
+
+function jumpToStart() {
+  const changedAt = changedAtNow()
+  watcher?.disconnect()
+  // A new one each batch, so it never keeps a window that's gone, like a removed iframe's.
+  watcher = undefined
+  const started = [...starting].map(([el, since]) =>
+    startedIn(el, since, changedAt)
+  )
+  starting.clear()
+  changes = []
+  started.forEach(finishAll)
+}
+
+// The transitions an element's starting style began: all but those on a node
+// that changed after its call, or inside one.
+function startedIn(
+  el: HTMLElement,
+  since: number,
+  changedAt: Map<Node, number>
+) {
+  return (el.getAnimations?.({ subtree: true }) ?? []).filter(
+    (animation): animation is CSSTransition => {
+      let node: Node | null | undefined = targetOf(animation)
+      for (; node && node !== el; node = node.parentNode) {
+        if ((changedAt.get(node) ?? -1) >= since) {
+          return false
+        }
+      }
+      return isTransition(animation)
+    }
+  )
+}
+
+function finishAll(animations: CSSTransition[]) {
+  for (const animation of animations) {
+    // A transition with an infinite end or no playback rate can't finish.
+    try {
+      animation.finish()
+    } catch {}
   }
 }
 
@@ -121,24 +202,41 @@ function remaining(animations: Animation[]) {
     if (!timing || !Number.isFinite(end)) {
       continue
     }
-    longestLeft = Math.max(longestLeft, end - (Number(timing.localTime) || 0))
+    const left = end - (Number(timing.localTime) || 0)
+    longestLeft = Math.max(longestLeft, left + (isHeld(animation) ? held : 0))
   }
   return longestLeft
 }
+
+// An animation held paused at its start until a first frame, like a sheet's
+// open, hasn't started yet: it may start as late as a slow first frame.
+const held = 1000
+
+const isHeld = (animation: Animation) =>
+  animation.playState === "paused" &&
+  animation.startTime === null &&
+  !Number(animation.currentTime)
 
 // A scroll-driven animation runs on its scroller's timeline, so it has no end in time.
 const onClock = (animation: Animation) =>
   !animation.timeline || !("source" in animation.timeline)
 
-// Only what an exit starts holds it. One it starts in script, like a sheet's
-// settle, starts no earlier than this frame; a progress bar inside started
-// before, or is paused. An enter reads a frame late, so keeps them all.
+// A bar paused under the pointer has no start time either, nor has one the
+// exit lets run again, but it has run already. Neither is the exit's.
+const pausedBefore = (animation: Animation) =>
+  animation.playState === "paused" ||
+  (animation.pending && Number(animation.currentTime) > 0)
+
+// Only what an exit starts holds it: one started in script, like a sheet's
+// settle, starts this frame, though WebKit's clock can read just past it; a
+// progress bar inside started before, or is paused. An enter, a frame late, keeps all.
 const startsNow = (animation: Animation) =>
   onClock(animation) &&
-  animation.playState !== "paused" &&
+  !pausedBefore(animation) &&
   (animation.pending ||
     typeof animation.startTime !== "number" ||
-    animation.startTime >= Number(animation.timeline?.currentTime ?? Infinity))
+    animation.startTime + 2 >=
+      Number(animation.timeline?.currentTime ?? Infinity))
 
 function whenFinished(
   el: HTMLElement,
@@ -192,8 +290,9 @@ function writeOpen(el: HTMLElement, open: boolean) {
  * it animates out, then `done`, once every running animation has finished or
  * a timeout from the computed durations has passed. Unmount the element in
  * `done`: after an animation it keeps `data-ending-style` until then, and
- * loses it and `inert` two frames later if it stays mounted. Returns a
- * cleanup that stops it.
+ * loses it and `inert` two frames later if it stays mounted. Keep the part
+ * rendered with its closed state until `done`, so a framework render before
+ * then doesn't bring back its open look. Returns a cleanup that stops it.
  * @stable
  */
 function animateOut(el: HTMLElement, done: () => void) {
@@ -224,11 +323,23 @@ function animateOutTogether(els: HTMLElement[], done: () => void) {
   return () => stops.forEach((stop) => stop())
 }
 
+// A part rendered while it animates out carries the ending style, so a
+// framework that renders a controlled change before the instance hears it,
+// like React, commits it with the state that starts the exit.
+const exitAttrs = (exiting: boolean) => ({
+  "data-ending-style": exiting ? "" : undefined,
+})
+
 function exit(
   el: HTMLElement,
   finished: (settle: (animated: boolean) => void, animated: boolean) => void
 ) {
   pendingResets.get(el)?.()
+  const since = starting.get(el)
+  if (since !== undefined) {
+    starting.delete(el)
+    finishAll(startedIn(el, since, changedAtNow()))
+  }
   el.removeAttribute("data-starting-style")
   el.setAttribute("data-ending-style", "")
   const wasInert = el.hasAttribute("inert")
@@ -242,7 +353,14 @@ function exit(
   const owner = Observer && new Observer(() => (written = true))
   owner?.observe(el, { attributeFilter: ["inert"] })
   let frame = 0
+  let isReset = false
+  // Stopped after it settled, as a reopen does, it leaves `inert` to the owner,
+  // whose writes since then nothing observed.
   const reset = () => {
+    if (isReset) {
+      return
+    }
+    isReset = true
     cancelAnimationFrame(frame)
     pendingResets.delete(el)
     el.removeAttribute("data-ending-style")
@@ -274,4 +392,11 @@ function exit(
   }
 }
 
-export { animateEntering, animateIn, animateOut, animateOutTogether, writeOpen }
+export {
+  animateEntering,
+  animateIn,
+  animateOut,
+  animateOutTogether,
+  exitAttrs,
+  writeOpen,
+}

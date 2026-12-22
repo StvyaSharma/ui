@@ -20,6 +20,7 @@ import type { SheetPhysics } from "../../foundation/motion/physics"
 import { projectDistance } from "../../foundation/motion/projection"
 import { settleTime, solveSpring } from "../../foundation/motion/spring"
 import { createVelocityTracker } from "../../foundation/motion/velocity"
+import { createWheelRest } from "../../foundation/motion/wheel-rest"
 import { clamp } from "../../foundation/number/steps"
 import { nearestPage } from "./carousel-layout"
 import { on } from "../../foundation/kernel/events"
@@ -88,6 +89,9 @@ function createCarouselMotion(options: CarouselMotionOptions) {
   let userScrolled = false
   let restMissed = false
   let restTimer = 0
+  const wheelRest = createWheelRest(restTimeout)
+  // A wheel at an edge the viewport can't scroll past sends no `scroll` and no `scrollend`.
+  let wheelScrolled = false
   let pointerId: number | null = null
   let dragging = false
   let mouseDragged = false
@@ -106,6 +110,7 @@ function createCarouselMotion(options: CarouselMotionOptions) {
     on(viewport, "touchstart", onTouchStart, { passive: true }),
     on(viewport, "touchend", onTouchEnd, { passive: true }),
     on(viewport, "touchcancel", onTouchEnd, { passive: true }),
+    on(viewport, "wheel", onWheel, { passive: true }),
     on(viewport, "pointerdown", onPointerDown),
     // A dragged image or link would start the browser's drag and drop instead.
     on(viewport, "dragstart", (event) => {
@@ -301,12 +306,13 @@ function createCarouselMotion(options: CarouselMotionOptions) {
       return
     }
     userScrolled = true
+    wheelScrolled = true
     lastScrollEvent = event
     options.onScroll()
-    if (supportsScrollEnd) {
+    view.clearTimeout(restTimer)
+    if (supportsScrollEnd && !wheelRest.held()) {
       return
     }
-    view.clearTimeout(restTimer)
     restTimer = view.setTimeout(() => onRest(event), restTimeout)
   }
 
@@ -317,6 +323,11 @@ function createCarouselMotion(options: CarouselMotionOptions) {
     // The browser's scroll can end before the page hears the finger lift.
     if (touching) {
       restMissed = true
+      return
+    }
+    if (wheelRest.holds()) {
+      view.clearTimeout(restTimer)
+      restTimer = view.setTimeout(() => onRest(event), restTimeout)
       return
     }
     userScrolled = false
@@ -339,10 +350,35 @@ function createCarouselMotion(options: CarouselMotionOptions) {
     }
   }
 
+  // A scroll that ended under the finger can fling or snap from the lift, so
+  // it rests once that scroll ends too, or after a moment if nothing moves.
   function onTouchEnd() {
     touching = false
     if (restMissed) {
       restMissed = false
+      view.clearTimeout(restTimer)
+      restTimer = view.setTimeout(() => onRest(), restTimeout)
+    }
+  }
+
+  // A wheel along the axis catches a spring like a finger does.
+  function onWheel(event: WheelEvent) {
+    if (!wheelRest.wheel(event, options.axis().vertical)) {
+      return
+    }
+    wheelScrolled = false
+    if (spring) {
+      stopSpring()
+      restHere()
+      userScrolled = true
+    }
+    view.clearTimeout(restTimer)
+    restTimer = view.setTimeout(onWheelQuiet, restTimeout)
+  }
+
+  // Where `scrollend` comes, a wheel's scroll rests at it, unless the wheel held it back.
+  function onWheelQuiet() {
+    if (!supportsScrollEnd || wheelRest.held() || !wheelScrolled) {
       onRest()
     }
   }
@@ -491,6 +527,8 @@ function createCarouselMotion(options: CarouselMotionOptions) {
     isHeld,
     /** Whether it's held, or a spring is moving it, so new layout shouldn't jump it. */
     isMoving: () => isHeld() || spring !== null,
+    /** Whether a mouse or pen drags it, which the carousel moves itself. */
+    isDragging: () => dragging,
     /** Moves to a page index: springs there from wherever it is, or jumps without `animate`. */
     moveTo(index: number, { animate = true } = {}) {
       const positions = options.positions()
@@ -541,6 +579,23 @@ function createCarouselMotion(options: CarouselMotionOptions) {
           restingIndex: remap(state.restingIndex),
           targetIndex: remap(state.targetIndex),
         }
+      }
+      // The drag carries on 1:1 from where it shows, out of any stretch.
+      if (state.phase === "dragging") {
+        const extent = state.extent + delta
+        state = {
+          ...state,
+          extent,
+          anchorY: state.lastY,
+          anchorExtent: extent,
+          restingIndex: remap(state.restingIndex),
+          resume: state.resume && {
+            ...state.resume,
+            index: remap(state.resume.index),
+          },
+        }
+        pendingPosition = null
+        return write(extent)
       }
       write(from + delta)
       if (state.phase === "idle") {

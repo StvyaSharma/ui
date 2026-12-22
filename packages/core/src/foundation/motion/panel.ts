@@ -37,14 +37,25 @@ function bindFindable(
     reveal: (event: Event) => void
   }
 ) {
+  let wrote = false
   const keep = () => {
+    const findable = panel.findable()
+    // A panel hidden here and shown again in the same render keeps no
+    // `hidden` from the framework, which never saw it change.
     if (panel.shown()) {
+      if (findable || wrote) {
+        wrote = false
+        if (el.getAttribute("hidden") === "until-found") {
+          el.removeAttribute("hidden")
+        }
+      }
       return
     }
     const hidden = el.getAttribute("hidden")
-    if (panel.findable()) {
+    if (findable) {
       if (hidden !== "until-found") {
         el.setAttribute("hidden", "until-found")
+        wrote = true
       }
     } else if (hidden === "until-found") {
       el.setAttribute("hidden", "")
@@ -109,6 +120,15 @@ function bindPanel(el: HTMLElement, panel: PanelBinding) {
   const cleanups: (() => void)[] = []
   const size = (height: string, width = height) => panel.size(el, height, width)
   const shown = () => panel.isOpen() || panel.isExiting()
+  // Opening removes `hidden` before the render. Closed in the same update, the
+  // framework's last render had it too, so it never writes it back. A panel it
+  // rendered shown, like one leaving in a Svelte outro, stays as rendered.
+  let unhid = false
+  const hide = () => {
+    if (unhid && !shown() && !el.hasAttribute("hidden")) {
+      el.setAttribute("hidden", panel.isFindable() ? "until-found" : "")
+    }
+  }
 
   const findable = bindFindable(el, {
     shown,
@@ -125,6 +145,7 @@ function bindPanel(el: HTMLElement, panel: PanelBinding) {
 
   const opening = () => {
     halt()
+    unhid = false
     const how = panel.opening()
     if (how !== "animate") {
       // Nothing animates on the first paint or for a find in page match, keyframes
@@ -149,6 +170,7 @@ function bindPanel(el: HTMLElement, panel: PanelBinding) {
     }
     // The render that shows the panel comes after this change. Measuring needs
     // it shown now, and keyframes keyed on the state need the state too.
+    unhid = el.hasAttribute("hidden")
     el.removeAttribute("hidden")
     el.removeAttribute("data-closed")
     el.setAttribute("data-open", "")
@@ -170,10 +192,13 @@ function bindPanel(el: HTMLElement, panel: PanelBinding) {
     }
     if (!panel.isExiting()) {
       size("0px")
+      hide()
       panel.settled(false)
       return
     }
-    // Exit animations keyed on the state must be running when animateOut looks for them.
+    // Exit animations keyed on the state must be running when animateOut looks
+    // for them. The ending style comes only after the measure below, which it
+    // would turn to the closed size, so a panel's attrs never render it.
     el.removeAttribute("data-open")
     el.setAttribute("data-closed", "")
     let left = false
@@ -189,6 +214,7 @@ function bindPanel(el: HTMLElement, panel: PanelBinding) {
         left = true
         size("0px")
         panel.exited()
+        hide()
         panel.settled(false)
       })
       return stop

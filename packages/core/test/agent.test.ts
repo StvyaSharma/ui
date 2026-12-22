@@ -2248,6 +2248,53 @@ describe("agent", () => {
     expect(opened).not.toHaveBeenCalled()
   })
 
+  test("a range date picker tells an agent its value is [start, end], and refuses one date", async () => {
+    const agent = createAgent()
+    const instance = datePicker({ id: "stay", mode: "range" })
+    const label = document.body.appendChild(document.createElement("label"))
+    label.textContent = "Stay"
+    const input = label.appendChild(document.createElement("input"))
+    cleanups.push(bind(instance.part("input", { end: false }), input), () =>
+      instance.destroy()
+    )
+    const range = 'takes [start, end], like ["2030-03-12", "2030-03-14"].'
+    const [picker] = (await agent.query({ within: "Stay" })) as {
+      note?: string
+    }[]
+    expect(picker.note).toBe(`act's setValue ${range}`)
+    const single = await agent.act({
+      steps: [{ ref: "Stay", action: "setValue", args: ["2030-03-12"] }],
+    })
+    expect(single.error?.message).toMatch(
+      /^setValue on Stay \(c\d+\) takes \[start, end\]/
+    )
+    expect(instance.get().value).toBeNull()
+    const both = await agent.act({
+      steps: [
+        {
+          ref: "Stay",
+          action: "setValue",
+          args: [["2030-03-12", "2030-03-14"]],
+        },
+      ],
+    })
+    expect(both.ok, both.error?.message).toBe(true)
+    expect(instance.get().value).toEqual(["2030-03-12", "2030-03-14"])
+  })
+
+  test("a single date picker's query doesn't send an agent looking for items", async () => {
+    const agent = createAgent()
+    const instance = datePicker({ id: "due" })
+    const label = document.body.appendChild(document.createElement("label"))
+    label.textContent = "Due"
+    const input = label.appendChild(document.createElement("input"))
+    cleanups.push(bind(instance.part("input"), input), () => instance.destroy())
+    const [picker] = (await agent.query({ within: "Due" })) as {
+      note?: string
+    }[]
+    expect(picker.note).toBeUndefined()
+  })
+
   test("a date picker is named by its input's label, not by the month its calendar shows", () => {
     const agent = createAgent()
     const instance = datePicker({ id: "due", defaultMonth: "2026-11" })
@@ -2872,6 +2919,32 @@ describe("agent rows", () => {
       await agent.act({ steps: [{ ref: "Refund 1042", action: "press" }] })
     ).toMatchObject({ ok: true })
     expect(pressed).toEqual(["Notes (2)", "Refund 1042"])
+  })
+
+  test("a row holding many components reads only as much of its text as it keeps", () => {
+    const agent = createAgent()
+    const row = document.createElement("li")
+    row.append("Column")
+    document.body.append(row)
+    const count = 200
+    for (let index = 0; index < count; index++) {
+      const card = row.appendChild(document.createElement("article"))
+      const el = card.appendChild(document.createElement("button"))
+      el.textContent = `Open card ${index}`
+      card.append("Some text", "More text", "Status")
+      const instance = button({ id: `card-${index}` })
+      cleanups.push(bind(instance.part("root"), el), () => instance.destroy())
+    }
+    cleanups.push(() => row.remove())
+    const nextNode = vi.spyOn(TreeWalker.prototype, "nextNode")
+    const shown = agent.snapshot().filter((component) => !component.offPage)
+    const words = ["Column", "Some text", "More text", "Status"]
+    for (let index = 1; index < count; index++) {
+      words.push(`Open card ${index}`, "Some text", "More text", "Status")
+    }
+    expect(shown[0].row).toBe(words.join(" ").slice(0, 200))
+    expect(nextNode.mock.calls.length).toBeLessThan(count * 100)
+    nextNode.mockRestore()
   })
 
   test("a table's header row adds no row text, so a header button is found by its label", async () => {
@@ -4372,6 +4445,48 @@ describe("a primitive's agent key", () => {
     expect(
       agent.snapshot().map((component) => component.component)
     ).not.toContain("separator")
+  })
+
+  test("an empty component, with no name, state or actions, is left out of snapshot and query", async () => {
+    const agent = createAgent()
+    const frame = definePrimitive({
+      name: "frame",
+      state: (_options: {}) => ({}),
+      api: () => ({}),
+      slots: (slot) => ({ root: slot({ attrs: () => ({}) }) }),
+    })({ id: "frame" })
+    const reading = progress({ id: "unnamed", value: 2, max: 4 })
+    const section = collapsible({ id: "orders", defaultOpen: true })
+    const root = document.body.appendChild(document.createElement("div"))
+    const panel = root.appendChild(
+      Object.assign(document.createElement("div"), {
+        textContent: "Details",
+        getAnimations: () => [],
+      })
+    )
+    cleanups.push(
+      bind(
+        frame.part("root"),
+        document.body.appendChild(document.createElement("div"))
+      ),
+      () => frame.destroy(),
+      bind(
+        reading.part("root"),
+        document.body.appendChild(document.createElement("div"))
+      ),
+      () => reading.destroy(),
+      bind(section.part("root"), root),
+      bind(section.part("panel"), panel),
+      () => section.destroy()
+    )
+    const listed = agent
+      .snapshot()
+      .filter((component) => !component.offPage)
+      .map((component) => component.component)
+    expect(listed).not.toContain("frame")
+    expect(listed).toContain("progress")
+    expect(listed).toContain("collapsible")
+    expect(await agent.query({ kind: "frame" })).toEqual([])
   })
 
   test("a toast region is listed only while it holds a toast", () => {

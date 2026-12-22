@@ -3,6 +3,7 @@ import { dev } from "#dev"
 import { announcePending, isPromise } from "../../foundation/kernel/action"
 import { elements } from "../../foundation/kernel/elements"
 import { isRTL } from "../../foundation/platform/env"
+import { placeOf } from "../../foundation/platform/platform"
 import type {
   ComboboxArrowState,
   ComboboxChipProps,
@@ -48,8 +49,10 @@ import {
   valueInputPart,
   warnIfUnnamed,
 } from "../../foundation/lists/listbox-parts"
+import { afterBind } from "../../foundation/kernel/after-bind"
 import { flagWhileBound, later } from "../../foundation/kernel/bound-keys"
 import { takeTypedText } from "../../foundation/forms/form"
+import { closeToFields } from "../../foundation/forms/field-root"
 import { bindFieldName } from "../../foundation/lists/field-name"
 import {
   inputState,
@@ -132,6 +135,7 @@ const unreadByItems = {
   listed: [],
   labeled: [],
   inlineInput: [],
+  inputBesideTrigger: [],
   multiple: [],
   maxSelected: [],
   disabled: [],
@@ -204,6 +208,16 @@ function overflowState(state: ComboboxState, api: ComboboxApi) {
   return next
 }
 
+const listContent = /* @__PURE__ */ listContentPart<
+  ComboboxState,
+  ComboboxApi
+>()
+
+const both = (one: () => void, other: () => void) => () => {
+  one()
+  other()
+}
+
 const comboboxSlots = (slot: SlotFactory<ComboboxState, ComboboxApi>) => ({
   root: slot(rootPart<ComboboxState, ComboboxApi>({ focusOnSelfClick: false })),
 
@@ -269,7 +283,7 @@ const comboboxSlots = (slot: SlotFactory<ComboboxState, ComboboxApi>) => ({
     },
     bind(el, { api, id, store }) {
       bindPageLocale(el, (pageLocale) => store.set({ pageLocale }))
-      bindFieldName(el, store, id)
+      const offFieldName = bindFieldName(el, store, id)
       // A value whose label or icon only its item knows: render the list
       // hidden so the item says it, once the parts that render now have.
       queueMicrotask(() => api.internal.needsList() && api.internal.prepare())
@@ -312,12 +326,27 @@ const comboboxSlots = (slot: SlotFactory<ComboboxState, ComboboxApi>) => ({
         if (inline) {
           draft.inlineInput = true
         }
+        if (!bound) {
+          return
+        }
+        // A web component's input a sheet moved into the header before it bound
+        // left its place behind, which says where it was authored.
+        const authored = placeOf(el)?.parentElement ?? el
+        if (!authored.closest('[data-slot="combobox-content"]')) {
+          draft.inputBesideTrigger = true
+        } else if (!authored.closest('[data-slot="combobox-header"]')) {
+          draft.inputBesideTrigger = false
+        }
       })
       const offInline = () => {
         bound = false
         later(store, (draft) => {
           if (inline) {
             draft.inlineInput = false
+          }
+          // A framework moving the input into a sheet's header binds it again there.
+          if (!api.internal.inputElement()) {
+            draft.inputBesideTrigger = false
           }
         })
       }
@@ -345,13 +374,26 @@ const comboboxSlots = (slot: SlotFactory<ComboboxState, ComboboxApi>) => ({
         offInline()
         offSheet()
         offLabel()
+        offFieldName()
       }
     },
   }),
 
+  // A field around the combobox doesn't reach into its popup: an input there searches the list.
   content: slot<ComboboxContentProps, ComboboxContentState>({
-    ...listContentPart<ComboboxState, ComboboxApi>(),
+    ...listContent,
     state: contentState,
+    connect: (el) => both(listContent.connect(el), closeToFields(el)),
+    bind: (el, part) =>
+      both(
+        listContent.bind(el, part),
+        closeToFields(
+          el,
+          (control) =>
+            part.store.get().inputBesideTrigger &&
+            !!control.closest('[data-slot="combobox-header"]')
+        )
+      ),
   }),
 
   // The full-screen element a list presented as a sheet sits in, and the
@@ -464,6 +506,32 @@ const comboboxTrigger = /* @__PURE__ */ (() => ({
       // An input inside the popup binds only when it opens, so the trigger reads the page's language too.
       bind(el, { store }) {
         bindPageLocale(el, (pageLocale) => store.set({ pageLocale }))
+        // A field around the combobox takes the trigger as its control unless the
+        // input sits beside it, which the input says a microtask after binding.
+        let bound = true
+        let settled = false
+        let release: (() => void) | undefined = closeToFields(el)
+        const sync = () => {
+          if (!bound) {
+            return
+          }
+          if (store.get().inputBesideTrigger) {
+            release ??= closeToFields(el)
+          } else if (settled) {
+            release?.()
+            release = undefined
+          }
+        }
+        afterBind(() => {
+          settled = true
+          sync()
+        })
+        const off = store.subscribe(sync)
+        return () => {
+          bound = false
+          off()
+          release?.()
+        }
       },
       press({ api, store }, event) {
         api.internal.inputElement()?.focus({ preventScroll: true })
@@ -724,27 +792,37 @@ const comboboxChips = /* @__PURE__ */ (() => ({
         "aria-labelledby": state.labeled ? `${id}-label` : undefined,
         ...formAttrs(state),
       }),
-      // A Field's label names the input by writing to it, so the chips take
-      // that name too, unless the combobox's label or the author names them.
+      // The chips take the input's name, from a Field's label or the input's
+      // own `aria-label`, unless the combobox's label or the author names them.
       bind(el, { api, store }) {
-        let wrote: string | undefined
+        let wrote: { name: string; value: string } | undefined
+        const ours = (name: string) =>
+          wrote?.name === name ? wrote.value : undefined
         const write = () => {
-          const own = el.getAttribute("aria-labelledby") ?? undefined
-          if (store.get().labeled || own !== wrote) {
+          const reference = el.getAttribute("aria-labelledby") ?? undefined
+          if (store.get().labeled || reference !== ours("aria-labelledby")) {
             return
           }
-          const name = el.hasAttribute("aria-label")
-            ? undefined
-            : (api.internal.inputElement()?.getAttribute("aria-labelledby") ??
-              undefined)
-          if (name === wrote) {
+          const input = api.internal.inputElement()
+          const fromField = input?.getAttribute("aria-labelledby")
+          const fromAuthor = input?.getAttribute("aria-label")
+          const next =
+            (el.getAttribute("aria-label") ?? undefined) !== ours("aria-label")
+              ? undefined
+              : fromField
+                ? { name: "aria-labelledby", value: fromField }
+                : fromAuthor
+                  ? { name: "aria-label", value: fromAuthor }
+                  : undefined
+          if (next?.name === wrote?.name && next?.value === wrote?.value) {
             return
           }
-          wrote = name
-          if (name) {
-            el.setAttribute("aria-labelledby", name)
-          } else {
-            el.removeAttribute("aria-labelledby")
+          if (wrote && el.getAttribute(wrote.name) === wrote.value) {
+            el.removeAttribute(wrote.name)
+          }
+          wrote = next
+          if (next) {
+            el.setAttribute(next.name, next.value)
           }
         }
         write()

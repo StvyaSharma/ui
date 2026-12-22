@@ -74,7 +74,7 @@ function Example() {
       items={movies.items}
       filter={false}
       status={movies.status}
-      onQueryChange={(query) => movies.setQuery(query)}
+      onQueryChange={movies.setQuery}
       onLoadMore={movies.loadMore}
     >
       <div data-slot="stack">

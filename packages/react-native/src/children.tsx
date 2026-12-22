@@ -1,4 +1,6 @@
+// Copied from packages/react/src/children.tsx by scripts/sync-react-native.mjs. Edit it there.
 import * as React from "react"
+import { createContext } from "./contexts"
 
 // Whether an element of this type is among the children, at any depth the
 // markup shows: inside fragments and wrapping elements too. A root that
@@ -18,51 +20,110 @@ function hasChild(children: React.ReactNode, type: React.ElementType) {
 
 // Where a root's content part says it's there. `hasChild` can't see a part
 // inside a component of the app's own, like a styled `SelectContent`, so the
-// part tells its root when it mounts, before the page paints.
-const PlacedContext = React.createContext<(() => () => void) | null>(null)
-
-/**
- * For a root that renders its own content part when the app places none:
- * whether one is placed, and the value of the provider its children go in.
- * Its own part goes in `<Placed value={null}>`, so it doesn't count. `wanted`
- * is whether the root would render its own part now. Placed parts always
- * count, so a root that gets its items later already knows about them, but
- * only one it renders a part for renders again when they mount or leave.
- */
-function usePlacedContent(wanted: boolean) {
-  const placed = React.useRef(0)
-  const rendersOwn = React.useRef(wanted)
-  const [, rerender] = React.useReducer((count: number) => count + 1, 0)
-  const seen = placed.current > 0
-  // Children's effects run first, so this sees parts placed or removed in the
-  // same commit, whose own calls still read the last commit's `rendersOwn`.
-  React.useLayoutEffect(() => {
-    rendersOwn.current = wanted
-    if (wanted && placed.current > 0 !== seen) {
+// part tells its root as it renders, which the root's own part reads after it.
+function createPlacing(rerender: () => void) {
+  // The content parts that rendered since the root last rendered, by id, and
+  // the ones that mounted.
+  let rendered = new Set<string>()
+  const mounted = new Set<string>()
+  // Parts that rendered and didn't mount in that commit, like one that
+  // suspended, which count once they mount.
+  const unmounted = new Set<string>()
+  // As of the last commit: whether the root would render its own part, and
+  // whether that part showed.
+  let wanted = false
+  let own = false
+  const changed = () => {
+    if (wanted) {
       rerender()
     }
-  })
-  const register = React.useCallback(() => {
-    placed.current += 1
-    if (rendersOwn.current) {
-      rerender()
-    }
-    return () => {
-      placed.current -= 1
-      if (rendersOwn.current && !placed.current) {
+  }
+  return {
+    // A render that never commits, like one that suspends in a transition or
+    // one inside a hidden Activity, leaves nothing behind once the root renders.
+    begin: () => void (rendered = new Set()),
+    // Safe to repeat, as a render may be.
+    render: (id: string) => void rendered.add(id),
+    mount(id: string) {
+      mounted.add(id)
+      unmounted.delete(id)
+      changed()
+      return () => {
+        mounted.delete(id)
+        changed()
+      }
+    },
+    placed: () =>
+      mounted.size > 0 || [...rendered].some((id) => !unmounted.has(id)),
+    showed(value: boolean) {
+      own = value
+    },
+    // After a commit, an own part out of step renders again.
+    settle(wants: boolean) {
+      wanted = wants
+      for (const id of rendered) {
+        if (!mounted.has(id)) {
+          unmounted.add(id)
+        }
+      }
+      if (wants && own !== !mounted.size) {
         rerender()
       }
-    }
-  }, [])
-  return [seen, register] as const
+    },
+  }
+}
+
+type Placing = ReturnType<typeof createPlacing>
+const PlacedContext = createContext<Placing | null>(null)
+
+/**
+ * For a root that renders its own content part when the app places none: the
+ * value of the provider its children go in, and what `NotPlaced`, which holds
+ * its own part, takes. `wanted` is whether the root would render its own part
+ * now. Placed parts always count, so a root that gets its items later already
+ * knows about them, but only one it renders a part for renders again when
+ * they mount or leave.
+ */
+function usePlacedContent(wanted: boolean) {
+  const [version, rerender] = React.useReducer((count: number) => count + 1, 0)
+  const [placing] = React.useState(() => createPlacing(rerender))
+  placing.begin()
+  // Children's effects run first, so this sees the parts that mounted or left
+  // in this commit.
+  React.useLayoutEffect(() => placing.settle(wanted))
+  return [placing, { placing, version }] as const
 }
 
 const Placed = PlacedContext.Provider
 
-/** Called by a content part, so its root doesn't render one of its own as well. */
+/**
+ * Called by a content part, so its root doesn't render one of its own as
+ * well. It says so while it renders, so the server and the first render
+ * already show one part.
+ */
 function usePlaceContent() {
-  const register = React.useContext(PlacedContext)
-  React.useLayoutEffect(() => register?.(), [register])
+  const placing = React.useContext(PlacedContext)
+  const id = React.useId()
+  placing?.render(id)
+  React.useLayoutEffect(() => placing?.mount(id), [placing, id])
+}
+
+/**
+ * Renders a root's own content part while the app places none, without
+ * counting it as placed. It goes after the root's children, which have
+ * rendered by then.
+ */
+function NotPlaced({
+  own,
+  children,
+}: {
+  own: { placing: Placing; version: number }
+  children: React.ReactNode
+}) {
+  const { placing } = own
+  const placed = placing.placed()
+  React.useLayoutEffect(() => placing.showed(!placed))
+  return placed ? null : <Placed value={null}>{children}</Placed>
 }
 
 const notLabelKey = Symbol.for("ui-sdk.not-label")
@@ -147,6 +208,7 @@ export {
   hasChild,
   learnLabels,
   notLabel,
+  NotPlaced,
   Placed,
   usePlaceContent,
   usePlacedContent,

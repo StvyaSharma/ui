@@ -9,9 +9,9 @@ import {
   dialogShortcut,
   type TriggerPartProps,
 } from "./dialog-parts"
-import { sheetViewport } from "./popup"
+import { useSheetViewport } from "./popup"
 
-const parts = dialogParts(dialogPrimitive, "Dialog", sheetViewport)
+const parts = dialogParts(dialogPrimitive, "Dialog", useSheetViewport)
 
 /**
  * The props of `Dialog`.
@@ -41,6 +41,13 @@ function DialogTrigger(
  * @stable
  */
 const DialogBackdrop = parts.Backdrop
+
+/**
+ * A full-screen element around the content, which goes into the top layer in its stead. It's optional: give it
+ * `overflow-y: auto` to scroll a dialog taller than the screen with its backdrop. A press on it is an outside press.
+ * @experimental
+ */
+const DialogViewport = parts.Viewport
 
 /**
  * The dialog itself, named by its title and described by its description.
@@ -114,6 +121,8 @@ export type {
   DialogShortcutState,
   DialogTriggerProps,
   DialogTriggerState,
+  DialogViewportProps,
+  DialogViewportState,
 } from "@ui-sdk/core/dialog"
 
 export {
@@ -126,4 +135,5 @@ export {
   DialogShortcut,
   DialogTitle,
   DialogTrigger,
+  DialogViewport,
 }

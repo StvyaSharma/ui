@@ -15,19 +15,25 @@ import {
   PopoverTrigger,
 } from "@ui-sdk/vue"
 import {
+  nestedPopoverOptions,
   popoverContentOptions,
   popoverFixture,
   popoverOptions,
   popoverParts,
 } from "tests/fixtures/popover.ts"
-import { ref } from "vue"
+import { ref, type Directive } from "vue"
+import NestedPanel from "./NestedPanel.vue"
 
 const controller = createPopoverController()
+const nestedController = createPopoverController()
 const options = popoverOptions()
 const content = popoverContentOptions()
 const parts = popoverParts()
 const action = ref("")
 const triggerShown = ref(true)
+const vFocus: Directive<HTMLElement, boolean> = {
+  mounted: (el, { value }) => value && el.focus(),
+}
 </script>
 
 <template>
@@ -51,7 +57,10 @@ const triggerShown = ref(true)
         }}</PopoverDescription>
         <label class="field">
           {{ popoverFixture.field }}
-          <input :value="popoverFixture.defaultValue" />
+          <input
+            v-focus="parts.autoFocus"
+            :value="popoverFixture.defaultValue"
+          />
         </label>
         <div class="actions">
           <button @click="action = 'save'">
@@ -83,9 +92,30 @@ const triggerShown = ref(true)
             </MenuItem>
           </MenuContent>
         </Menu>
-        <Popover v-if="parts.nested">
-          <PopoverTrigger>{{ popoverFixture.nested.trigger }}</PopoverTrigger>
-          <PopoverContent class="popup">
+        <Popover
+          v-if="parts.nested"
+          v-bind="nestedPopoverOptions()"
+          :controller="nestedController"
+        >
+          <PopoverTrigger v-if="parts.nestedTrigger">{{
+            popoverFixture.nested.trigger
+          }}</PopoverTrigger>
+          <button v-else @click="nestedController.open()">
+            {{ popoverFixture.nested.trigger }}
+          </button>
+          <PopoverContent v-if="parts.nestedPanel" class="popup">
+            <template #render="{ props }">
+              <NestedPanel v-bind="props">
+                <PopoverTitle class="title">{{
+                  popoverFixture.nested.title
+                }}</PopoverTitle>
+                <button @click="action = 'archive'">
+                  {{ popoverFixture.nested.action }}
+                </button>
+              </NestedPanel>
+            </template>
+          </PopoverContent>
+          <PopoverContent v-else class="popup">
             <PopoverTitle class="title">{{
               popoverFixture.nested.title
             }}</PopoverTitle>

@@ -19,10 +19,10 @@ import {
   CalendarPrevious,
 } from "./calendar"
 import { CalendarContext, type CalendarHandle } from "./calendar-context"
-import { ownDescription, useFieldControl } from "./field-context"
+import { FieldContext, ownDescription, useFieldControl } from "./field-context"
 import {
   renderPopup,
-  sheetViewport,
+  useSheetViewport,
   useOwnContainer,
   usePopupContainer,
   type PopupContainer,
@@ -328,9 +328,16 @@ function DatePickerContent({
   const element = usePart(picker, "content", content, {
     ...props,
     children: body,
-    render: sheetViewport(picker, render),
+    render: useSheetViewport(picker, render),
   })
-  return element && renderPopup(element, target)
+  // A field around the date picker doesn't reach into its popup: an input there is its own.
+  return (
+    element && (
+      <FieldContext.Provider value={null}>
+        {renderPopup(element, target)}
+      </FieldContext.Provider>
+    )
+  )
 }
 
 /**

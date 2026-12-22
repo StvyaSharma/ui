@@ -55,7 +55,7 @@ describe("button attributes", () => {
         disabled: false,
         focusable: false,
       })
-    ).toEqual({})
+    ).toEqual({ type: "button" })
     expect(buttonRole(() => "link").role({}, { key: "" })).toBeUndefined()
     expect(
       buttonElementAttrs("link", {
@@ -64,7 +64,8 @@ describe("button attributes", () => {
         focusable: false,
       })
     ).toMatchObject({
-      type: undefined,
+      // The kernel drops it once the part binds to the link.
+      type: "button",
       "aria-disabled": "true",
       tabindex: "-1",
     })
@@ -80,7 +81,8 @@ describe("button attributes", () => {
       })
     ).toMatchObject({
       tabindex: "0",
-      type: undefined,
+      // The kernel drops it once the part binds to an element that takes none.
+      type: "button",
     })
   })
 
@@ -238,6 +240,37 @@ describe("toggle", () => {
       "aria-pressed": "true",
       "data-pressed": "",
     })
+  })
+
+  test("a mixed toggle says so, and a press asks for pressed", () => {
+    const onPressedChange = vi.fn()
+    const instance = toggle({ id: "t", pressed: "mixed", onPressedChange })
+    expect(partAttrs(instance.part("root"))).toMatchObject({
+      "aria-pressed": "mixed",
+      "data-mixed": "",
+      "data-pressed": undefined,
+    })
+    expect(partState(instance.part("root"))).toMatchObject({
+      pressed: false,
+      mixed: true,
+    })
+    instance.api.toggle({ reason: "press" })
+    expect(onPressedChange).toHaveBeenCalledWith(
+      true,
+      expect.objectContaining({ reason: "press" })
+    )
+    instance.setOptions({ id: "t", pressed: true, onPressedChange })
+    expect(partAttrs(instance.part("root"))).toMatchObject({
+      "aria-pressed": "true",
+      "data-mixed": undefined,
+    })
+  })
+
+  test("an uncontrolled mixed toggle becomes pressed on a press", () => {
+    const instance = toggle({ id: "t", defaultPressed: "mixed" })
+    instance.api.toggle({ reason: "press" })
+    expect(instance.api.isPressed()).toBe(true)
+    expect(partAttrs(instance.part("root"))["aria-pressed"]).toBe("true")
   })
 
   test("a canceled change keeps it as it was", () => {

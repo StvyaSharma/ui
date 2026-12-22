@@ -10,7 +10,7 @@
 
 ## Layout
 
-- `apps/docs/content/docs/` has one folder per section: `core` and `agents`, which are shared across frameworks, and `react`, `vue`, `svelte`, `solid`, `web-components` and `angular`, one full copy of the docs per framework.
+- `apps/docs/content/docs/` has one folder per section: `core` and `agents`, which are shared across frameworks, and `react`, `vue`, `svelte`, `solid`, `web-components` and `angular`, one full copy of the docs per framework. `react-native` is one section of its own, not a framework in the switcher: its components page lists every component's parts and links to React's page for options.
 - A framework's name alone, like `/react`, redirects to its docs at `/docs/react`.
 - A framework's docs have no `<Framework only>` blocks. A page differs per framework in its own copy, so an edit that holds for every framework is made in each copy. A component a framework doesn't have gets no page there.
 - Core and Agents link to a framework's pages without naming one, like `/docs/components/field`, which redirects to the framework the reader last read (a cookie its pages set), else React. Switching framework keeps the page: a framework's page goes to its copy in the other, and Get Started, Core, Agents and Guides stay put and fetch the page built for the new one (`FollowFramework` in `site-preferences.tsx`). On phones the switch is a select at the top of the menu.

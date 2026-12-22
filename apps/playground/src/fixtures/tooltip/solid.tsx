@@ -14,7 +14,7 @@ import {
   TooltipTrigger,
 } from "@ui-sdk/solid/tooltip"
 import { render } from "@solidjs/web"
-import { createSignal, For, Show } from "solid-js"
+import { type ComponentProps, createSignal, For, omit, Show } from "solid-js"
 import {
   tooltipContentOptions,
   tooltipFixture,
@@ -24,12 +24,20 @@ import {
 
 const controller = createTooltipController()
 
+function MergedTrigger(props: ComponentProps<typeof TooltipTrigger>) {
+  return <TooltipTrigger {...omit(props, "class")} class="wrapped" />
+}
+
 function Fixture() {
   // Read here, not at module level, so the server reads each request's URL.
   const parts = tooltipParts()
   const options = tooltipOptions()
+  const Trigger = new URLSearchParams(location.search).has("merged")
+    ? MergedTrigger
+    : TooltipTrigger
   const [action, setAction] = createSignal("")
-  const { save, toolbar, profile, info, publish, iconPopover } = tooltipFixture
+  const { save, toolbar, profile, info, publish, iconPopover, nested } =
+    tooltipFixture
   return (
     <div class="fixture tooltip-page">
       <button>Before</button>
@@ -39,12 +47,12 @@ function Fixture() {
         defaultOpen={parts.open}
         shortcut={save.shortcut}
       >
-        <TooltipTrigger
+        <Trigger
           disabled={parts.nativeDisabled}
           onClick={() => setAction("save")}
         >
           {save.trigger}
-        </TooltipTrigger>
+        </Trigger>
         <TooltipContent class="tooltip" {...tooltipContentOptions()}>
           <TooltipArrow class="arrow" />
           {save.content}
@@ -127,6 +135,24 @@ function Fixture() {
           </PopoverTrigger>
           <PopoverContent class="popup">{iconPopover.popover}</PopoverContent>
         </Popover>
+      </Show>
+      <Show when={parts.nested}>
+        <Tooltip {...options}>
+          <TooltipTrigger
+            render={(props) => (
+              <span {...props} class="row" tabindex={0}>
+                {nested.trigger}{" "}
+                <Tooltip {...options}>
+                  <TooltipTrigger>{nested.action.trigger}</TooltipTrigger>
+                  <TooltipContent class="tooltip">
+                    {nested.action.content}
+                  </TooltipContent>
+                </Tooltip>
+              </span>
+            )}
+          />
+          <TooltipContent class="tooltip">{nested.content}</TooltipContent>
+        </Tooltip>
       </Show>
       <button>After</button>
       <output role="status" aria-label="Last action">

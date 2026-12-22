@@ -1,0 +1,75 @@
+---
+title: Gestures
+description: Drag sliders, panels, and colors, and swipe carousels, sheets, and toasts.
+---
+
+Components that drag work with React Native's own touch system. Add [`GestureRoot`](#keep-drags-smooth) to have them drawn on the UI thread with Gesture Handler and Reanimated.
+
+## What Drags
+
+| Component     | Gesture                                                          |
+| ------------- | ---------------------------------------------------------------- |
+| Slider        | Drag a thumb, or press the track                                 |
+| Color Picker  | Drag in the area, or along a channel's slider                    |
+| Resizable     | Drag the handle between two panels                               |
+| Image Cropper | Drag the crop or a handle, or pinch and pan the image in a frame |
+| Carousel      | Swipe between slides                                             |
+| Drawer        | Drag the handle between snap points, or down to close            |
+| Toast         | Swipe toward its edge to dismiss                                 |
+
+A drag that starts on one of these keeps the touch. On iOS, a `ScrollView` around it still scrolls when you drag the way it scrolls, like up and down in a color area, unless your app has a `GestureRoot`.
+
+## Hear a Drag
+
+Each reports twice. The change callback runs as the finger moves, and the commit callback runs once when it lifts:
+
+```tsx
+<Slider onValueChange={setPreview} onValueCommit={savePrice}>
+```
+
+Save or fetch on commit, and keep the change callback cheap: it runs on the JavaScript thread for every move.
+
+## Keep Drags Smooth
+
+By default, each move goes through the JavaScript thread, so a drag stutters while your app is busy there. `GestureRoot` draws drags on the UI thread instead, and keeps the page still under them. It needs three libraries that have native code, so rebuild your app after you add them:
+
+```bash
+npx expo install react-native-gesture-handler react-native-reanimated react-native-worklets
+```
+
+Expo's Babel preset sets up worklets. Without Expo, add `react-native-worklets/plugin` last in your Babel plugins.
+
+Then put `GestureRoot` around your app, outside [`OverlayRoot`](/docs/react-native/popups#leave-the-app-usable):
+
+```tsx title="app.tsx"
+import { GestureRoot } from "@ui-sdk/react-native/gestures"
+import { OverlayRoot } from "@ui-sdk/react-native/overlay"
+
+function App() {
+  return (
+    <GestureRoot>
+      <OverlayRoot>
+        <Home />
+      </OverlayRoot>
+    </GestureRoot>
+  )
+}
+```
+
+Your components don't change. Sliders, color pickers, resizable panels, croppers, drawers, and toasts inside it follow the finger at once, and their callbacks still run in JavaScript, as often as it has time for. A release always reports the last position.
+
+State has the last word. If you refuse a value or change it, the part goes to yours a few frames later.
+
+A part with its own `render` follows from JavaScript, since your element may not take an animated style. The rest of the component stays on the UI thread.
+
+A Carousel scrolls natively, with or without `GestureRoot`.
+
+## Without a Drag
+
+VoiceOver and TalkBack can't drag, so each of these has another way. A slider thumb, a color channel, and a resize handle are adjustable: swiping up or down with VoiceOver steps the value. A carousel has its previous and next buttons. A toast closes with the escape gesture.
+
+Give each one a name. A Slider's goes on the thumb, which is what the screen reader reaches:
+
+```tsx
+<SliderThumb aria-label="Volume" />
+```

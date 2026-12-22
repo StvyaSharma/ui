@@ -172,8 +172,11 @@ type SlotFields<State extends object, Api, Props, Public> = {
   /** Narrows which changes reach the slot's parts, built by `selects()`. */
   selects?: Selects<State, Api, Props>
   /**
-   * Activation: a click, which keys and screen readers send too. `{ none: "why" }`
-   * for a role that activates when another handler does it, like the author's own click.
+   * Activation: a click, which keys and screen readers send too. A `button`
+   * role, or no role and an element with `role="button"`, presses on Enter and
+   * Space when the element isn't a native button, field or link, as a native
+   * button does. `{ none: "why" }` for a role that activates when another
+   * handler does it, like the author's own click.
    */
   press?:
     | ((context: SlotContext<State, Api, Props>, event?: Event) => void)
@@ -600,6 +603,7 @@ type ControlledBy<Options> = NonNullable<
 type AgentSurface = {
   actions?: string[]
   closed?: boolean
+  current?: (api: any) => unknown
   items?: (api: any) => unknown
   reveals?: boolean
   shown?: (state: any) => boolean
@@ -662,6 +666,19 @@ type TypesOf<P extends Primitive> = ReturnType<P>["types"]
  */
 type SlotName<P extends Primitive> = keyof TypesOf<P>["slots"] & string
 /**
+ * Gives the parts of a primitive their attributes from around its root, like
+ * the classes of a theme. It takes a part's slot and the attributes the part
+ * was given. Where a renderer takes those, as in React, Vue, Svelte and Solid,
+ * what it returns replaces them, so spread them to keep them. Where the author
+ * writes them on their own element, as in Angular and web components, it gets
+ * none and what it returns joins them.
+ * @experimental
+ */
+type PartAttributes<P extends Primitive = Primitive> = (
+  slot: SlotName<P>,
+  attributes: Readonly<Record<string, unknown>>
+) => Record<string, unknown>
+/**
  * The props a primitive's slot takes.
  * @stable
  */
@@ -698,6 +715,7 @@ export {
   type PrimitiveGeneric,
   type PrimitiveInstance,
   type PrimitiveOptions,
+  type PartAttributes,
   type PrimitiveSchema,
   type PropSchema,
   type PropSpec,

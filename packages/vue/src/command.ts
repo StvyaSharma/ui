@@ -26,6 +26,7 @@ import {
   type PropType,
   type VNode,
 } from "vue"
+import { useReported } from "./action-errors"
 import {
   hasChild,
   NotPlaced,
@@ -135,9 +136,11 @@ const Command = withElement(
     },
     slots: Object as PartSlots<typeof commandPrimitive, "root">,
     setup(props, { slots, emit }) {
+      const reported = useReported()
       const command = usePrimitive(commandPrimitive, () => ({
         ...copyProps(props),
         value: orModel(props.value, props.modelValue),
+        onAction: reported(props.onAction),
         onValueChange: (
           value: string | null,
           details: CommandValueChangeDetails
@@ -172,12 +175,11 @@ const Command = withElement(
           const children = slots.default?.({ state }) ?? []
           // A data command renders its list, unless the app placed a CommandList:
           // in the markup, or inside a component of its own.
-          // Only a data one asks, so a composed one never renders again when its content mounts.
-          const own =
-            !props.items || placed() || hasChild(children, CommandList)
           return [
             children,
-            props.items && !own && h(NotPlaced, () => h(CommandList)),
+            props.items &&
+              !hasChild(children, CommandList) &&
+              h(NotPlaced, { placed }, () => h(CommandList)),
           ]
         },
       })
@@ -252,6 +254,7 @@ const CommandItem = withElement(
         label: props.label ?? props.value,
         shortcut: props.shortcut,
       }))
+      const reported = useReported()
       const item = () => {
         const key = props.value ?? generated
         return {
@@ -263,7 +266,7 @@ const CommandItem = withElement(
           shortcut: props.shortcut,
           page: props.page,
           index: props.index,
-          onSelect: props.onSelect,
+          onSelect: reported(props.onSelect),
           group,
           inPage,
           data,

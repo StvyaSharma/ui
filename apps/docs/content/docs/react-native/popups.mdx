@@ -1,0 +1,141 @@
+---
+title: Popups
+description: Open dialogs, menus, selects, and drawers over your app.
+---
+
+Dialogs, drawers, menus, selects, and date pickers open in React Native's `Modal`, so they cover the whole screen without a portal or a provider. They keep your React context, contain the screen reader while they're open, and close on Android's back button.
+
+## Open a Dialog
+
+Put the trigger, backdrop, and content inside the root:
+
+```tsx
+import {
+  Dialog,
+  DialogBackdrop,
+  DialogClose,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+} from "@ui-sdk/react-native/dialog"
+import { Text } from "react-native"
+
+function RenameDialog() {
+  return (
+    <Dialog>
+      <DialogTrigger style={styles.button}>
+        <Text>Rename</Text>
+      </DialogTrigger>
+      <DialogBackdrop style={styles.backdrop} />
+      <DialogContent style={styles.dialog}>
+        <DialogTitle>Rename file</DialogTitle>
+        <DialogClose style={styles.button}>
+          <Text>Cancel</Text>
+        </DialogClose>
+      </DialogContent>
+    </Dialog>
+  )
+}
+```
+
+The content sits in the center of the screen until you style it otherwise. Pressing outside it, the back button, and a screen reader's escape gesture close it.
+
+Popups can open from inside other popups. The back button closes the top one first.
+
+## Leave the App Usable
+
+A popover, a tooltip, or a search's list usually shouldn't block what's under it. Put an `OverlayRoot` around your app, inside its providers, and they open over the page instead of in a `Modal`:
+
+```tsx title="app.tsx"
+import { OverlayRoot } from "@ui-sdk/react-native/overlay"
+
+function App() {
+  return (
+    <ThemeProvider>
+      <OverlayRoot>
+        <Home />
+      </OverlayRoot>
+    </ThemeProvider>
+  )
+}
+```
+
+| Component              | Without `OverlayRoot`        | With it                                                 |
+| ---------------------- | ---------------------------- | ------------------------------------------------------- |
+| Popover                | Opens in a `Modal`           | The next touch outside closes it, and still lands       |
+| Tooltip                | Opens in a `Modal`           | Shows over the page, which keeps scrolling              |
+| Combobox, Autocomplete | The field moves to a `Modal` | You type in the page's own field, with a list beside it |
+| Toast                  | An open dialog covers it     | Shows over everything, from any `ToastRegion`           |
+
+Their content renders at the root, so it reads your own React context from the providers outside `OverlayRoot`. Providers between the root and the popup don't reach it. UI SDK's own context does.
+
+Add `modal` to a Popover to cover the page anyway. While a screen reader is on, these popups use a `Modal`, since it needs the page behind to be out of reach.
+
+## Place a Popup
+
+Menu, Select, Popover, Combobox, Date Picker, and Tooltip open beside their trigger. They flip and shift to stay on screen, and above the keyboard when it's open. Set where they go on the content:
+
+```tsx
+<MenuContent side="bottom" align="end" sideOffset={8}>
+```
+
+`anchor` takes a ref to another view to open beside.
+
+## Animate It
+
+`animation` on the content picks one of the system's animations: `"fade"`, `"slide"`, or `"none"`:
+
+```tsx
+<DialogContent animation="slide">
+```
+
+A Drawer slides from its edge and follows your finger, so it does its own.
+
+## Choose What Gets Focus
+
+When a popup opens, the screen reader moves to it, and it goes back to the trigger when the popup closes. Pass refs to change either:
+
+```tsx
+<DialogContent initialFocus={nameRef} finalFocus={rowRef}>
+```
+
+When `initialFocus` is a text field, the keyboard opens with it.
+
+## Keep It Open
+
+`onOpenChange` reports why the popup is opening or closing, and `details.cancel()` stops it:
+
+```tsx
+<Dialog
+  onOpenChange={(open, details) => {
+    if (!open && hasUnsavedChanges && details.reason === "outside-press") {
+      details.cancel()
+    }
+  }}
+>
+```
+
+## Open from Anywhere
+
+Create a controller to open a popup from code, or from triggers outside its root:
+
+```tsx
+import { createMenuController, Menu } from "@ui-sdk/react-native/menu"
+
+const rowMenu = createMenuController()
+
+rowMenu.open()
+```
+
+Pass it as `controller` to the root, and to any `MenuTrigger` outside it.
+
+## Drawers
+
+Snap points taller than the content need a height on `DrawerContent`, since the sheet can't show more than it holds:
+
+```tsx
+const { height } = useWindowDimensions()
+
+<Drawer snapPoints={[0.5, 0.9]}>
+  <DrawerContent style={{ height: height * 0.9 }}>
+```

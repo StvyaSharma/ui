@@ -110,11 +110,17 @@ function definePrimitive<
      * State keys a user can control with `<key>`, `default<Key>` and
      * `on<Key>Change`. Development builds warn when one starts with both `<key>`
      * and `default<Key>`, or was controlled and becomes undefined. A primitive
-     * with a `form` option may take `value` or `checked` with its default,
-     * which a form reset returns to. Defaults to whichever of `open`, `value`
-     * and `checked` the state has.
+     * with a `form` option, or a `formField`, may take `value` or `checked`
+     * with its default, which a form reset returns to. Defaults to whichever
+     * of `open`, `value` and `checked` the state has.
      */
     controlled?: (keyof State & string)[]
+    /**
+     * Whether a part of it is a native form field, like an input's, which a
+     * form reset returns to its default, so `value` may come with `defaultValue`.
+     * @experimental
+     */
+    formField?: boolean
     /**
      * State keys an interaction changes in steps and then commits, through
      * `createCommit`, like a slider's `value` while it's dragged. `observe`
@@ -143,6 +149,8 @@ function definePrimitive<
       closed?: boolean
       /** Its items as data, when they aren't its state's `items`, like a tree's built from `paths`. */
       items?: (api: NoInfer<Api>) => unknown
+      /** The item a person sees as its value when that isn't its state's, like a stepper's first step, which a change also asks. */
+      current?: (api: NoInfer<Api>) => unknown
       /** Its closed items hide other components, like tabs, which a step can open first. */
       reveals?: boolean
       /** Whether an agent sees it now, like a field only while it has errors. */
@@ -192,7 +200,9 @@ function definePrimitive<
       : noControlled
     // A form reset returns a form control to its default, so the two come together.
     const paired =
-      dev && definition.options && "form" in definition.options
+      dev &&
+      (definition.formField ||
+        (definition.options && "form" in definition.options))
         ? controlled.filter((key) => key === "value" || key === "checked")
         : noControlled
     if (dev) {

@@ -43,6 +43,31 @@ describe("matching", () => {
     expect(visible()).toEqual(["Alice", "Alan"])
   })
 
+  test("maxVisible caps the items that match", () => {
+    const { editor, visible } = setup([
+      { char: "@", items: people, maxVisible: 2 },
+    ])
+    editor.type("@")
+    expect(visible()).toEqual(["Alice", "Alan"])
+    editor.type("b")
+    expect(visible()).toEqual(["Bob"])
+  })
+
+  test("maxVisible caps items inside groups too", () => {
+    const { editor, visible } = setup([
+      {
+        char: "@",
+        maxVisible: 3,
+        items: [
+          { type: "group", label: "Team", items: people.slice(0, 2) },
+          { type: "group", label: "Guests", items: people.slice(1) },
+        ],
+      },
+    ])
+    editor.type("@")
+    expect(visible()).toEqual(["Alice", "Alan", "Alan"])
+  })
+
   test("an edit that isn't the user's never opens the menu", () => {
     const { editor, state } = setup([{ char: "@", items: people }])
     editor.type("@al", { user: false })
@@ -88,6 +113,69 @@ describe("matching", () => {
 })
 
 describe("choosing", () => {
+  test("choosing an argument's suggestion takes that one, not the highlighted one", () => {
+    const onSelect = vi.fn()
+    const { editor, api } = setup(
+      [
+        {
+          char: "/",
+          items: [
+            {
+              value: "invite",
+              label: "invite",
+              arguments: [{ name: "person", required: true, items: people }],
+            },
+          ],
+        },
+      ],
+      { onSelect }
+    )
+    editor.type("/")
+    api.internal.choose("invite")
+    api.internal.listbox.highlight("alice")
+    api.internal.choose("alan")
+    expect(editor.text).toBe("/invite alan ")
+    expect(onSelect).toHaveBeenCalledTimes(1)
+    expect(onSelect).toHaveBeenCalledWith(
+      "invite",
+      expect.objectContaining({ arguments: { person: "alan" } })
+    )
+  })
+
+  test("choosing a disabled argument suggestion takes nothing", () => {
+    const onSelect = vi.fn()
+    const { editor, api } = setup(
+      [
+        {
+          char: "/",
+          items: [
+            {
+              value: "invite",
+              label: "invite",
+              arguments: [
+                {
+                  name: "person",
+                  required: true,
+                  items: [
+                    { value: "alice", label: "Alice" },
+                    { value: "alan", label: "Alan", disabled: true },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+      { onSelect }
+    )
+    editor.type("/")
+    api.internal.choose("invite")
+    api.internal.listbox.highlight("alice")
+    api.internal.choose("alan")
+    expect(editor.text).toBe("/invite ")
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+
   test("choosing replaces the trigger and the query, and reports the value", () => {
     const onSelect = vi.fn()
     const { editor, api } = setup([{ char: "@", items: people }], { onSelect })
@@ -98,6 +186,19 @@ describe("choosing", () => {
       "bob",
       expect.objectContaining({ trigger: "@", arguments: {} })
     )
+  })
+
+  test("choosing before a space takes its place, so the text keeps one space", () => {
+    const { editor, api } = setup([{ char: "@", items: people }])
+    Object.defineProperty(editor, "element", {
+      get: () => ({ value: editor.text }),
+    })
+    editor.type("Ask about pricing")
+    editor.moveCaret(3)
+    editor.type(" @bo")
+    api.internal.choose("bob")
+    expect(editor.text).toBe("Ask @Bob about pricing")
+    expect(editor.selection()).toEqual({ start: 9, end: 9 })
   })
 
   test("preventDefault skips the insertion", () => {

@@ -4,6 +4,7 @@ import { accordion } from "../src/components/accordion/accordion"
 import { fileInput } from "../src/components/file-input/file-input"
 import { imageCropper } from "../src/components/image-cropper/image-cropper"
 import { input } from "../src/components/input/input"
+import { listbox } from "../src/components/listbox/listbox-root"
 import { menubar } from "../src/components/menubar/menubar"
 import { numberInput } from "../src/components/number-input/number-input"
 import { popover } from "../src/components/popover/popover"
@@ -221,6 +222,63 @@ test("an open of a section that is open already passes", async () => {
     steps: [{ ref: "accordion", action: "open", args: ["refunds"] }],
   })
   expect(outcome.ok).toBe(true)
+})
+
+test("a close of the one section that must stay open fails, and a close of a closed one passes", async () => {
+  const faq = mountAccordion({
+    id: "faq",
+    collapsible: false,
+    defaultValue: ["refunds"],
+  })
+  for (const action of ["close", "closeAll"]) {
+    const outcome = await createAgent().act({
+      steps: [
+        {
+          ref: "accordion",
+          action,
+          args: action === "close" ? ["refunds"] : [],
+        },
+      ],
+    })
+    expect(outcome.error?.message).toMatch(
+      new RegExp(
+        `${action} on .+ \\(c\\d+\\) changed nothing: it is still \\["refunds"\\]\\.`
+      )
+    )
+  }
+  expect(faq.get().value).toEqual(["refunds"])
+  cleanups.forEach((cleanup) => cleanup())
+  cleanups = []
+  mountAccordion({ id: "faq" })
+  const closed = await createAgent().act({
+    steps: [{ ref: "accordion", action: "close", args: ["refunds"] }],
+  })
+  expect(closed.ok).toBe(true)
+})
+
+test("an openAll of an accordion that opens one section at a time fails", async () => {
+  mountAccordion({ id: "faq" })
+  const outcome = await createAgent().act({
+    steps: [{ ref: "accordion", action: "openAll" }],
+  })
+  expect(outcome.error?.message).toMatch(/openAll on .+ changed nothing/)
+})
+
+test("a selectAll of a listbox that picks one option fails", async () => {
+  const roles = listbox({ id: "roles" })
+  const root = document.body.appendChild(document.createElement("div"))
+  root.setAttribute("aria-label", "Roles")
+  cleanups.push(bind(roles.part("root"), root), () => roles.destroy())
+  for (const value of ["viewer", "admin"]) {
+    const el = root.appendChild(document.createElement("div"))
+    el.textContent = value
+    cleanups.push(bind(roles.part("item", { value }), el))
+  }
+  const outcome = await createAgent().act({
+    steps: [{ ref: "Roles", action: "selectAll" }],
+  })
+  expect(outcome.error?.message).toMatch(/selectAll on .+ changed nothing/)
+  expect(roles.get().value).toBe(null)
 })
 
 test("a set to the value a field already holds passes and says so", async () => {

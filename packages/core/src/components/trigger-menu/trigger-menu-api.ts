@@ -2,7 +2,7 @@
 // when it opens, what screen readers hear, and the editor it follows. The
 // match and its levels live in trigger-menu-levels.ts, and choosing in
 // trigger-menu-select.ts.
-import { isComposing } from "../../foundation/kernel/events"
+import { isComposing, on } from "../../foundation/kernel/events"
 import {
   createAsyncOptions,
   type AsyncOptionsStatus,
@@ -188,18 +188,47 @@ function triggerMenuApiBody(
     return !!level?.item && !argumentOf(level)?.items
   }
 
+  const levelFilter = () => {
+    const level = levels.current()
+    return isLoader(levelItems())
+      ? false
+      : ((level && rules()[level.rule]?.filter) ?? "contains")
+  }
+  const levelMaxVisible = () => {
+    const level = levels.current()
+    return level ? rules()[level.rule]?.maxVisible : undefined
+  }
+  // The level ends as the menu closes, but the list keeps what it showed
+  // until its exit animation ends, or another level starts.
+  let exit: {
+    query: string
+    filter: ReturnType<typeof levelFilter>
+    maxVisible: ReturnType<typeof levelMaxVisible>
+  } | null = null
+  const exiting = () => {
+    const { open, mounted } = store.get()
+    if (open || !mounted || shown) {
+      exit = null
+    }
+    return exit
+  }
+  const listQuery = () => exiting()?.query ?? store.get().query
+
   const listbox = createFilteredListbox({
     store,
+    onDestroy: context.onDestroy,
     focus: "virtual",
     items: () => store.get().items,
     toKey,
     filter: () => {
-      const level = levels.current()
-      return isLoader(levelItems())
-        ? false
-        : ((level && rules()[level.rule]?.filter) ?? "contains")
+      const view = exiting()
+      return view ? view.filter : levelFilter()
     },
-    query: () => store.get().query,
+    query: listQuery,
+    maxVisible: () => {
+      const view = exiting()
+      return view ? view.maxVisible : levelMaxVisible()
+    },
     loop: () => options().loop ?? true,
     active: () => store.get().open,
     onHighlight: (key, index, event) =>
@@ -367,6 +396,13 @@ function triggerMenuApiBody(
       settle(open, event)
     },
     close(reason, event) {
+      if (store.get().open) {
+        exit = {
+          query: store.get().query,
+          filter: levelFilter(),
+          maxVisible: levelMaxVisible(),
+        }
+      }
       shown = null
       requested = null
       loader.cancel()
@@ -562,8 +598,23 @@ function triggerMenuApiBody(
           onKeyDown(event)
         }
       }
-      document.addEventListener("keydown", onKey, true)
-      cleanups.push(() => document.removeEventListener("keydown", onKey, true))
+      // An editor in an iframe sends its keys to its own document.
+      let keysFrom: Document | undefined
+      let stopKeys = () => {}
+      const listenForKeys = () => {
+        const doc = next.element?.ownerDocument ?? document
+        if (doc !== keysFrom) {
+          stopKeys()
+          keysFrom = doc
+          stopKeys = on(doc, "keydown", onKey, { capture: true })
+        }
+      }
+      listenForKeys()
+      cleanups.push(
+        store.subscribe(listenForKeys),
+        next.subscribe(listenForKeys),
+        () => stopKeys()
+      )
       // On a channel of its own, so the editor's own attributes stay.
       let field: HTMLElement | undefined
       const writeAttrs = () => {
@@ -739,21 +790,35 @@ function triggerMenuApiBody(
         : null
     },
     insert(content: string | TokenInsert) {
+      if (levels.caret() === null) {
+        editor()?.element?.focus()
+      }
       const at = levels.caret()
       if (at === null) {
-        return
+        return false
       }
       const level = levels.current()
       select.write({ start: level ? level.match.start : at, end: at }, content)
       if (level) {
         levels.end("item-press")
       }
+      return true
+    },
+    choose(value: string) {
+      const entry =
+        store.get().open && levels.current() ? listbox.find(value) : undefined
+      if (!entry || listbox.disabled(entry)) {
+        return false
+      }
+      select.choose(value)
+      return true
     },
     focus: () => editor()?.element?.focus(),
     // Internal. Used by slots and adapters.
     internal: {
       options,
       listbox,
+      listQuery,
       popup,
       editor,
       choose: select.choose,

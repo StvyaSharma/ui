@@ -1,6 +1,6 @@
 import { later } from "../kernel/bound-keys"
 import type { Store } from "../kernel/store"
-import { labelElements } from "../text/accessible-name"
+import { labelElements } from "../text/labels"
 
 // How the field is named when no label part names it. A list labelled by the
 // input itself would be named by the text typed in it.
@@ -22,18 +22,27 @@ function fieldNameOf(el: HTMLElement, id: string) {
 }
 
 // A microtask later, like the flags parts set when they bind: in Vue a list
-// hydrating after a synchronous write keeps the server's attributes.
+// hydrating after a synchronous write keeps the server's attributes. Read
+// again as the name changes, since a Field names its control only once it binds.
 function bindFieldName(
   el: HTMLElement,
   store: Store<{ fieldName: FieldName }>,
   id: string
 ) {
-  later(store, (draft) => {
-    const next = fieldNameOf(el, id)
-    if (JSON.stringify(next) !== JSON.stringify(store.get().fieldName)) {
-      draft.fieldName = next
-    }
-  })
+  const read = () =>
+    later(store, (draft) => {
+      const next = fieldNameOf(el, id)
+      if (JSON.stringify(next) !== JSON.stringify(store.get().fieldName)) {
+        draft.fieldName = next
+      }
+    })
+  read()
+  const observer =
+    typeof MutationObserver === "undefined"
+      ? undefined
+      : new MutationObserver(read)
+  observer?.observe(el, { attributeFilter: ["aria-labelledby", "aria-label"] })
+  return () => observer?.disconnect()
 }
 
 // The label names the list, or else what names the field.

@@ -1,6 +1,7 @@
 import { formatShortcut } from "@ui-sdk/core"
 import {
   menu as menuPrimitive,
+  type MenuArrowState,
   type MenuCheckboxItemProps,
   type MenuCheckboxItemState,
   type MenuContentProps,
@@ -25,17 +26,24 @@ import {
   type MenuTriggerState,
 } from "@ui-sdk/core/menu"
 import {
+  menuArrow,
   menuCheckable,
   menuContextTrigger,
   menuItemIcons,
 } from "@ui-sdk/core/renderer"
 import * as React from "react"
-import { hasChild, Placed, usePlaceContent, usePlacedContent } from "./children"
+import {
+  hasChild,
+  NotPlaced,
+  Placed,
+  usePlaceContent,
+  usePlacedContent,
+} from "./children"
 import { MenubarContext } from "./menubar-context"
 import {
   Connected,
   renderPopup,
-  sheetViewport,
+  useSheetViewport,
   useOwnContainer,
   usePopupContainer,
   useControllerEntry,
@@ -121,8 +129,7 @@ function Menu({ children, items, container, ...options }: MenuProps) {
   // A data menu renders its content, unless the app placed a MenuContent: in
   // the markup, or inside a component of its own.
   const found = !!items && hasChild(children, MenuContent)
-  const [placed, place] = usePlacedContent(!!items && !found)
-  const own = placed || found
+  const [place, own] = usePlacedContent(!!items && !found)
   const body = <Placed value={place}>{children}</Placed>
   return (
     <HandleScope handle={menu}>
@@ -133,12 +140,12 @@ function Menu({ children, items, container, ...options }: MenuProps) {
         ) : (
           body
         )}
-        {items && !own && (
-          <Placed value={null}>
+        {items && !found && (
+          <NotPlaced own={own}>
             <MenuContent>
               <MenuItems items={items} />
             </MenuContent>
-          </Placed>
+          </NotPlaced>
         )}
       </ContainerContext.Provider>
     </HandleScope>
@@ -261,10 +268,11 @@ function MenuContent<Payload = unknown>({
   }
   // Submenus render inside their parent's popup.
   const nested = menu.state.nested
+  const viewport = useSheetViewport(menu, render)
   // The payload's type is the app's, from `Payload`; the part hands its state on as it is.
   const partProps = {
     ...props,
-    render: nested ? render : sheetViewport(menu, render),
+    render: nested ? render : viewport,
   } as PartProps<"div", MenuContentState>
   const element = usePart(menu, "content", content, partProps)
   return element && (nested ? element : renderPopup(element, target))
@@ -457,6 +465,16 @@ function MenuItemIcon({
 }
 
 /**
+ * An arrow on the content's edge that points at the trigger.
+ * @experimental
+ */
+function MenuArrow(props: PartProps<"div", MenuArrowState>) {
+  const menu = useMenu()
+  menu.instance.use(menuArrow)
+  return usePart(menu, "arrow", {}, props)
+}
+
+/**
  * A group of items, named by its `MenuGroupLabel`.
  * @stable
  */
@@ -626,6 +644,7 @@ function MenuItems({ items }: { items: MenuData }) {
 export { createMenuController } from "@ui-sdk/core/menu"
 export type {
   MenuApi,
+  MenuArrowState,
   MenuCheckboxItemProps,
   MenuCheckboxItemState,
   MenuActionDetails,
@@ -664,6 +683,7 @@ export type {
 
 export {
   Menu,
+  MenuArrow,
   MenuCheckboxItem,
   MenuContent,
   MenuContextTrigger,

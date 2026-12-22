@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, test } from "vitest"
+import { afterEach, describe, expect, test, vi } from "vitest"
 import {
   bindScrollPicker,
   nearestEnabled,
@@ -8,6 +8,7 @@ import {
 
 afterEach(() => {
   document.body.innerHTML = ""
+  vi.useRealTimers()
 })
 
 describe("pickerPosition", () => {
@@ -160,6 +161,86 @@ describe("bindScrollPicker", () => {
     options[0].setAttribute("aria-selected", "true")
     await Promise.resolve()
     expect(document.activeElement).toBe(options[0])
+    unbind()
+  })
+
+  test("a value set from outside lands at the center when the browser drops the smooth scroll there", async () => {
+    vi.useFakeTimers()
+    const list = render()
+    const options = [...list.querySelectorAll<HTMLElement>('[role="option"]')]
+    layOut(list)
+    list.scrollTo = (({ top, behavior }: ScrollToOptions) => {
+      if (behavior !== "smooth") {
+        list.scrollTop = top!
+      }
+    }) as typeof list.scrollTo
+    const unbind = bindScrollPicker(list)
+    options[1].setAttribute("aria-selected", "false")
+    options[2].setAttribute("aria-selected", "true")
+    await Promise.resolve()
+    vi.advanceTimersByTime(120)
+    expect(list.scrollTop).toBe(72)
+    unbind()
+  })
+
+  test("a middle-button press during the picker's own scroll leaves the list where the hand has it", async () => {
+    vi.useFakeTimers()
+    const list = render()
+    const options = [...list.querySelectorAll<HTMLElement>('[role="option"]')]
+    layOut(list)
+    list.scrollTo = (({ top, behavior }: ScrollToOptions) => {
+      if (behavior !== "smooth") {
+        list.scrollTop = top!
+      }
+    }) as typeof list.scrollTo
+    const unbind = bindScrollPicker(list)
+    options[1].setAttribute("aria-selected", "false")
+    options[2].setAttribute("aria-selected", "true")
+    await Promise.resolve()
+    list.dispatchEvent(new MouseEvent("pointerdown", { button: 1 }))
+    vi.advanceTimersByTime(120)
+    expect(list.scrollTop).toBe(36)
+    unbind()
+  })
+
+  test("a wheel across a vertical picker, or a Shift+wheel off macOS, leaves its own scroll to land", async () => {
+    vi.useFakeTimers()
+    const list = render()
+    const options = [...list.querySelectorAll<HTMLElement>('[role="option"]')]
+    layOut(list)
+    list.scrollTo = (({ top, behavior }: ScrollToOptions) => {
+      if (behavior !== "smooth") {
+        list.scrollTop = top!
+      }
+    }) as typeof list.scrollTo
+    const unbind = bindScrollPicker(list)
+    options[1].setAttribute("aria-selected", "false")
+    options[2].setAttribute("aria-selected", "true")
+    await Promise.resolve()
+    list.dispatchEvent(new WheelEvent("wheel", { deltaX: 40 }))
+    list.dispatchEvent(new WheelEvent("wheel", { deltaY: 40, shiftKey: true }))
+    vi.advanceTimersByTime(120)
+    expect(list.scrollTop).toBe(72)
+    unbind()
+  })
+
+  test("a scrollend while a wheel still turns it, as in Safari, settles once the wheel stops", () => {
+    vi.useFakeTimers()
+    const list = render()
+    Object.defineProperty(list, "onscrollend", { value: null })
+    layOut(list)
+    const selected: number[] = []
+    const unbind = bindScrollPicker(list, {
+      onSelect: (index) => selected.push(index),
+    })
+    list.dispatchEvent(new WheelEvent("wheel", { deltaY: 40 }))
+    list.scrollTop = 60
+    list.dispatchEvent(new Event("scroll"))
+    list.dispatchEvent(new Event("scrollend"))
+    expect(list.scrollTop).toBe(60)
+    vi.advanceTimersByTime(120)
+    expect(list.scrollTop).toBe(72)
+    expect(selected.at(-1)).toBe(2)
     unbind()
   })
 

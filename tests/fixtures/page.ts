@@ -66,7 +66,10 @@ function tabsOptions() {
   const activation = params.get("activation")
   const orientation = params.get("orientation")
   return {
-    defaultValue: params.get("default") === "none" ? undefined : "account",
+    defaultValue:
+      params.get("default") === "none"
+        ? undefined
+        : (params.get("default") ?? "account"),
     keepMounted: params.has("keep-mounted"),
     cancel: params.get("cancel"),
     ...(activation && { activation: activation as "automatic" | "manual" }),
@@ -92,6 +95,7 @@ function ratingOptions() {
   return {
     disabled: params.has("disabled"),
     cancel: cancel === null ? null : Number(cancel),
+    field: params.has("field"),
   }
 }
 

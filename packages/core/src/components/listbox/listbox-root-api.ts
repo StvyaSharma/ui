@@ -129,6 +129,7 @@ function listboxApiBody(
   const listbox = createListboxEngine(
     {
       store,
+      onDestroy: context.onDestroy,
       focus: () => (store.get().virtualFocus ? "virtual" : "real"),
       items: () => store.get().items,
       toKey,
@@ -440,6 +441,7 @@ function listboxApiBody(
     // Internal. Used by slots and adapters.
     internal: {
       options,
+      store,
       listbox,
       selection,
       icons,

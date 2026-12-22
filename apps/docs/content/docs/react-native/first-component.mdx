@@ -1,0 +1,72 @@
+---
+title: First Component
+description: Add a switch to your app and style its state.
+---
+
+Let's add a Wi-Fi switch. Press it once to turn it on, then again to turn it off.
+
+If you haven't installed the packages yet, start with [Installation](/docs/react-native/installation).
+
+## Create the Component
+
+A Switch has two parts: the track you press, and the thumb that moves inside it.
+
+```tsx title="wifi-switch.tsx"
+import { Switch, SwitchThumb } from "@ui-sdk/react-native/switch"
+import { StyleSheet } from "react-native"
+
+function WifiSwitch() {
+  return (
+    <Switch
+      aria-label="Wi-Fi"
+      style={(state) => [styles.track, state.checked && styles.trackOn]}
+    >
+      <SwitchThumb
+        style={(state) => [styles.thumb, state.checked && styles.thumbOn]}
+      />
+    </Switch>
+  )
+}
+
+const styles = StyleSheet.create({
+  track: {
+    backgroundColor: "#d4d4d8",
+    borderRadius: 14,
+    height: 28,
+    padding: 2,
+    width: 48,
+  },
+  trackOn: { backgroundColor: "#18181b" },
+  thumb: { backgroundColor: "#fff", borderRadius: 12, height: 24, width: 24 },
+  thumbOn: { marginStart: 20 },
+})
+
+export { WifiSwitch }
+```
+
+Render `WifiSwitch` anywhere in your app. The switch keeps its own state, and a screen reader hears "Wi-Fi, switch, off".
+
+`style` takes a function of the part's state, here `state.checked`. That's how you style every component. `marginStart` follows the reading direction, so the thumb moves the right way in right-to-left languages.
+
+## Read the State
+
+Pass `onCheckedChange` to hear each change:
+
+```tsx
+<Switch
+  aria-label="Wi-Fi"
+  onCheckedChange={(checked, details) => {
+    if (!checked && isDownloading) {
+      details.cancel()
+    }
+  }}
+/>
+```
+
+`details.cancel()` keeps the current state, so this switch stays on while a download runs. To hold the state yourself, pass `checked` and set it in the callback.
+
+## Keep Going
+
+- [Styling](/docs/react-native/styling) covers state, custom elements, and text.
+- [Popups](/docs/react-native/popups) covers dialogs, menus, and selects.
+- [Components](/docs/react-native/components) lists everything you can add with the same install.

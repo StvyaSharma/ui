@@ -162,6 +162,32 @@ describe("color picker", () => {
     expect(style("alpha")).toContain("hsl(0 100% 50% / 0), hsl(0 100% 50%))")
   })
 
+  test("a hue slider also draws every hue at full saturation, whatever the color", () => {
+    const spectrum = (options: ColorPickerOptions, channel = "hue") =>
+      attrs(
+        make(options).part("slider", { channel: channel as "hue" })
+      ).style?.match(/--color-slider-spectrum:([^;]+)/)?.[1]
+    const gray = spectrum({ defaultValue: "#808080" })
+    expect(gray).toBe(spectrum({ defaultValue: "#ff0000" }))
+    expect(gray).toMatch(
+      /^linear-gradient\(to right, hsl\(0 100% 50%\), hsl\(30 100% 50%\)/
+    )
+    expect(spectrum({ space: "hsl", defaultValue: "#000000" })).toMatch(
+      /^linear-gradient\(to right, hsl\(0 100% 50%\), hsl\(30 100% 50%\)/
+    )
+    const oklch = spectrum({ space: "oklch", defaultValue: "oklch(0.2 0 0)" })
+    expect(oklch).toMatch(/^linear-gradient\(to right, oklch\(/)
+    const stops = oklch!
+      .match(/oklch\([^)]+\)/g)!
+      .map((stop) => parseColor(stop)!)
+    expect(stops.every((stop) => isInGamut(stop))).toBe(true)
+    expect(stops.map((stop) => Math.round(stop.coords[2]!) % 360)).toEqual(
+      Array.from({ length: 13 }, (_, at) => (at * 30) % 360)
+    )
+    expect(spectrum({}, "alpha")).toBeUndefined()
+    expect(spectrum({ space: "srgb" }, "blue")).toBeUndefined()
+  })
+
   test("in OKLCH, the value stays inside the gamut and the color moves there once a key commits", () => {
     const onValueChange = vi.fn()
     const picker = make({

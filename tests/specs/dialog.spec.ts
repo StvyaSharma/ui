@@ -10,6 +10,7 @@ import {
   slowTransitions,
   test,
 } from "../fixtures"
+import { dropFocus, holdsFocus } from "../fixtures/popup"
 
 // A modal dialog and an alert dialog, following the WAI-ARIA patterns:
 // https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/ and
@@ -180,6 +181,25 @@ test.describe("focus", () => {
       ).toBeFocused()
     })
   }
+
+  test("Tab from inside an iframe in a shadow root at the end wraps around the dialog", async ({
+    page,
+    tab,
+  }) => {
+    await openWithKeyboard(page)
+    await dialog(page).evaluate((el) => {
+      const host = document.createElement("div")
+      el.append(host)
+      host.attachShadow({ mode: "open" }).innerHTML =
+        `<iframe title="Embed" srcdoc="<button>Inside</button>"></iframe>`
+    })
+    await page
+      .frameLocator('iframe[title="Embed"]')
+      .getByRole("button", { name: "Inside" })
+      .focus()
+    await tab()
+    await expect(field(page)).toBeFocused()
+  })
 
   test("Shift+Tab from the first element wraps to the checked radio of a group outside a form", async ({
     page,
@@ -1198,3 +1218,24 @@ test("inline content and its backdrop stay where they render", async ({
   await expect(dialog(page)).toBeHidden()
   await expect(trigger(page)).toBeFocused()
 })
+
+for (const how of [
+  "remove",
+  "disable",
+  "hide",
+  "invisible",
+  "shadow",
+  "inert-host",
+  "closed-class",
+  "closed-data",
+] as const) {
+  test(`focus stays in the dialog when its focused element can't keep it (${how})`, async ({
+    page,
+  }) => {
+    await trigger(page).click()
+    await expect(field(page)).toBeFocused()
+    await dropFocus(dialog(page), how)
+    await expect.poll(() => holdsFocus(dialog(page))).toBe(true)
+    await expect(dialog(page)).toBeVisible()
+  })
+}

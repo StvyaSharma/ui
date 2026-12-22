@@ -36,7 +36,7 @@ import {
       defaultQuery="the"
       [filter]="false"
       [status]="movies.state().status"
-      (beforeQueryChange)="movies.setQuery($event.value)"
+      (beforeQueryChange)="movies.setQuery($event.value, $event)"
     >
       <div data-slot="stack">
         <label uiComboboxLabel>Movie</label>

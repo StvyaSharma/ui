@@ -27,7 +27,7 @@ type TransferLists = Record<string, string[]>
 type TransferDraft = {
   /** The key of the item picked up. */
   key: string
-  /** Every key moving together, in the order they show, the picked-up item included. */
+  /** Every key moving together, in the order they show, the picked-up item included. Empty once dropped, while the draft waits for the owner's value. */
   keys: string[]
   /** The list the picked-up item started in. */
   from: string
@@ -110,6 +110,12 @@ type TransferOptions<State extends object> = {
   message?: (message: TransferMessage) => string
   /** How a drag near a scroller's edge scrolls it, or `false` not to. */
   createAutoScroll?: Omit<AutoScrollOptions, "onScroll" | "ignore"> | false
+  /**
+   * Runs each change to what the lists show: picking an item up, each move,
+   * the drop and putting it back. Call `commit` once, before `step` returns,
+   * and measure the items before and after it to make them glide.
+   */
+  step?: (commit: () => void) => void
 }
 
 /**
@@ -224,7 +230,7 @@ function createTransfer<State extends object>(
     keys.every((key) => current[list]?.includes(key) || accepts(key, list))
   const {
     draft,
-    value,
+    latest,
     setDraft,
     focusLater,
     cancelWhenFocusLeaves,
@@ -236,6 +242,7 @@ function createTransfer<State extends object>(
     value: options.key,
     shown: (current: TransferDraft) => current.lists,
     same: sameLists,
+    putDown: (current) => ({ ...current, keys: [] }),
     rebase(current, now, moved) {
       const from = listWith(now, current.key)
       if (from === undefined) {
@@ -289,9 +296,10 @@ function createTransfer<State extends object>(
     say: (type, current, lists) =>
       say(type, current.key, lists, current.keys.length),
     element: (key) => items.get(key),
+    step: options.step,
     onDestroy: context.onDestroy,
   })
-  const order = () => options.order?.() ?? Object.keys(value())
+  const order = () => options.order?.() ?? Object.keys(latest())
 
   function say(
     type: TransferMessage["type"],
@@ -318,7 +326,7 @@ function createTransfer<State extends object>(
   // Picks up an item and its group, gathered into one block where the item
   // is. Keys that are disabled or that its list doesn't take stay behind.
   function grab(key: string, pointer: boolean) {
-    const current = value()
+    const current = latest()
     const from = listWith(current, key)
     if (draft() || from === undefined || options.disabled?.(key)) {
       return false
@@ -591,12 +599,13 @@ function createTransfer<State extends object>(
     cancel: () => cancel(),
     /** Moves an item to `index` in `list` at once, like a "Move to Done" menu item. Returns whether it went through. */
     move(key: string, list: string, index: number) {
-      const from = listWith(value(), key)
-      if (from === undefined || !takes(value(), list, [key])) {
+      const lists = latest()
+      const from = listWith(lists, key)
+      if (from === undefined || !takes(lists, list, [key])) {
         return false
       }
-      const next = transferred(value(), [key], list, index)
-      if (sameLists(next, value())) {
+      const next = transferred(lists, [key], list, index)
+      if (sameLists(next, lists)) {
         return false
       }
       const details = {

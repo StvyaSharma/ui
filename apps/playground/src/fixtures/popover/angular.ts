@@ -1,4 +1,11 @@
-import { Component } from "@angular/core"
+import {
+  afterNextRender,
+  Component,
+  Directive,
+  ElementRef,
+  inject,
+  input,
+} from "@angular/core"
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/angular/menu"
 import {
   createPopoverController,
@@ -12,6 +19,7 @@ import {
   PopoverTrigger,
 } from "@ui-sdk/angular/popover"
 import {
+  nestedPopoverOptions,
   popoverContentOptions,
   popoverFixture,
   popoverOptions,
@@ -20,8 +28,23 @@ import {
 } from "../../../../../tests/fixtures/popover"
 import { mountAngular, state } from "../../angular-mount"
 
+@Directive({ selector: "input[focusOnMount]" })
+class FocusOnMount {
+  readonly focusOnMount = input(false)
+
+  constructor() {
+    const el = inject<ElementRef<HTMLInputElement>>(ElementRef).nativeElement
+    afterNextRender(() => {
+      if (this.focusOnMount()) {
+        el.focus()
+      }
+    })
+  }
+}
+
 @Component({
   imports: [
+    FocusOnMount,
     Menu,
     MenuContent,
     MenuItem,
@@ -70,7 +93,10 @@ import { mountAngular, state } from "../../angular-mount"
           <p uiPopoverDescription class="description">{{ f.description }}</p>
           <label class="field">
             {{ f.field }}
-            <input [defaultValue]="f.defaultValue" />
+            <input
+              [defaultValue]="f.defaultValue"
+              [focusOnMount]="parts.autoFocus"
+            />
           </label>
           <div class="actions">
             <button (click)="action.set('save')">
@@ -101,8 +127,18 @@ import { mountAngular, state } from "../../angular-mount"
             </ng-container>
           }
           @if (parts.nested) {
-            <ng-container uiPopover>
-              <button uiPopoverTrigger>{{ f.nested.trigger }}</button>
+            <ng-container
+              uiPopover
+              [controller]="nestedController"
+              [container]="nested.container"
+            >
+              @if (parts.nestedTrigger) {
+                <button uiPopoverTrigger>{{ f.nested.trigger }}</button>
+              } @else {
+                <button (click)="nestedController.open()">
+                  {{ f.nested.trigger }}
+                </button>
+              }
               <div *uiPopoverContent class="popup">
                 <h2 uiPopoverTitle class="title">{{ f.nested.title }}</h2>
                 <button (click)="action.set('archive')">
@@ -132,6 +168,7 @@ import { mountAngular, state } from "../../angular-mount"
 class Fixture {
   readonly f = popoverFixture
   readonly controller = createPopoverController()
+  readonly nestedController = createPopoverController()
   readonly parts = popoverParts()
   readonly options: {
     defaultOpen?: boolean
@@ -143,6 +180,7 @@ class Fixture {
     dismissible?: boolean
     presentation?: "auto" | "sheet"
   } = popoverOptions()
+  readonly nested: { container?: HTMLElement } = nestedPopoverOptions()
   readonly content = { sideOffset: 8, ...popoverContentOptions() }
   readonly record = recordPopover
   readonly action = state("")
@@ -153,4 +191,4 @@ function mount(root: HTMLElement) {
   return mountAngular(Fixture, root)
 }
 
-export { Fixture, mount }
+export { Fixture, FocusOnMount, mount }

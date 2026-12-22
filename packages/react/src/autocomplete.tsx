@@ -11,15 +11,21 @@ import {
   type ListData,
 } from "@ui-sdk/core/autocomplete"
 import * as React from "react"
-import { hasChild, Placed, usePlaceContent, usePlacedContent } from "./children"
+import {
+  hasChild,
+  NotPlaced,
+  Placed,
+  usePlaceContent,
+  usePlacedContent,
+} from "./children"
 import { controlRender, useFieldControl } from "./field-context"
 import { markSegments, textToMark } from "./list-text"
 import {
   renderPopup,
   SheetHeaderContext,
   inSheetHeader,
-  sheetHeader,
-  sheetViewport,
+  useSheetHeader,
+  useSheetViewport,
   useControllerEntry,
   useOwnContainer,
   usePopupContainer,
@@ -81,16 +87,17 @@ function Autocomplete({ children, container, ...options }: AutocompleteProps) {
   // A data autocomplete renders its list, unless the app placed an
   // AutocompleteContent: in the markup, or inside a component of its own.
   const found = hasChild(children, AutocompleteContent)
-  const [placed, place] = usePlacedContent(!!options.items && !found)
-  const own = placed || found
+  const [place, own] = usePlacedContent(!!options.items && !found)
   return (
     <HandleScope handle={autocomplete}>
       <ContainerContext.Provider value={container}>
         <SheetHeaderContext.Provider value={header}>
           <Placed value={place}>{children}</Placed>
-          <Placed value={null}>
-            {options.items && !own && <AutocompleteContent />}
-          </Placed>
+          {options.items && !found && (
+            <NotPlaced own={own}>
+              <AutocompleteContent />
+            </NotPlaced>
+          )}
         </SheetHeaderContext.Provider>
       </ContainerContext.Provider>
     </HandleScope>
@@ -167,12 +174,13 @@ function AutocompleteContent({
     anchor,
     keepMounted,
   }
-  const [, setHeader] = React.useContext(SheetHeaderContext)
+  const header = useSheetHeader(autocomplete)
+  const viewport = useSheetViewport(autocomplete, render)
   // Reading the part's state subscribes, so items that arrive after the
   // autocomplete rendered still render the list. `autocomplete.state` doesn't subscribe.
   const body = (state: AutocompleteContentState) => (
     <>
-      {sheetHeader(autocomplete, setHeader)}
+      {header()}
       {typeof children === "function"
         ? children(state)
         : (children ??
@@ -182,7 +190,7 @@ function AutocompleteContent({
   const element = usePart(autocomplete, "content", content, {
     ...props,
     children: body,
-    render: sheetViewport(autocomplete, render),
+    render: viewport,
   })
   return element && renderPopup(element, target)
 }

@@ -10,7 +10,7 @@ type FieldContext = PrimitiveHandle<typeof field> & {
   disabled: () => boolean | undefined
 }
 
-const FieldKey: InjectionKey<FieldContext> = Symbol("field")
+const FieldKey: InjectionKey<FieldContext | null> = Symbol("field")
 
 /**
  * Controls inside a field take its name and disabled state, and its ids and
@@ -36,7 +36,11 @@ function useFieldControl(own?: Record<string, unknown>) {
       const label = props["aria-labelledby"]
       const merged = field.slot(
         "control",
-        { id, describedBy: props["aria-describedby"] },
+        {
+          id,
+          describedBy: props["aria-describedby"],
+          label: props["aria-label"],
+        },
         {
           ...props,
           id: undefined,
@@ -55,9 +59,30 @@ function useFieldControl(own?: Record<string, unknown>) {
   }
 }
 
+// The field yielding to the author's `aria-label` in `own`, not the one the
+// control renders, like a read-only rating's score.
+function withLabel(
+  field: NonNullable<ReturnType<typeof useFieldControl>>,
+  own: Record<string, unknown>
+) {
+  return {
+    ...field,
+    props: (props: Record<string, any>) => ({
+      ...field.props({ ...props, "aria-label": own["aria-label"] }),
+      "aria-label": props["aria-label"],
+    }),
+  }
+}
+
 function useFieldControlId() {
   const field = inject(FieldKey, null)
   return field ? fieldControlId(field.api.id) : undefined
 }
 
-export { type FieldContext, FieldKey, useFieldControl, useFieldControlId }
+export {
+  type FieldContext,
+  FieldKey,
+  useFieldControl,
+  useFieldControlId,
+  withLabel,
+}

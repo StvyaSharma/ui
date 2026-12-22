@@ -199,7 +199,13 @@ for (const framework of frameworks) {
     await expect(alert, "the second try succeeds and closes it").toHaveCount(0)
     await expect(trigger).toBeFocused()
 
-    expect(errors).toEqual([])
+    // Vue reports what an action rejects with, like a plain listener's error.
+    expect(
+      errors.filter(
+        (error) =>
+          framework !== "vue" || !error.includes("Couldn't delete the project")
+      )
+    ).toEqual([])
   })
 }
 

@@ -1,10 +1,10 @@
 import {
   type TextControl,
-  afterReset,
-  pageDocument,
+  watchDocumentReset,
   watchValue,
   writeValue,
 } from "./value"
+import { takeTypedText } from "./form"
 import type { ChangeDetails, ChangeOptions } from "../kernel/details"
 import { on } from "../kernel/events"
 import type { PrimitiveContext } from "../kernel/primitive-types"
@@ -168,6 +168,12 @@ function textFieldApi<Slot extends string>(
             writeValue(el, store.get().value)
           }
           read(el.value)
+        } else {
+          takeTypedText(
+            el,
+            () => [store.get().value],
+            () => typed(el, new Event("input"))
+          )
         }
         const cleanups = [
           // Typing goes through `change` below, and resets through the reset listener.
@@ -183,34 +189,24 @@ function textFieldApi<Slot extends string>(
           // A reset puts the default back, unless the change is canceled. The
           // browser restores the element's own default, which React moves with
           // a controlled input's value, so `defaultValue` wins when it's set.
-          on(
-            pageDocument(el),
-            "reset",
-            (event) => {
-              if (event.target !== el.form) {
-                return
+          watchDocumentReset(el, () => {
+            const target = options().defaultValue ?? el.value
+            const show = (value: string) => {
+              if (el.value !== value) {
+                el.value = value
               }
-              afterReset(event, () => {
-                const target = options().defaultValue ?? el.value
-                const show = (value: string) => {
-                  if (el.value !== value) {
-                    el.value = value
-                  }
-                }
-                if (target === store.get().value) {
-                  show(target)
-                  return
-                }
-                if (!change("value", target, { reason: "reset" })) {
-                  show(store.get().value)
-                } else if (!isControlled()) {
-                  show(target)
-                  read(target)
-                }
-              })
-            },
-            { capture: true }
-          ),
+            }
+            if (target === store.get().value) {
+              show(target)
+              return
+            }
+            if (!change("value", target, { reason: "reset" })) {
+              show(store.get().value)
+            } else if (!isControlled()) {
+              show(target)
+              read(target)
+            }
+          }),
         ]
         return () => {
           textFields.delete(el)

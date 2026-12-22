@@ -9,6 +9,11 @@ Element.prototype.getAnimations ??= () => []
 
 let root: Root | undefined
 
+// The input's text is written two timer hops after a reset, so a fixed delay
+// can wake up between them on a busy runner.
+const afterResetSettles = () =>
+  new Promise((resolve) => setTimeout(() => setTimeout(resolve)))
+
 afterEach(async () => {
   await React.act(async () => root?.unmount())
   root = undefined
@@ -81,7 +86,7 @@ test("a form reset keeps a controlled field's text with its value", async () => 
   expect(april).not.toBe(march)
   await React.act(async () => {
     container.querySelector("form")!.reset()
-    await new Promise((resolve) => setTimeout(resolve, 10))
+    await afterResetSettles()
   })
   expect(input.value).toBe(april)
 })
@@ -112,7 +117,7 @@ test("typing the text a form reset replaced reports it again", async () => {
   await enter("04/01/2026")
   await React.act(async () => {
     container.querySelector("form")!.reset()
-    await new Promise((resolve) => setTimeout(resolve, 10))
+    await afterResetSettles()
   })
   expect(input.value).toBe("03/14/2026")
   await enter("04/01/2026")

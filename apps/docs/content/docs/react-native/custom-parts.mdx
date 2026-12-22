@@ -1,0 +1,88 @@
+---
+title: Custom Parts
+description: Render a Core primitive of your own in React Native.
+---
+
+A primitive you define with `definePrimitive` from `@ui-sdk/core` works here too. Let's build a like button that runs on the web and on a phone.
+
+## Define the Primitive
+
+```ts title="like.ts"
+import { definePrimitive } from "@ui-sdk/core"
+
+const like = definePrimitive({
+  name: "like",
+  options: { defaultLiked: "boolean" },
+  state: (options: { defaultLiked?: boolean }) => ({
+    liked: !!options.defaultLiked,
+  }),
+  api: ({ store }) => ({
+    toggle: () => store.set({ liked: !store.get().liked }),
+  }),
+  slots: (slot) => ({
+    root: slot<{}, { liked: boolean }>({
+      role: "button",
+      focus: "native",
+      state: (state) => ({ liked: state.liked }),
+      attrs: (state) => ({ "aria-pressed": String(state.liked) }),
+      press: ({ api }) => api.toggle(),
+    }),
+  }),
+})
+
+export { like }
+```
+
+`press` runs for a click on the web and a touch here. [Build a Component](/docs/core/build-a-component) explains the rest.
+
+## Render It
+
+`createParts` maps each slot to an element. On native, the elements are `"view"`, `"text"`, `"button"`, `"input"`, `"image"`, and `"scroll"`:
+
+```tsx title="like-button.tsx"
+import { createParts } from "@ui-sdk/react-native/primitive"
+import { Text } from "react-native"
+import { like } from "./like"
+
+const { Root: Like } = createParts(like, { root: "button" })
+
+function LikeButton() {
+  return (
+    <Like aria-label="Like">
+      {(state) => <Text>{state.liked ? "♥" : "♡"}</Text>}
+    </Like>
+  )
+}
+
+export { LikeButton }
+```
+
+The ARIA attributes a slot returns become React Native's accessibility props, so a screen reader says the button is selected once it's liked.
+
+## What Doesn't Run
+
+A slot's `bind` never runs on native. It gets a DOM element, and it's where web behavior like arrow keys and hover lives. Put what both platforms need in `attrs`, `press`, and your state.
+
+For more control, `usePrimitive` creates the instance and `usePart` renders one slot, the same as in [React](/docs/react/custom-parts). `renderElement` and `mergeProps` help a part that draws its own element.
+
+## Read a Preference
+
+`usePreference` renders a component again when a [preference](/docs/core/behaviors/create-preference) changes:
+
+```tsx
+import { createPreference } from "@ui-sdk/core"
+import { usePreference } from "@ui-sdk/react-native/preferences"
+
+const density = createPreference({
+  values: ["comfortable", "compact"],
+  defaultValue: "comfortable",
+  attribute: "data-density",
+})
+
+function Row() {
+  const { value } = usePreference(density)
+  return <View style={value === "compact" ? styles.compact : styles.row} />
+}
+```
+
+Core's storages are the browser's, so on a phone save the value yourself: read it into `defaultValue`, and write it in `onValueChange`.

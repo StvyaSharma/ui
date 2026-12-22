@@ -23,6 +23,7 @@ import {
   type ItemIconProps,
   type ItemIconState,
 } from "../../foundation/lists/item-icon"
+import { arrowPart } from "../../foundation/lists/listbox-parts"
 import { checkedAttrs, idPart, openAttrs } from "../../foundation/kernel/attrs"
 import { on, selectEvent } from "../../foundation/kernel/events"
 import { changeSource } from "../../foundation/kernel/input-source"
@@ -41,6 +42,7 @@ import {
 import { selects } from "../../foundation/kernel/selects"
 
 import type {
+  MenuArrowState,
   MenuCheckboxItemState,
   MenuContentState,
   MenuContextTriggerState,
@@ -240,12 +242,8 @@ const menuSlots = (slot: SlotFactory<MenuState, MenuApi>) => ({
         if (props.disabled) {
           return
         }
-        const native = el!.tagName === "BUTTON"
         const payload = props.payload
-        if (
-          event.key === "ArrowDown" ||
-          (!native && (event.key === "Enter" || event.key === " "))
-        ) {
+        if (event.key === "ArrowDown") {
           event.preventDefault()
           api.show({ focus: "first", event, trigger: key, payload })
         } else if (event.key === "ArrowUp") {
@@ -360,7 +358,7 @@ const menuSlots = (slot: SlotFactory<MenuState, MenuApi>) => ({
         checkName(el, "The trigger", { component: "menu", id })
       }
       // A key press that wakes the menu opens it as the keyboard does, which this tells from the start.
-      trackInput()
+      trackInput(el)
       const state = store.get()
       if (state.nested) {
         return
@@ -595,20 +593,24 @@ const menuSlots = (slot: SlotFactory<MenuState, MenuApi>) => ({
           const trigger = api.triggerElement()
           firstItem ??= parentMenu ? firstItemOffset(el) : 0
           const latest = props()
-          return placementOptions(latest, {
-            // Submenus and the menus of a vertical menubar open to the side.
-            side:
-              latest.side ??
-              (parentMenu ||
-              api.menubar()?.internal.orientation() === "vertical"
-                ? isRTL(trigger)
-                  ? "left"
-                  : "right"
-                : "bottom"),
-            align: "start",
-            sideOffset: parentMenu ? 0 : 4,
-            alignOffset: -firstItem,
-          })
+          return placementOptions(
+            latest,
+            {
+              // Submenus and the menus of a vertical menubar open to the side.
+              side:
+                latest.side ??
+                (parentMenu ||
+                api.menubar()?.internal.orientation() === "vertical"
+                  ? isRTL(trigger)
+                    ? "left"
+                    : "right"
+                  : "bottom"),
+              align: "start",
+              sideOffset: parentMenu ? 0 : 4,
+              alignOffset: -firstItem,
+            },
+            api.internal.arrowElement()
+          )
         },
         rendered: (listener) => onProps(part, listener),
         initialFocus: api.internal.runPendingFocus,
@@ -999,6 +1001,19 @@ const menuItemIcons = /* @__PURE__ */ (() => ({
   },
 }))()
 
+/**
+ * The `arrow` slot: an arrow on the content's edge that points at the trigger.
+ * A feature, so a menu that never renders one ships none of its code.
+ */
+const menuArrow = /* @__PURE__ */ (() => ({
+  slots: {
+    arrow: menuSlot<{}, MenuArrowState>({
+      ...arrowPart<MenuState, MenuApi>(),
+      selects: selects(unreadBesides("open", "presentation")),
+    }),
+  },
+}))()
+
 // The entry of `values` an indicator's item reads: a checkbox item's value,
 // or its radio group's.
 function indicatorEntry(api: MenuApi, props: IndicatorProps) {
@@ -1116,4 +1131,10 @@ function selectRadio(api: MenuApi, props: RadioProps, event?: Event) {
   }
 }
 
-export { menuCheckable, menuContextTrigger, menuItemIcons, menuSlots }
+export {
+  menuArrow,
+  menuCheckable,
+  menuContextTrigger,
+  menuItemIcons,
+  menuSlots,
+}

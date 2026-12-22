@@ -15,8 +15,13 @@ type CarouselAlign = "start" | "center" | "end"
  */
 type CarouselSlidesPerPage = number | "auto"
 
-/** A slide's place along the axis, from the start of the scrollable area. */
-type CarouselSlideBox = { start: number; size: number }
+/** A slide's place along the axis, from the start of the scrollable area, and its scroll margins there. */
+type CarouselSlideBox = {
+  start: number
+  size: number
+  marginStart?: number
+  marginEnd?: number
+}
 
 /** What the layout is measured from. */
 type CarouselGeometry = {
@@ -75,6 +80,19 @@ function groupSlides(
   return groups
 }
 
+// The span the browser snaps for a page. A slide snapping on its own grows it
+// by its scroll margins; a group's leader carries a margin the carousel wrote.
+function snapArea(
+  first: CarouselSlideBox,
+  last: CarouselSlideBox,
+  slidesPerPage: CarouselSlidesPerPage
+) {
+  const own = slidesPerPage === 1
+  const start = first.start - (own ? (first.marginStart ?? 0) : 0)
+  const end = last.start + last.size + (own ? (last.marginEnd ?? 0) : 0)
+  return { start, size: end - start }
+}
+
 // How far before the snapport's start a page's first slide sits, so the page lines up by `align`.
 function alignOffset(align: CarouselAlign, snapport: number, size: number) {
   if (align === "start") {
@@ -95,14 +113,13 @@ function carouselPages(
   const { slides, snapport, paddingStart, maxScroll } = geometry
   const pages: CarouselPage[] = []
   for (const group of groupSlides(slides, snapport, options.slidesPerPage)) {
-    const first = slides[group[0]]
-    const last = slides[group[group.length - 1]]
-    const margin = alignOffset(
-      options.align,
-      snapport,
-      last.start + last.size - first.start
+    const area = snapArea(
+      slides[group[0]],
+      slides[group[group.length - 1]],
+      options.slidesPerPage
     )
-    const position = clamp(first.start - margin - paddingStart, 0, maxScroll)
+    const margin = alignOffset(options.align, snapport, area.size)
+    const position = clamp(area.start - margin - paddingStart, 0, maxScroll)
     const previous = pages[pages.length - 1]
     if (previous && Math.abs(position - previous.position) < mergeDistance) {
       previous.slides.push(...group)
@@ -118,7 +135,12 @@ function carouselPages(
  * in their own order, the gap between neighbors, and where the slide shown
  * first starts. The track wraps, so the last slide's neighbor is the first.
  */
-type CarouselTrack = { sizes: number[]; gap: number; start: number }
+type CarouselTrack = {
+  sizes: number[]
+  gap: number
+  start: number
+  margins?: Pick<CarouselSlideBox, "marginStart" | "marginEnd">[]
+}
 
 /** Where a looping carousel puts its pages, besides its track. */
 type CarouselLoopView = {
@@ -144,6 +166,9 @@ function measureTrack(slides: readonly CarouselSlideBox[], first: number) {
     sizes: slides.map((slide) => slide.size),
     gap: next.start - lead.start - lead.size,
     start: lead.start,
+    margins: slides.some((slide) => slide.marginStart || slide.marginEnd)
+      ? slides.map(({ marginStart, marginEnd }) => ({ marginStart, marginEnd }))
+      : undefined,
   }
   const placed = placeSlides(track, first)
   return placed.every(
@@ -160,7 +185,11 @@ function placeSlides(track: CarouselTrack, first: number) {
   let at = track.start
   for (let step = 0; step < count; step++) {
     const index = (first + step) % count
-    boxes[index] = { start: at, size: track.sizes[index] }
+    boxes[index] = {
+      ...track.margins?.[index],
+      start: at,
+      size: track.sizes[index],
+    }
     at += track.sizes[index] + track.gap
   }
   return boxes
@@ -176,16 +205,15 @@ function loopPage(
   group: number[],
   view: CarouselLoopView
 ) {
-  const first = boxes[group[0]]
-  const last = boxes[group[group.length - 1]]
-  const margin = alignOffset(
-    view.align,
-    view.snapport,
-    last.start + last.size - first.start
+  const area = snapArea(
+    boxes[group[0]],
+    boxes[group[group.length - 1]],
+    view.slidesPerPage
   )
+  const margin = alignOffset(view.align, view.snapport, area.size)
   return {
     slides: [...group],
-    position: first.start - margin - view.paddingStart,
+    position: area.start - margin - view.paddingStart,
     leader: group[0],
     margin,
   }

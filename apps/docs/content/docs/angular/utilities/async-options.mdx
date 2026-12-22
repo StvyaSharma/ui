@@ -33,7 +33,7 @@ import {
       [items]="movies.state().items"
       [filter]="false"
       [status]="movies.state().status"
-      (queryChange)="movies.setQuery($event)"
+      (beforeQueryChange)="movies.setQuery($event.value, $event)"
     >
       <input uiComboboxInput aria-label="Movie" placeholder="Search movies…" />
       <div *uiComboboxContent>

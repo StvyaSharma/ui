@@ -2,6 +2,7 @@ import { dragThreshold, swallowNextClick } from "../drag-and-drop/pointer"
 import { on } from "../kernel/events"
 import { projectDistance } from "../motion/projection"
 import { createVelocityTracker } from "../motion/velocity"
+import { createWheelRest } from "../motion/wheel-rest"
 import { clamp } from "../number/steps"
 import { isRTL } from "../platform/env"
 import { pagedElsewhere } from "./listbox-keyboard"
@@ -133,6 +134,7 @@ function bindScrollPicker(
   // doesn't select what it passes.
   let target: number | null = null
   let scrolling = false
+  const wheelRest = createWheelRest(restTimeout)
   let touching = false
   let restMissed = false
   let lastEvent: Event | undefined
@@ -285,7 +287,7 @@ function bindScrollPicker(
 
   function waitForRest() {
     view.clearTimeout(restTimer)
-    if (!supportsScrollEnd || target !== null) {
+    if (!supportsScrollEnd || target !== null || wheelRest.held()) {
       restTimer = view.setTimeout(onRest, restTimeout)
     }
   }
@@ -343,6 +345,11 @@ function bindScrollPicker(
   function onRest() {
     view.clearTimeout(restTimer)
     if (target !== null) {
+      // WebKit drops a smooth scroll that starts as the list lays out, like in
+      // a popup that's opening, so the picker lands where it was going.
+      if (Math.abs(scroll() - target) >= 1) {
+        writeScroll(target)
+      }
       return arrive()
     }
     if (!scrolling || drag?.moved) {
@@ -352,6 +359,9 @@ function bindScrollPicker(
     if (touching) {
       restMissed = true
       return
+    }
+    if (wheelRest.holds()) {
+      return waitForRest()
     }
     scrolling = false
     paint()
@@ -371,6 +381,12 @@ function bindScrollPicker(
     target = null
   }
 
+  function onWheel(event: WheelEvent) {
+    if (wheelRest.wheel(event, vertical)) {
+      interrupt()
+    }
+  }
+
   function onTouchStart() {
     touching = true
     restMissed = false
@@ -386,6 +402,8 @@ function bindScrollPicker(
   }
 
   function onPointerDown(event: PointerEvent) {
+    // A scrollbar or a middle button takes over the scroll too.
+    interrupt()
     if (event.pointerType === "touch" || event.button !== 0 || drag) {
       return
     }
@@ -396,7 +414,6 @@ function bindScrollPicker(
     ) {
       return
     }
-    interrupt()
     drag = {
       id: event.pointerId,
       from: along(event),
@@ -545,7 +562,7 @@ function bindScrollPicker(
     ...(supportsScrollEnd
       ? [on(list, "scrollend" as "scroll", onScrollEnd)]
       : []),
-    on(list, "wheel", interrupt, { passive: true }),
+    on(list, "wheel", onWheel, { passive: true }),
     on(list, "touchstart", onTouchStart, { passive: true }),
     on(list, "touchend", onTouchEnd, { passive: true }),
     on(list, "touchcancel", onTouchEnd, { passive: true }),

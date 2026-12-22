@@ -79,7 +79,7 @@ const {
     :items="movies.items"
     :filter="false"
     :status="movies.status"
-    @query-change="(query: string) => setQuery(query)"
+    @query-change="setQuery"
     @load-more="loadMore"
   >
     <div data-slot="stack">

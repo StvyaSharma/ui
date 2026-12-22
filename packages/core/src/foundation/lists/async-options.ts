@@ -66,6 +66,9 @@ type AsyncOptionsOptions = {
   minLength?: number
 }
 
+// Reasons whose text is a search: typing, code, and Autocomplete's arrow keys.
+const searches = new Set(["input-change", "imperative", "list-navigation"])
+
 /**
  * Loads options for a text, latest first. `load` returns the items, or
  * `{ items, hasMore }` for pages.
@@ -172,10 +175,14 @@ function createAsyncOptions<Item>(
         listeners.delete(listener)
       }
     },
-    /** Loads for new text once typing pauses, replacing any load still running. Text an input method is still composing, with `details.composing`, waits until it's committed. */
-    setQuery(next: string, details?: { composing?: boolean }) {
+    /** Loads for new text once typing pauses, replacing any load still running. Text an input method is still composing, with `details.composing`, waits until it's committed. Text a choice or a close puts in the field, by `details.reason`, loads the full list. */
+    setQuery(next: string, details?: { composing?: boolean; reason?: string }) {
       if (details?.composing) {
         return
+      }
+      // A chosen label isn't a search: the list shows everything, as with static items.
+      if (details?.reason && !searches.has(details.reason)) {
+        next = ""
       }
       if (
         next === state.query &&

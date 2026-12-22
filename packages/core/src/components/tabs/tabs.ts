@@ -20,7 +20,12 @@ import type {
   ItemIconProps,
   ItemIconState,
 } from "../../foundation/lists/item-icon"
-import { animateIn, animateOut } from "../../foundation/motion/presence"
+import {
+  animateEntering,
+  animateIn,
+  animateOut,
+  exitAttrs,
+} from "../../foundation/motion/presence"
 import { createRovingFocus } from "../../foundation/focus/roving-focus"
 import { moveIndex, stepFor } from "../../foundation/focus/collection"
 import { bindTabStop } from "../../foundation/focus/tabbable"
@@ -28,9 +33,9 @@ import { idPart } from "../../foundation/kernel/attrs"
 import { createController } from "../../foundation/kernel/controller"
 import { deriveFromOptions } from "../../foundation/kernel/derive"
 import {
+  byAgent,
   type ChangeDetails,
   type ChangeOptions,
-  resolveSource,
 } from "../../foundation/kernel/details"
 import { definePrimitive } from "../../foundation/kernel/primitive"
 import type {
@@ -393,19 +398,25 @@ function tabsApiBody(
   // Brings the selected tab into view inside a scrolling list, focused too,
   // since browsers don't scroll a half-hidden element they focus. The page
   // itself never scrolls.
-  function reveal(value: string | null) {
-    const list = element("list")
+  function reveal(value: string | null, list = element("list")) {
     const tab = value === null ? undefined : element("tab", value)
     if (!list || !tab) {
       return
     }
+    // Style first, so a list that can't scroll, like most, reads no layout as it mounts.
+    const style = getComputedStyle(list)
+    const scrolls = (overflow: string) =>
+      overflow !== "visible" && overflow !== "clip"
     if (
-      list.scrollWidth <= list.clientWidth &&
-      list.scrollHeight <= list.clientHeight
+      !(scrolls(style.overflowX) || scrolls(style.overflowY)) ||
+      (list.scrollWidth <= list.clientWidth &&
+        list.scrollHeight <= list.clientHeight)
     ) {
       return
     }
     const rect = layoutBox(tab, list)
+    const padding = (side: string) =>
+      parseFloat(style.getPropertyValue(`scroll-padding-${side}`)) || 0
     // Right to left, scrollLeft runs from 0 at the right edge to negative, so
     // the distances are measured from the right.
     const rtl = isRTL(list)
@@ -413,14 +424,18 @@ function tabsApiBody(
       rtl ? -list.scrollLeft : list.scrollLeft,
       list.clientWidth,
       rtl ? list.clientWidth - rect.left - rect.width : rect.left,
-      rect.width
+      rect.width,
+      padding(rtl ? "right" : "left"),
+      padding(rtl ? "left" : "right")
     )
     list.scrollLeft = rtl ? -scrolled : scrolled
     list.scrollTop = scrollToShow(
       list.scrollTop,
       list.clientHeight,
       rect.top,
-      rect.height
+      rect.height,
+      padding("top"),
+      padding("bottom")
     )
   }
 
@@ -536,7 +551,7 @@ function tabsApiBody(
     }
     const { value: from, kept } = store.get()
     const leaves = from !== null && from !== value
-    const agent = resolveSource(reason) === "agent"
+    const agent = byAgent()
     const was = agentOn
     // Kept before the change, so the panel is never absent in between.
     const keeps = leaves && agent && from !== was && !kept.includes(from)
@@ -589,6 +604,11 @@ function tabsApiBody(
         }
       },
       arrived,
+      // The tab selected as the page loads, like from the URL, shows too,
+      // whether the list or the tab binds last.
+      revealSelected(list?: HTMLElement) {
+        reveal(store.get().value, list)
+      },
       setElement(key: string, el: HTMLElement) {
         const element = buttonElement(el)
         const { elements } = store.get()
@@ -743,6 +763,9 @@ const tabsPrimitive = /* @__PURE__ */ definePrimitive({
       on: {
         keydown: (event, { api }) => api.internal.onKeyDown(event),
       },
+      bind(el, part) {
+        part.api.internal.revealSelected(el)
+      },
     }),
 
     tab: slot<TabProps, TabsTabState>({
@@ -808,6 +831,9 @@ const tabsPrimitive = /* @__PURE__ */ definePrimitive({
       bind(el, part) {
         part.api.internal.setElement(part.key, el)
         part.api.internal.arrived(part.key, el)
+        if (part.api.getValue() === part.key) {
+          part.api.internal.revealSelected()
+        }
         return part.api.internal.roving.bind(el, part)
       },
     }),
@@ -849,6 +875,7 @@ const tabsPrimitive = /* @__PURE__ */ definePrimitive({
         "data-selected": api.internal.shows(state, key) ? "" : undefined,
         "data-orientation": api.internal.orientation(),
         "data-activation-direction": state.direction,
+        ...exitAttrs(state.exiting.includes(key)),
       }),
       bind(el, part) {
         const { api, key, store } = part
@@ -877,7 +904,7 @@ const tabsPrimitive = /* @__PURE__ */ definePrimitive({
         let stop: (() => void) | undefined
         let selected = api.internal.shows(store.get(), key)
         if (selected && api.internal.isChanged()) {
-          stop = animateIn(el)
+          stop = animateEntering(el)
         }
         cleanups.push(
           subscribe(part, () => {

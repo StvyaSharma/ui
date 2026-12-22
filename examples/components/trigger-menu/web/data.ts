@@ -39,7 +39,7 @@ function searchChannels(query: string, { signal }: { signal: AbortSignal }) {
 }
 
 const triggers: TriggerDefinition<string>[] = [
-  { char: "@", items: people },
+  { char: "@", items: people, maxVisible: 10 },
   { char: "/", boundary: "start", items: commands },
   { char: "#", items: searchChannels },
 ]

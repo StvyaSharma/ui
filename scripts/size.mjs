@@ -216,6 +216,24 @@ const switchOnly = ["motion/presence", "kernel/live"]
 const absent = {
   "@ui-sdk/react/switch": switchOnly,
   "@ui-sdk/vue/switch": switchOnly,
+  // A tooltip copies its text, and a combobox, command or autocomplete reads
+  // its field's labels, without the accessible-name algorithm.
+  ...Object.fromEntries(
+    adapters.flatMap(({ name }) =>
+      ["tooltip", "combobox", "command", "autocomplete"].map((entry) => [
+        `@ui-sdk/${name}/${entry}`,
+        ["text/accessible-name"],
+      ])
+    )
+  ),
+  // A textarea follows `autoResize` without the narrowing selectors lists
+  // use. Solid's and Svelte's adapters subscribe every part through them.
+  ...Object.fromEntries(
+    ["react", "vue", "web", "angular"].map((name) => [
+      `@ui-sdk/${name}/textarea`,
+      ["kernel/selects"],
+    ])
+  ),
 }
 
 const budgets = flags.update ? {} : readJson(budgetFile)
@@ -313,7 +331,7 @@ function adapterEntries(adapter) {
     // `renderer` is for the renderers themselves and `testing` for tests, so neither ships in an app.
     (key) =>
       key !== "." &&
-      key !== "./renderer" &&
+      !key.startsWith("./renderer") &&
       key !== "./testing" &&
       !key.endsWith(".css") &&
       !key.includes("*") &&

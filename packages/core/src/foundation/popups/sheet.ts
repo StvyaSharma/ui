@@ -18,7 +18,6 @@ import {
   type SnapPoint,
 } from "../motion/snap-points"
 import { on } from "../kernel/events"
-import type { Layer } from "../platform/layers"
 import { trackKeyboard } from "../platform/keyboard"
 import { isIOS } from "../platform/env"
 import {
@@ -43,6 +42,7 @@ import {
 } from "./sheet-effects"
 import { createPointerDriver } from "./sheet-pointer"
 import { createScrollSnapDriver } from "./sheet-scroll-snap"
+import { parentSheet, sheetLayers } from "./sheet-layers"
 import { dimThemeColor } from "./theme-color"
 
 /**
@@ -95,8 +95,13 @@ type SheetOptions = {
   }) => void
 }
 
+// A roving item has tabindex="-1", so its role is what marks it a control.
 const controls =
-  'a[href], button, label, summary, [role="button"], [role="link"], [role="slider"], [tabindex]:not([tabindex="-1"])'
+  'a[href], button, label, summary, [tabindex]:not([tabindex="-1"]), ' +
+  '[role="button"], [role="checkbox"], [role="link"], [role="menuitem"], ' +
+  '[role="menuitemcheckbox"], [role="menuitemradio"], [role="option"], ' +
+  '[role="radio"], [role="slider"], [role="switch"], [role="tab"], ' +
+  '[role="treeitem"]'
 
 /** Whether a mouse press on `target` may drag a sheet: empty space and text, not controls. */
 const isDragSurface = (target: Element) => !target.closest(controls)
@@ -162,19 +167,6 @@ type Sheet = {
 }
 
 const sheets = new WeakSet<Element>()
-
-/** Open sheets by their popup layer, so a sheet opened from inside another stacks on it. */
-const sheetLayers = new WeakMap<Layer, () => Sheet | undefined>()
-
-/** The sheet of the nearest layer above `layer` that has one. */
-function parentSheet(layer: Layer) {
-  for (let up = layer.parent; up; up = up.parent) {
-    const sheet = sheetLayers.get(up)
-    if (sheet) {
-      return sheet
-    }
-  }
-}
 
 function sheetAt(target: EventTarget | null) {
   for (let node = target instanceof Element ? target : null; node;) {

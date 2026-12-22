@@ -6,6 +6,7 @@ import { accordion } from "../src/components/accordion/accordion"
 import { checkbox } from "../src/components/checkbox/checkbox"
 import { collapsible } from "../src/components/collapsible/collapsible"
 import { combobox } from "../src/components/combobox/combobox"
+import { command } from "../src/components/command/command"
 import { alertDialog } from "../src/components/dialog/alert-dialog"
 import { dialog } from "../src/components/dialog/dialog"
 import { listbox } from "../src/components/listbox/listbox-root"
@@ -431,6 +432,20 @@ describe("our primitives pass", () => {
     ;(comboboxView.part("input") as HTMLElement).focus()
     await comboboxView.keys("ArrowDown")
     await checkPattern(comboboxView.root, "combobox")
+  })
+
+  test("combobox, always open, like a command palette", async () => {
+    const commandView = view(
+      mount(
+        command,
+        {},
+        `<root>
+          <input aria-label="Search">
+          <list><item value="new">New file</item><item value="open">Open file</item></list>
+        </root>`
+      )
+    )
+    await checkPattern(commandView.root, "combobox")
   })
 
   test("combobox, closed", async () => {
@@ -909,6 +924,17 @@ describe("broken markup fails", () => {
   test("a combobox with a grid popup and no aria-haspopup", async () => {
     await expect(checkPattern(gridCombobox(""), "combobox")).rejects.toThrow(
       `checkPattern found 1 problem with the combobox pattern:\n- input[role=combobox]: controls a grid, so it has aria-haspopup="grid"`
+    )
+  })
+
+  test("an open combobox whose list sits in a popover and Escape doesn't close", async () => {
+    const root = render(`
+      <div>
+        <input role="combobox" aria-label="Date" aria-expanded="true" aria-controls="dates" aria-haspopup="grid">
+        <div popover style="display: block"><div role="grid" id="dates" aria-label="Dates"><div role="row"><div role="gridcell">1</div></div></div></div>
+      </div>`)
+    await expect(checkPattern(root, "combobox")).rejects.toThrow(
+      /Escape should close its popup/
     )
   })
 

@@ -1,9 +1,12 @@
 import {
+  callWithErrorHandling,
+  ErrorCodes,
   Fragment,
   getCurrentInstance,
   getCurrentScope,
   onActivated,
   onDeactivated,
+  queuePostFlushCb,
   shallowRef,
   watch,
   type ComponentInternalInstance,
@@ -23,6 +26,18 @@ function inDeactivatedPage(instance: ComponentInternalInstance | null) {
   return false
 }
 
+// Only a <KeepAlive> above calls activated and deactivated hooks, and each
+// one registered looks through every component above, so a tree without one
+// registers none.
+function underKeepAlive(instance: ComponentInternalInstance | null) {
+  for (let current = instance?.parent; current; current = current.parent) {
+    if ((current.type as { __isKeepAlive?: boolean }).__isKeepAlive) {
+      return true
+    }
+  }
+  return false
+}
+
 /** Whether a `<KeepAlive>` keeps the component's page away, as a ref. Call in `setup`. */
 function useKeptAway() {
   const isAway = shallowRef(inDeactivatedPage(getCurrentInstance()))
@@ -32,6 +47,25 @@ function useKeptAway() {
 }
 
 type PartRef = (el: HTMLElement | null) => void
+
+let pending: (() => void)[] | null = null
+
+// Vue hands refs over children first, before it inserts the new subtree, so
+// a part binds the first time after Vue's flush, in the order Vue gave.
+function bindAfterFlush(bind: () => void) {
+  if (pending) {
+    pending.push(bind)
+    return
+  }
+  const binds = (pending = [bind])
+  // The id Vue gives its own template refs: before mounted hooks, and within
+  // a flush already running, like a deferred Teleport's.
+  const flush = () => {
+    pending = null
+    binds.forEach((next) => next())
+  }
+  queuePostFlushCb(Object.assign(flush, { id: -1 }))
+}
 
 // A component whose root is a fragment, like a `<slot>`, has an empty text
 // node for its `$el` unless it exposes one. The part's element is then the
@@ -78,10 +112,11 @@ function elementOf(value: unknown) {
 function useBindings() {
   const bound = new Map<PartRef, HTMLElement>()
   const scope = getCurrentScope()
+  const kept = underKeepAlive(getCurrentInstance())
   // A browser takes a popover out of the top layer when it moves, so a popup
   // binds only once Vue has moved it back, after the page updates. The watcher
   // is made on the first KeepAlive transition, so other trees pay for none.
-  let isReleased = inDeactivatedPage(getCurrentInstance())
+  let isReleased = kept && inDeactivatedPage(getCurrentInstance())
   let isAway: ShallowRef<boolean> | undefined
   const setAway = (next: boolean) => {
     if (!isAway) {
@@ -104,8 +139,10 @@ function useBindings() {
     }
     isAway.value = next
   }
-  onDeactivated(() => setAway(true))
-  onActivated(() => setAway(false))
+  if (kept) {
+    onDeactivated(() => setAway(true))
+    onActivated(() => setAway(false))
+  }
   // Cached, so a part's ref stays the same across renders and Vue never
   // detaches it. One per component rendering the part, since a part can move
   // to another component in one update, like a command whose group is keyed
@@ -116,7 +153,8 @@ function useBindings() {
   const held = new WeakMap<HTMLElement, Map<string, PartRef>>()
   const outside = {}
   return (ref: PartRef, slot: string) => {
-    const owner = getCurrentInstance() ?? outside
+    const instance = getCurrentInstance()
+    const owner = instance ?? outside
     let own = refs.get(owner)
     if (!own) {
       refs.set(owner, (own = new WeakMap()))
@@ -129,6 +167,14 @@ function useBindings() {
     const suspense = (owner as { suspense?: SuspenseBoundary | null }).suspense
     // The element this component handed over.
     let mine: HTMLElement | null = null
+    const bindMine = () => {
+      const el = mine
+      // Vue's post-flush loop calls jobs bare, so a bind that throws would
+      // skip the app's error handler and stop every job after it.
+      if (!isReleased && el && bound.get(ref) === el) {
+        callWithErrorHandling(ref, instance, ErrorCodes.FUNCTION_REF, [el])
+      }
+    }
     wrapped = (value) => {
       // Components hand refs their instance. Parts need the element.
       const el = elementOf(value)
@@ -160,6 +206,7 @@ function useBindings() {
           previous(null)
         }
       }
+      const isFirst = mine !== el
       mine = el
       bound.set(ref, el)
       if (isReleased) {
@@ -170,6 +217,8 @@ function useBindings() {
       // the effects Vue holds back until the branch shows.
       if (suspense?.pendingBranch) {
         suspense.effects.push(() => bound.get(ref) === el && ref(el))
+      } else if (isFirst) {
+        bindAfterFlush(bindMine)
       } else {
         ref(el)
       }

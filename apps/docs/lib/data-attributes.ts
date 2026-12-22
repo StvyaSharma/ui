@@ -1,6 +1,7 @@
 import type { Framework } from "./frameworks"
 import { accordion } from "@ui-sdk/core/accordion"
 import { timeline } from "@ui-sdk/core/timeline"
+import { stepper } from "@ui-sdk/core/stepper"
 import { collapsible } from "@ui-sdk/core/collapsible"
 import { colorPicker } from "@ui-sdk/core/color-picker"
 import { imageCropper } from "@ui-sdk/core/image-cropper"
@@ -34,6 +35,7 @@ import {
   comboboxStatus,
   comboboxTrigger,
   comboboxValue,
+  menuArrow,
   menuCheckable,
   menuContextTrigger,
   menuItemIcons,
@@ -48,6 +50,7 @@ import {
   selectStatus,
   tabsIndicator,
   tabsItemIcons,
+  toastProgress,
   tooltipArrow,
   tooltipShortcut,
 } from "@ui-sdk/core/renderer"
@@ -107,6 +110,14 @@ const statuses = (["complete", "current", "upcoming"] as const).map(
   (status) => ({ value: status, status })
 )
 
+// Three steps around the current one, so each status shows.
+const steps = [
+  { value: "a" },
+  { value: "b" },
+  { value: "c" },
+  { value: "d", disabled: true },
+]
+
 // Date Input and Time Input set the same attributes.
 const segmentedDescriptions = (
   kind: "date" | "time"
@@ -156,7 +167,12 @@ function withFeatures<T extends Pick<PrimitiveInstance, "use">>(
   return instance
 }
 
-const menuFeatures = [menuCheckable, menuContextTrigger, menuItemIcons]
+const menuFeatures = [
+  menuArrow,
+  menuCheckable,
+  menuContextTrigger,
+  menuItemIcons,
+]
 
 // A slider with its first thumb grabbed, for data-dragging.
 function dragging(instance: ReturnType<typeof slider>) {
@@ -199,7 +215,7 @@ const DIALOG_DESCRIPTIONS: Record<string, Description> = {
   },
   "data-pending": { text: "Present on a Close part while its action runs." },
   "data-keyboard": {
-    text: "Present while the on-screen keyboard covers part of the page.",
+    text: "Present while the on-screen keyboard is open.",
   },
   "data-starting-style": {
     text: "Present for the first frame. Style the state you animate from.",
@@ -284,10 +300,12 @@ const components: Record<
       separator: [{}],
       shortcut: [{}],
       "item-icon": [{ id: "i", mirror: true }],
+      arrow: [{}],
     },
     interactive: [
       { file: "motion/presence.ts", slot: "content" },
       { file: "platform/position.ts", slot: "content" },
+      { file: "kernel/modality.ts", slot: "content" },
       { file: "menu/menu-api.ts", slot: "item" },
       { file: "menu/menu-api.ts", slot: "checkbox-item" },
       { file: "menu/menu-api.ts", slot: "radio-item" },
@@ -296,8 +314,16 @@ const components: Record<
       item: ["data-has-icon"],
       content: ["data-has-icons"],
       "context-trigger": ["data-open"],
+      arrow: arrowAttributes,
     },
     descriptions: {
+      "data-arrow-clamped": {
+        text: "Present on the arrow when it stops short of the middle of the trigger, held back by `arrowPadding`.",
+      },
+      "arrow:data-open": { text: "Present while the menu is open." },
+      "arrow:data-closed": {
+        text: "Present while the menu is closed, including while it animates out.",
+      },
       "data-mirror": {
         text: "Present on an icon that flips in right-to-left text, with `mirror`.",
       },
@@ -350,6 +376,10 @@ const components: Record<
         values: ["popover", "sheet"],
       },
       "data-nested": { text: "Present on submenus." },
+      "data-modality": {
+        text: "Whether the keyboard or a pointer is in use, for focus styles.",
+        values: ["keyboard", "pointer"],
+      },
       "data-side": {
         text: "Where the menu ended up, after flipping away from edges.",
         values: ["top", "right", "bottom", "left"],
@@ -700,7 +730,7 @@ const components: Record<
       "item-icon": [{ id: "i", mirror: true }],
     },
     parts: { root: { react: "Command", web: "<ui-command>" } },
-    interactive: [],
+    interactive: [{ file: "kernel/modality.ts", slot: "root" }],
     extra: {
       item: ["data-highlighted", "data-pending", "data-has-icon"],
       "item-text": ["data-matched"],
@@ -730,6 +760,10 @@ const components: Record<
         text: "Present while the Promise the command's `onSelect` or `onAction` returned is running.",
       },
       "data-empty": { text: "Present while no command matches." },
+      "data-modality": {
+        text: "Whether the keyboard or a pointer is in use, for focus styles.",
+        values: ["keyboard", "pointer"],
+      },
       "data-matched": {
         text: "Present on a command's text while the search matched part of it, which is marked.",
       },
@@ -972,6 +1006,43 @@ const components: Record<
       },
     },
     parts: { root: { react: "Timeline", web: "<ui-timeline>" } },
+  },
+  stepper: {
+    instances: () => [
+      stepper({ id: "docs", defaultValue: "b" }),
+      stepper({ id: "docs-vertical", orientation: "vertical" }),
+    ],
+    samples: {
+      root: [{}],
+      list: [{}],
+      item: steps,
+      trigger: steps,
+      indicator: steps,
+      separator: steps,
+      title: steps,
+      description: steps,
+      panel: [{ value: "b" }],
+      previous: [{}],
+      next: [{}],
+    },
+    interactive: [],
+    parts: { root: { react: "Stepper", web: "<ui-stepper>" } },
+    descriptions: {
+      "data-orientation": {
+        text: "Which way the steps run.",
+        values: ["horizontal", "vertical"],
+      },
+      "data-complete": {
+        text: "Present on a step before the current one, or one marked `completed`.",
+      },
+      "data-current": { text: "Present on the current step." },
+      "data-upcoming": {
+        text: "Present on a step after the current one that isn't marked `completed`.",
+      },
+      "data-disabled": {
+        text: "Present on a step that can't be chosen, disabled or out of reach in a linear stepper, and on Previous or Next when there's no step to move to.",
+      },
+    },
   },
   collapsible: {
     instances: () => [
@@ -1259,13 +1330,16 @@ const components: Record<
     },
     samples: { root: [{}], icon: [{ id: "i", mirror: true }] },
     interactive: [],
-    extra: { root: ["data-has-icon"] },
+    extra: { root: ["data-has-icon", "data-mixed"] },
     descriptions: {
       "data-mirror": {
         text: "Present on an icon that flips in right-to-left text, with `mirror`.",
       },
       "data-has-icon": { text: "Present while the toggle holds an icon part." },
       "data-pressed": { text: "Present while pressed." },
+      "data-mixed": {
+        text: "Present while `pressed` is `mixed`, partly pressed.",
+      },
       "data-disabled": {
         text: "Present when disabled, by its own prop or its group.",
       },
@@ -2107,7 +2181,7 @@ const components: Record<
       "group-label": [{ group: "g" }],
       separator: [{}],
     },
-    interactive: [],
+    interactive: [{ file: "kernel/modality.ts", slot: "root" }],
     // Focus decides the highlighted option, and the samples are never focused.
     extra: {
       item: ["data-highlighted", "data-has-icon"],
@@ -2117,6 +2191,10 @@ const components: Record<
       "data-orientation": {
         text: "Which arrow keys move between items.",
         values: ["vertical", "horizontal"],
+      },
+      "data-modality": {
+        text: "Whether the keyboard or a pointer is in use, for focus styles.",
+        values: ["keyboard", "pointer"],
       },
       "data-disabled": {
         text: "Present when the listbox is disabled, by its own prop, a Field or a `<fieldset>`.",
@@ -2548,6 +2626,7 @@ const components: Record<
     samples: {
       trigger: [{}, { disabled: true }],
       backdrop: [{}],
+      viewport: [{ placed: true }],
       content: [{}],
       title: [{}],
       description: [{}],
@@ -2565,6 +2644,9 @@ const components: Record<
         text: "How the dialog presents this time it's open.",
         values: ["dialog", "sheet"],
       },
+      "data-viewport": {
+        text: "Present on the content while it sits in a viewport.",
+      },
     },
   },
   toast: {
@@ -2579,7 +2661,10 @@ const components: Record<
           action: { label: "Undo", onAction: () => new Promise(() => {}) },
         })
         toaster.error("Failed", { id: "b", duration: Infinity })
-        const region = toastRegion({ id: "docs", toaster, expanded })
+        const region = withFeatures(
+          toastRegion({ id: "docs", toaster, expanded }),
+          [toastProgress]
+        )
         region.api.internal.connect()()
         press(region.part("action", { id: "pending", toast: "a" }))?.()
         return region
@@ -2591,6 +2676,7 @@ const components: Record<
       description: [{ id: "a" }],
       action: [{ id: "pending", toast: "a" }],
       close: [{ id: "close", toast: "a" }],
+      progress: [{ id: "a" }],
     },
     interactive: [
       { file: "toast/toast.ts", slot: "root" },
@@ -2601,6 +2687,7 @@ const components: Record<
       region: { react: "ToastRegion", web: "<ui-toast-region>" },
       root: { react: "Toast", web: "<ui-toast>" },
     },
+    extra: { root: ["data-paused"], progress: ["data-paused"] },
     descriptions: {
       "data-side": {
         text: "The edge of the viewport the region sits on.",
@@ -2611,7 +2698,7 @@ const components: Record<
         values: ["start", "center", "end"],
       },
       "data-expanded": {
-        text: "Present while the stack is expanded: hovered, focused, or always with `expanded`.",
+        text: "Present while the stack is expanded: hovered, focused from the keyboard, or always with `expanded`.",
       },
       "data-type": {
         text: "What the toast is about.",
@@ -2619,6 +2706,12 @@ const components: Record<
       },
       "data-front": {
         text: "Present on the newest toast, in front of a collapsed stack. A closing toast keeps it while it animates out.",
+      },
+      "data-paused": {
+        text: "Present on a toast while its timer is paused: the pointer or keyboard focus is in the region, the page or its window is away, it's being swiped, or one of its actions is pending. Pause a progress animation with it.",
+      },
+      "progress:data-paused": {
+        text: "Present while the toast's timer is paused, and while the toast closes.",
       },
       "data-swiping": { text: "Present while the toast is being swiped." },
       "data-swipe-direction": {
@@ -2629,7 +2722,7 @@ const components: Record<
         text: "Present on an action or close button while its handler's Promise runs.",
       },
       "data-keyboard": {
-        text: "Present on the region while the on-screen keyboard covers part of the page.",
+        text: "Present on the region while the on-screen keyboard is open.",
       },
       "data-starting-style": {
         text: "Present for a toast's first frame. Style the state you animate from.",
@@ -2714,7 +2807,7 @@ const components: Record<
         values: ["pointer", "scroll-snap"],
       },
       "data-keyboard": {
-        text: "Present on the viewport while the on-screen keyboard covers part of the page.",
+        text: "Present on the viewport while the on-screen keyboard is open.",
       },
       "data-starting-style": {
         text: "Present for the first frame. The drawer slides itself, so leave the content's translate and the backdrop's opacity alone.",
@@ -2993,6 +3086,7 @@ const components: Record<
     interactive: [
       { file: "motion/presence.ts", slot: "content" },
       { file: "platform/position.ts", slot: "content" },
+      { file: "kernel/modality.ts", slot: "content" },
     ],
     extra: {
       input: ["data-open", "data-trigger"],
@@ -3023,6 +3117,10 @@ const components: Record<
       },
       "data-empty": { text: "Present while no item matches." },
       "data-loading": { text: "Present while items load." },
+      "data-modality": {
+        text: "Whether the keyboard or a pointer is in use, for focus styles.",
+        values: ["keyboard", "pointer"],
+      },
       "data-side": {
         text: "Where the list ended up, after flipping away from edges.",
         values: ["top", "right", "bottom", "left"],

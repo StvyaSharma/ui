@@ -28,7 +28,7 @@ import {
   isISODate,
   type ISODate,
 } from "../../foundation/date/plain-date"
-import { formInternals } from "../../foundation/forms/form"
+import { dispatchChange, formInternals } from "../../foundation/forms/form"
 import { initialApple } from "../../foundation/platform/platform"
 import { deriveOpen } from "../../foundation/popups/popup"
 import {
@@ -176,6 +176,16 @@ function datePickerApiBody(
         control.hide({ reason: "item-press", event })
       }
     },
+    // A typed date's own input already fired its events.
+    changed(reason) {
+      if (
+        reason === "item-press" ||
+        reason === "preset-press" ||
+        reason === "clear-press"
+      ) {
+        dispatchChange(formElement())
+      }
+    },
   })
   const { setValue, setMonth, reveal } = calendar.internal
 
@@ -219,6 +229,14 @@ function datePickerApiBody(
       showValue()
     }
   })
+
+  // The element that takes part in the form: the custom element, or a hidden input.
+  function formElement() {
+    const root = element("root")
+    return formInternals(root)
+      ? root
+      : (element("hidden-input", "start") ?? element("hidden-input", "end"))
+  }
 
   // The trigger, or without one, the input that holds the start.
   const triggerElement = () =>
@@ -456,6 +474,8 @@ function datePickerApiBody(
     focus: calendar.focus,
     internal: {
       ...calendar.internal,
+      store,
+      textOf: (index: number) => textOf(store.get(), index),
       show: control.show,
       hide: control.hide,
       popup,

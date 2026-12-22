@@ -11,6 +11,7 @@ import {
 import { checkbox } from "../src/components/checkbox/checkbox"
 import { alertDialog } from "../src/components/dialog/dialog"
 import { input } from "../src/components/input/input"
+import { slider } from "../src/components/slider/slider"
 import { toggle } from "../src/components/toggle/toggle"
 import { toastRegion } from "../src/components/toast/toast"
 import { createToaster } from "../src/components/toast/toaster"
@@ -154,6 +155,78 @@ test("a change the action makes after an await reports the agent that pressed, a
   await history.undoSource("agent")
   expect(status.get().value).toBe("")
   expect(digest.instance.get().checked).toBe(true)
+})
+
+test("a change the action makes after an await reports the keyboard that pressed", async () => {
+  const changes: ObservedChange[] = []
+  cleanups.push(observe((change) => changes.push(change)))
+  const status = mountInput("Status")
+  let finish = () => {}
+  let saved: Promise<unknown> | undefined
+  const save = mountButton("Save", (_event, { source }) => {
+    saved = new Promise<void>((resolve) => (finish = resolve)).then(() =>
+      withSource(source, () => status.api.setValue("saved"))
+    )
+    return saved
+  })
+  save.el.focus()
+  await keys(document, ["Enter"])
+  finish()
+  await saved
+  expect(changes.map(({ label, source }) => ({ label, source }))).toEqual([
+    { label: "Status", source: "keyboard" },
+  ])
+  // Outside `withSource`, the same call is the code's.
+  status.api.setValue("edited")
+  expect(changes.at(-1)?.source).toBe("programmatic")
+})
+
+test("a controller call from a person's change callback stays the code's", async () => {
+  const changes: ObservedChange[] = []
+  cleanups.push(observe((change) => changes.push(change)))
+  const status = mountInput("Status")
+  const instance = checkbox({
+    id: "Box",
+    onCheckedChange: () => status.api.setValue("on"),
+  })
+  const el = document.createElement("button")
+  el.setAttribute("aria-label", "Box")
+  place(el, instance.part("root"), () => instance.destroy())
+  el.focus()
+  await keys(document, [" "])
+  expect(changes.map(({ label, source }) => ({ label, source }))).toEqual([
+    { label: "Status", source: "programmatic" },
+    { label: "Box", source: "keyboard" },
+  ])
+})
+
+test("a controller call from a change callback inside `withSource` stays the code's", () => {
+  const changes: ObservedChange[] = []
+  cleanups.push(observe((change) => changes.push(change)))
+  const status = mountInput("Status")
+  const instance = checkbox({
+    id: "Box",
+    onCheckedChange: () => status.api.setValue("on"),
+  })
+  const el = document.createElement("button")
+  el.setAttribute("aria-label", "Box")
+  place(el, instance.part("root"), () => instance.destroy())
+  withSource("keyboard", () => instance.api.setChecked(true))
+  expect(changes.map(({ label, source }) => ({ label, source }))).toEqual([
+    { label: "Status", source: "programmatic" },
+    { label: "Box", source: "keyboard" },
+  ])
+})
+
+test("a call inside `withSource` to a component that waits for a commit is reported at once", () => {
+  const changes: ObservedChange[] = []
+  cleanups.push(observe((change) => changes.push(change)))
+  const volume = slider({ id: "volume" })
+  cleanups.push(() => volume.destroy())
+  withSource("keyboard", () => volume.api.setValue(80))
+  expect(changes).toEqual([
+    expect.objectContaining({ key: "value", value: 80, source: "keyboard" }),
+  ])
 })
 
 test("a Close part's action hears how it was pressed, and the dialog closes with that source once it settles", async () => {

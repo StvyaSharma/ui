@@ -1,10 +1,21 @@
 import type { Page } from "@playwright/test"
-import { expect, isSheet, lastAction, test, waitForStill } from "../fixtures"
 import {
+  expect,
+  isSheet,
+  lastAction,
+  slowTransitions,
+  test,
+  transitionedIn,
+  waitForStill,
+} from "../fixtures"
+import {
+  dropFocus,
   emulateAndroidBack,
+  holdsFocus,
   moveIntoShadowRoot,
   pressBack,
 } from "../fixtures/popup"
+import { overflowAroundScrollArea } from "./forms.helpers"
 
 // A select-only combobox: a button that opens a listbox, following the WAI-ARIA
 // APG pattern https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/
@@ -90,6 +101,15 @@ test.describe("keyboard in the list", () => {
     await expect(option(page, "Banana")).toBeFocused()
     await page.keyboard.press("ArrowUp")
     await expect(option(page, "Apple")).toBeFocused()
+  })
+
+  test("focus stays in the list when its focused element is disabled", async ({
+    page,
+  }) => {
+    await openWithKeyboard(page)
+    await dropFocus(listbox(page), "disable")
+    await expect.poll(() => holdsFocus(listbox(page))).toBe(true)
+    await expect(listbox(page)).toBeVisible()
   })
 
   test("Home and End move to the first and last items", async ({ page }) => {
@@ -456,6 +476,14 @@ test.describe("forms", () => {
     )
   })
 
+  test("the form input adds no overflow to the scroller around a scroll area", async ({
+    page,
+    open,
+  }) => {
+    await open("select", { required: "" })
+    expect(await overflowAroundScrollArea(page)).toEqual({ x: 0, y: 0 })
+  })
+
   test("a disabled select can't be opened", async ({ page, open }) => {
     await open("select", { disabled: "" })
     await expect(trigger(page)).toBeDisabled()
@@ -533,6 +561,47 @@ test("with alignItemWithTrigger, the selected item sits over the trigger", async
   expect(
     Math.abs(item.y + item.height / 2 - (anchor.y + anchor.height / 2))
   ).toBeLessThanOrEqual(4)
+})
+
+test("with alignItemWithTrigger, the list stays put while it closes after a new pick", async ({
+  page,
+  open,
+  framework,
+  fixtureOptions,
+}) => {
+  test.skip(
+    framework.endsWith("-data"),
+    "A data select renders its own content, without content props."
+  )
+  test.skip(
+    isSheet(fixtureOptions),
+    "A sheet isn't placed against its trigger."
+  )
+  await open("select", {
+    align: "",
+    value: "lemon",
+    layout: "bottom",
+    animate: "",
+  })
+  await page.setViewportSize({ width: 800, height: 900 })
+  await page.evaluate(() => {
+    document.body.dataset.layout = ""
+    document.querySelector<HTMLElement>(".fixture")!.style.paddingTop = "400px"
+  })
+  await trigger(page).focus()
+  await page.keyboard.press("Enter")
+  await expect(option(page, "Lemon")).toBeFocused()
+  const popup = page.locator(".list-popup").first()
+  await transitionedIn(popup)
+  const before = (await popup.boundingBox())!
+  await slowTransitions(page)
+  await page.keyboard.press("ArrowDown")
+  await page.keyboard.press("Enter")
+  const closing = page.locator(".list-popup[data-ending-style]")
+  await expect(closing).toHaveCount(1)
+  await page.waitForTimeout(100)
+  const during = (await closing.boundingBox())!
+  expect(Math.abs(during.y - before.y)).toBeLessThanOrEqual(2)
 })
 
 test("a controller opens the list", async ({ page, open }) => {

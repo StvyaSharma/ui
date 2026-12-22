@@ -167,7 +167,7 @@ Add `openOnFocus` to offer suggestions as soon as the input receives focus. This
 
 ## Highlight Matches
 
-`AutocompleteItemText` marks the matching text, ignoring case and accents using the current locale. Its state exposes the matching segments when you want to render them yourself, as this example does in bold.
+`AutocompleteItemText` marks the matching text, ignoring case and accents using the current locale. Its state exposes the matching segments when you want to render them yourself, as this example does in bold. With `filter` set to `false`, as for results a server already matched, the list can't tell how an item matched, so mark the text yourself with [`matchRanges` and `matchSegments`](../../core/text#highlight-what-matched).
 
 <ComponentExample
   name="autocomplete/highlight"

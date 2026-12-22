@@ -43,7 +43,7 @@
   }
 
   const triggers: TriggerDefinition[] = [
-    { char: "@", items: people },
+    { char: "@", items: people, maxVisible: 10 },
     { char: "/", boundary: "start", items: commands },
     { char: "#", items: searchChannels },
   ]

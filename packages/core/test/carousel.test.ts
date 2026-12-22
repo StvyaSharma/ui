@@ -76,6 +76,14 @@ describe("loop", () => {
     expect(pages.map((page) => page.position)).toEqual([600, 900, 1200, 0, 300])
   })
 
+  test("a slide's own scroll margin moves its page wherever the track starts", () => {
+    const slides = row(5, 300).map((slide) => ({ ...slide, marginStart: -16 }))
+    const pages = loopPages(measureTrack(slides, 0)!, view, 3)
+    expect(pages.map((page) => page.position)).toEqual([
+      616, 916, 1216, 16, 316,
+    ])
+  })
+
   test("at rest, the current page moves mid-track with the same slides in view", () => {
     const track = measureTrack(row(5, 300), 0)!
     // Page 1 at the start: three rotations put it in the middle, and the first wins.
@@ -217,6 +225,32 @@ describe("pages", () => {
       slidesPerPage: 1,
     })
     expect(pages.map((page) => page.position)).toEqual([0, 180, 380, 500])
+  })
+
+  test("a slide's own scroll margin moves where its page rests, as the browser snaps it", () => {
+    const slides = row(5, 300).map((slide) => ({ ...slide, marginStart: -16 }))
+    expect(
+      carouselPages(geometry(slides, 300), {
+        align: "start",
+        slidesPerPage: 1,
+      }).map((page) => page.position)
+    ).toEqual([16, 316, 616, 916, 1200])
+    const ends = row(4, 100).map((slide) => ({ ...slide, marginEnd: 10 }))
+    expect(
+      carouselPages(geometry(ends, 250), {
+        align: "end",
+        slidesPerPage: 1,
+      }).map((page) => page.position)
+    ).toEqual([0, 60, 150])
+  })
+
+  test("a group's leader snaps by the margin the carousel writes, not the one it had", () => {
+    const slides = row(6, 100).map((slide) => ({ ...slide, marginStart: -16 }))
+    const pages = carouselPages(geometry(slides, 300), {
+      align: "start",
+      slidesPerPage: 3,
+    })
+    expect(pages.map((page) => page.position)).toEqual([0, 300])
   })
 
   test("the nearest page wins, and none without pages", () => {

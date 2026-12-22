@@ -184,6 +184,7 @@ function createListControl<
       highlighted: string | null
       labels: number
     }>,
+    onDestroy: context.onDestroy,
     focus: config.focus,
     items: () => store.get().items,
     emptyItems: () => options().emptyItems,
@@ -235,6 +236,8 @@ function createListControl<
     toKey,
     onDestroy: context.onDestroy,
   })
+
+  context.onOptions(selection.relabel)
 
   // The element that takes part in the form: the custom element, or the hidden input.
   const formElement = () => {

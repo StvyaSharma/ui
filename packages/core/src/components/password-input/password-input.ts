@@ -1,19 +1,17 @@
 import {
   buttonElement,
   buttonElementAttrs,
-  buttonKeydown,
-  buttonKeyup,
   buttonRole,
   type ButtonElement,
 } from "../../foundation/platform/button"
 import { watchFieldsets } from "../../foundation/forms/form"
-import { afterReset } from "../../foundation/forms/value"
+import { watchDocumentReset } from "../../foundation/forms/value"
 import { createController } from "../../foundation/kernel/controller"
 import type {
   ChangeDetails,
   ChangeOptions,
 } from "../../foundation/kernel/details"
-import { on } from "../../foundation/kernel/events"
+import { onDocument } from "../../foundation/kernel/events"
 import { definePrimitive } from "../../foundation/kernel/primitive"
 import type {
   Named,
@@ -29,6 +27,7 @@ import {
   type TextState,
 } from "../../foundation/forms/text-field"
 import { createChange } from "../../foundation/kernel/input-source"
+import { isBrowser } from "../../foundation/platform/env"
 
 /**
  * Why a password input's password wants to be shown or hidden.
@@ -280,6 +279,7 @@ const passwordInputPrimitive = /* @__PURE__ */ definePrimitive({
     ...settings(options),
   }),
   live: ["value"],
+  formField: true,
   controlled: ["value", "visible"],
   sync: (options) => ({
     ...syncText(options),
@@ -350,7 +350,10 @@ const passwordInputPrimitive = /* @__PURE__ */ definePrimitive({
           const el = control()
           // A press without an event, like one a test sends through `press`, has no pointer behind it.
           const pointer =
-            !!event && event instanceof MouseEvent && event.detail > 0
+            isBrowser &&
+            !!event &&
+            event instanceof MouseEvent &&
+            event.detail > 0
           if (!pointer || !el || el.ownerDocument.activeElement === el) {
             return
           }
@@ -403,7 +406,7 @@ const passwordInputPrimitive = /* @__PURE__ */ definePrimitive({
             ),
             // Captured, so the field is a password field before the page's own
             // submit handlers run, and before the browser decides whether to offer to save it.
-            on(
+            onDocument(
               el.ownerDocument,
               "submit",
               (event) => {
@@ -411,18 +414,9 @@ const passwordInputPrimitive = /* @__PURE__ */ definePrimitive({
                   hide("form-submit", event)
                 }
               },
-              { capture: true }
+              true
             ),
-            on(
-              el.ownerDocument,
-              "reset",
-              (event) => {
-                if (event.target === el.form) {
-                  afterReset(event, () => hide("reset"))
-                }
-              },
-              { capture: true }
-            ),
+            watchDocumentReset(el, () => hide("reset")),
             () => view?.removeEventListener("pagehide", onPageHide),
           ]
           return () => cleanups.forEach((cleanup) => cleanup())
@@ -489,8 +483,6 @@ const passwordInputPrimitive = /* @__PURE__ */ definePrimitive({
             event.preventDefault()
           }
         },
-        keydown: (event, { el }) => buttonKeydown(event, el!),
-        keyup: (event, { el }) => buttonKeyup(event, el!),
       },
       press: ({ api }, event) => api.internal.togglePress(event),
       bind: (el, { store }) => {

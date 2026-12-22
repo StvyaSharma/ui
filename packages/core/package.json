@@ -1,6 +1,6 @@
 {
   "name": "@ui-sdk/core",
-  "version": "0.1.0-beta.24",
+  "version": "0.1.0-beta.26",
   "description": "A library of behaviors to build your components. Made for agents.",
   "keywords": [
     "ui",
@@ -27,6 +27,14 @@
   },
   "bugs": "https://github.com/vercel-labs/ui/issues",
   "imports": {
+    "#host/env": {
+      "react-native": "./src/host/native/env.ts",
+      "default": "./src/host/dom/env.ts"
+    },
+    "#host/intl": {
+      "react-native": "./src/host/native/intl.ts",
+      "default": "./src/host/dom/intl.ts"
+    },
     "#dev": {
       "development": "./src/foundation/kernel/dev.ts",
       "default": "./src/foundation/kernel/dev-stub.ts"
@@ -96,6 +104,7 @@
     "./date-input": "./src/components/date-input/date-input.ts",
     "./time-input": "./src/components/date-input/time-input.ts",
     "./timeline": "./src/components/timeline/timeline.ts",
+    "./stepper": "./src/components/stepper/stepper.ts",
     "./color": "./src/foundation/color/color.ts",
     "./image": "./src/foundation/image/image.ts",
     "./date-picker": "./src/components/date-picker/date-picker.ts",
@@ -104,6 +113,7 @@
     "./history": "./src/page/history/history.ts",
     "./gesture": "./src/foundation/motion/gesture.ts",
     "./renderer": "./src/renderer.ts",
+    "./renderer/native": "./src/renderer-native.ts",
     "./testing": "./src/testing.ts",
     "./internal/*": "./src/*.ts",
     "./layer.css": "./src/layer.css",
@@ -121,6 +131,26 @@
     "main": "./dist/index.js",
     "types": "./dist/index.d.ts",
     "imports": {
+      "#host/env": {
+        "react-native": {
+          "types": "./dist/host/native/env.d.ts",
+          "default": "./dist/host/native/env.js"
+        },
+        "default": {
+          "types": "./dist/host/dom/env.d.ts",
+          "default": "./dist/host/dom/env.js"
+        }
+      },
+      "#host/intl": {
+        "react-native": {
+          "types": "./dist/host/native/intl.d.ts",
+          "default": "./dist/host/native/intl.js"
+        },
+        "default": {
+          "types": "./dist/host/dom/intl.d.ts",
+          "default": "./dist/host/dom/intl.js"
+        }
+      },
       "#dev": {
         "development": {
           "types": "./dist/foundation/kernel/dev.d.ts",
@@ -379,6 +409,10 @@
         "types": "./dist/components/timeline/timeline.d.ts",
         "default": "./dist/components/timeline/timeline.js"
       },
+      "./stepper": {
+        "types": "./dist/components/stepper/stepper.d.ts",
+        "default": "./dist/components/stepper/stepper.js"
+      },
       "./color": {
         "types": "./dist/foundation/color/color.d.ts",
         "default": "./dist/foundation/color/color.js"
@@ -410,6 +444,10 @@
       "./renderer": {
         "types": "./dist/renderer.d.ts",
         "default": "./dist/renderer.js"
+      },
+      "./renderer/native": {
+        "types": "./dist/renderer-native.d.ts",
+        "default": "./dist/renderer-native.js"
       },
       "./testing": {
         "types": "./dist/testing.d.ts",

@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { Component, input, signal } from "@angular/core"
-import { describe, expect, test } from "vitest"
+import { describe, expect, test, vi } from "vitest"
 import { Dialog, DialogContent, DialogTrigger } from "../src/dialog"
 import { Drawer, DrawerContent, DrawerTrigger } from "../src/drawer"
 import { Menu, MenuContent, MenuTrigger } from "../src/menu"
 import { Popover, PopoverContent, PopoverTrigger } from "../src/popover"
+import { Select, SelectContent, SelectTrigger } from "../src/select"
 import { mount } from "./mount"
 
 // jsdom has no ResizeObserver, which a drawer's sheet watches.
@@ -29,6 +30,9 @@ globalThis.ResizeObserver ??= class {
     Menu,
     MenuTrigger,
     MenuContent,
+    Select,
+    SelectTrigger,
+    SelectContent,
   ],
   template: `
     <ng-container uiPopover [(open)]="popover">
@@ -88,6 +92,21 @@ globalThis.ResizeObserver ??= class {
         <button id="menu-close" (click)="menu.set(false)">Close</button>
       </div>
     </ng-container>
+    <ng-container uiSelect [(open)]="select">
+      <button uiSelectTrigger id="select-trigger">Open</button>
+      <div
+        *uiSelectContent="{ finalFocus: handoff() ? 'none' : 'trigger' }"
+        id="select-content"
+      >
+        <button
+          id="select-handoff"
+          (click)="handoff.set(true); select.set(false)"
+        >
+          Hand off
+        </button>
+        <button id="select-close" (click)="select.set(false)">Close</button>
+      </div>
+    </ng-container>
   `,
 })
 class Page {
@@ -96,6 +115,7 @@ class Page {
   readonly dialog = signal(false)
   readonly drawer = signal(false)
   readonly menu = signal(false)
+  readonly select = signal(false)
 }
 
 @Component({
@@ -133,17 +153,25 @@ class Wrapped {
   readonly open = signal(false)
 }
 
-const names = ["popover", "dialog", "drawer", "menu"] as const
+const names = ["popover", "dialog", "drawer", "menu", "select"] as const
 
 async function close(name: (typeof names)[number], button: string) {
   const { instance, settle } = await mount(Page)
   instance[name].set(true)
   await settle()
+  // A drawer's content shows once its sheet's code has loaded.
+  await vi.waitFor(() =>
+    expect(
+      document.querySelector<HTMLElement>(`#${name}-content`)?.hidden
+    ).toBe(false)
+  )
   const pressed = document.querySelector<HTMLElement>(`#${name}-${button}`)!
   pressed.focus()
   pressed.click()
   await settle()
-  expect(document.querySelector(`#${name}-content`)).toBeNull()
+  // A select keeps its closed list in the page, hidden, so its items can name the value.
+  const closed = name === "select" ? ":not([hidden])" : ""
+  expect(document.querySelector(`#${name}-content${closed}`)).toBeNull()
   return document.querySelector(`#${name}-trigger`)
 }
 

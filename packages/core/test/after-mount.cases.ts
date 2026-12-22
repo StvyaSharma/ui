@@ -327,6 +327,7 @@ const cases: Case[] = [
       "description.id": ["email-hint", "contact-hint"],
       "control.id": ["email", "contact"],
       "control.describedBy": ["note", "help"],
+      "control.label": ["Work email", " "],
     },
     skip: { "error.match": "A function, called when validity changes." },
   },
@@ -559,7 +560,10 @@ const cases: Case[] = [
     name: "toggle",
     primitive: toggle,
     markup: `<root aria-label="Bold">B</root>`,
-    values: { pressed: [false, true], value: ["bold", "strong"] },
+    values: {
+      pressed: [false, true, "mixed"],
+      value: ["bold", "strong"],
+    },
     skip: {
       group: "A group's controller, handed over like `controller`.",
       groupValue: "Its group's value, which only means something with `group`.",
@@ -1058,6 +1062,8 @@ const cases: Case[] = [
       maxVisible: [3, 5],
       expanded: [false, true],
       shortcut: ["F6", "alt+t"],
+      pauseOnHover: [true, false],
+      pauseOnWindowBlur: [true, false],
       pendingAnnouncement: ["Loading", "Saving"],
       placed: [false, true],
       label: ["Notifications", "Alerts"],

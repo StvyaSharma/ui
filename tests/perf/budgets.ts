@@ -75,6 +75,13 @@ const budgets = {
       requestAnimationFrame: 12,
     },
   },
+  "tabs.mount": {
+    measures: "Layouts while many tab lists with an indicator mount together.",
+    why: "Each indicator read its tab's box right after the one before it wrote its own, so the page was laid out once per list and mounting grew with the square of the page.",
+    // One layout as the lists mount and the indicators read their boxes,
+    // one for the frame once they wrote them. 101 for 100 lists before.
+    layouts: 2,
+  },
   "grid.arrow-key": {
     measures:
       "Cells notified when an arrow key moves the active cell of a grid.",
@@ -218,6 +225,13 @@ const budgets = {
     // read a select's ElementInternals.labels twice as it mounted: to name
     // the element and to name its trigger.
     counts: { labels: 0 },
+  },
+  "forms.mount": {
+    measures:
+      "Listeners added to and removed from the document while more text inputs, textareas, password inputs, fields and radio groups bind and unbind, after the first of each.",
+    why: "Adding a listener to a target, or removing one, looks through the listeners it already has. Each input added two `reset` listeners to the document as it bound, and each field three more, so a long form mounted and unmounted in quadratic time. Controls now share one document listener per event type.",
+    // The first control of each kind adds the listeners the rest share.
+    counts: { documentListeners: 0 },
   },
   "select.arrow-key": {
     measures:

@@ -31,9 +31,12 @@ A thumb, with the native range input that takes focus inside it. Its
     id: String(index),
   }))
   const field = slider.field()
+  // A thumb's `aria-label` tells a range's thumbs apart, so a single thumb
+  // stays named by its field's label.
   const control = field?.control(
     () => input.attrs.id,
-    () => describedBy
+    () => describedBy,
+    () => undefined
   )
   const named = $derived({
     "aria-label": label,

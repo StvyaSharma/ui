@@ -1,4 +1,5 @@
 import {
+  nestedPopoverOptions,
   popoverContentOptions,
   popoverFixture,
   popoverOptions,
@@ -9,8 +10,8 @@ import {
 const parts = popoverParts()
 
 const nested = `
-  <ui-popover>
-    <ui-popover-trigger><button>${popoverFixture.nested.trigger}</button></ui-popover-trigger>
+  <ui-popover id="nested"${nestedPopoverOptions().container ? ' container="body"' : ""}>
+    ${parts.nestedTrigger ? `<ui-popover-trigger><button>${popoverFixture.nested.trigger}</button></ui-popover-trigger>` : `<button id="more">${popoverFixture.nested.trigger}</button>`}
     <ui-popover-content class="popup">
       <ui-popover-title class="title">${popoverFixture.nested.title}</ui-popover-title>
       <button id="archive">${popoverFixture.nested.action}</button>
@@ -48,7 +49,7 @@ const markup = `
         <ui-popover-description class="description">${popoverFixture.description}</ui-popover-description>
         <label class="field">
           ${popoverFixture.field}
-          <input value="${popoverFixture.defaultValue}" />
+          <input value="${popoverFixture.defaultValue}"${parts.autoFocus ? " autofocus" : ""} />
         </label>
         <div class="actions">
           <button id="save">${popoverFixture.action}${parts.shortcut ? ` <ui-popover-shortcut shortcut="${shortcut.save}"></ui-popover-shortcut>` : ""}</button>
@@ -126,6 +127,13 @@ async function mount(root: HTMLElement) {
   root
     .querySelector("#controller")!
     .addEventListener("click", () => popover.api?.open())
+  root
+    .querySelector("#more")
+    ?.addEventListener("click", () =>
+      document
+        .querySelector<HTMLElement & { api: { open: () => void } }>("#nested")!
+        .api.open()
+    )
   for (const action of ["save", "archive"]) {
     root.querySelector(`#${action}`)?.addEventListener("click", () => {
       root.querySelector("output")!.textContent = action

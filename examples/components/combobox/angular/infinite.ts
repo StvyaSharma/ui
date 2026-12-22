@@ -35,7 +35,7 @@ import {
       [items]="movies.state().items"
       [filter]="false"
       [status]="movies.state().status"
-      (beforeQueryChange)="movies.setQuery($event.value)"
+      (beforeQueryChange)="movies.setQuery($event.value, $event)"
       (loadMore)="movies.loadMore()"
     >
       <div data-slot="stack">

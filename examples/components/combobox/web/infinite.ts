@@ -98,7 +98,7 @@ function mount(root: HTMLElement) {
   movies.subscribe(update)
   update()
   combobox.addEventListener("querychange", (event) =>
-    movies.setQuery(event.detail.value)
+    movies.setQuery(event.detail.value, event.detail)
   )
   combobox.addEventListener("loadmore", () => movies.loadMore())
 }

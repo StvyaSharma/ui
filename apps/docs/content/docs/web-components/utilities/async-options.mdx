@@ -48,7 +48,7 @@ function connectMovies(combobox: UiComboboxElement) {
   const events = new AbortController()
   combobox.addEventListener(
     "querychange",
-    (event) => movies.setQuery(event.detail.value),
+    (event) => movies.setQuery(event.detail.value, event.detail),
     {
       signal: events.signal,
     }

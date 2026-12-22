@@ -10,6 +10,8 @@ export {
   type Parts,
   type RootOptions,
 } from "./define-element"
+export { providePartAttributes } from "./part-attributes"
+export type { PartAttributes } from "@ui-sdk/core"
 export { createDrawerController, sheetPhysics } from "@ui-sdk/core/drawer"
 export type {
   DrawerApi,
@@ -157,6 +159,7 @@ export {
   createCheckboxGroupController,
 } from "@ui-sdk/core/checkbox"
 export { createTimelineController } from "@ui-sdk/core/timeline"
+export { createStepperController } from "@ui-sdk/core/stepper"
 export { createCollapsibleController } from "@ui-sdk/core/collapsible"
 export { createColorPickerController } from "@ui-sdk/core/color-picker"
 export { createComboboxController } from "@ui-sdk/core/combobox"
@@ -342,6 +345,7 @@ export type {
   SelectEvents,
   SliderEvents,
   SwitchEvents,
+  StepperEvents,
   TabsEvents,
   TimeInputEvents,
   TokenInputEvents,
@@ -359,6 +363,7 @@ export type {
   UiChangeEvent,
   UiCheckboxElement,
   UiCheckboxGroupElement,
+  UiStepperElement,
   UiTimelineElement,
   UiCollapsibleElement,
   UiAutocompleteElement,

@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url"
 import type { Browser, BrowserContext, Locator, Page } from "@playwright/test"
 import { expect, menuNamed, test, waitForStill } from "../fixtures"
 import { hasFixture } from "../fixture-files"
@@ -919,6 +920,50 @@ test.describe("menu drill-in", () => {
   })
 })
 
+test.describe("a mouse press on an item", () => {
+  for (const [index, role, name, item] of [
+    [2, "menuitem", "New file", "a menu item"],
+    [2, "menuitemcheckbox", "Show status bar", "a checkbox menu item"],
+    [2, "menuitemradio", "Date", "a radio menu item"],
+    [3, "option", "Cherry", "an option"],
+  ] as const) {
+    test(`a drag from ${item} doesn't move the sheet, and the item still takes the click`, async ({
+      page,
+      open,
+    }) => {
+      const sheet = sheets[index]
+      await open(sheet.fixture, { presentation: "sheet" })
+      await openSheet(page, sheet)
+      const target = page.getByRole(role, { name })
+      await target.evaluate((el) =>
+        el.addEventListener("click", () => {
+          document.body.dataset.itemClicked = ""
+        })
+      )
+      const top = (await sheet.popup(page).boundingBox())!.y
+      const box = (await target.boundingBox())!
+      const x = box.x + 16
+      const y = box.y + box.height / 2
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      await page.mouse.move(x, y + 40, { steps: 5 })
+      await page.evaluate(
+        () =>
+          new Promise((done) =>
+            requestAnimationFrame(() => requestAnimationFrame(done))
+          )
+      )
+      expect((await sheet.popup(page).boundingBox())!.y).toBe(top)
+      await page.mouse.move(x, y, { steps: 5 })
+      await page.mouse.up()
+      await expect(page.locator("body")).toHaveAttribute(
+        "data-item-clicked",
+        ""
+      )
+    })
+  }
+})
+
 test.describe("a select sheet in a dialog rendered into a container", () => {
   test.beforeEach(({ framework }) => {
     test.skip(
@@ -946,5 +991,41 @@ test.describe("a select sheet in a dialog rendered into a container", () => {
     await expect(list).toBeHidden()
     await expect(dialog).toBeVisible()
     await context.close()
+  })
+})
+
+test.describe("web.css", () => {
+  const webCss = fileURLToPath(
+    new URL("../../packages/core/src/web.css", import.meta.url)
+  )
+
+  test("a sheet's background reaches past its bottom edge, so a drag past its largest snap point shows no gap", async ({
+    page,
+    framework,
+  }) => {
+    test.skip(framework !== "web", "Plain markup, the same in every framework.")
+    await page.setContent(`
+      <div data-slot="popover-content" data-presentation="sheet" id="sheet">Sheet</div>
+      <div data-slot="menu-content" data-presentation="sheet" data-nested id="nested">Submenu</div>
+      <div data-slot="popover-content" data-presentation="popover" id="popover">Popover</div>
+    `)
+    await page.addStyleTag({ path: webCss })
+    const sheet = page.locator("#sheet")
+    await expect(sheet).toHaveCSS("border-bottom-width", "0px")
+    const shadow = await sheet.evaluate((el) => getComputedStyle(el).boxShadow)
+    for (const offset of [24, 48, 72, 96]) {
+      expect(shadow).toContain(`0px ${offset}px 0px 0px`)
+    }
+    for (const id of ["nested", "popover"]) {
+      await expect(page.locator(`#${id}`)).toHaveCSS(
+        "border-bottom-width",
+        "1px"
+      )
+      expect(
+        await page
+          .locator(`#${id}`)
+          .evaluate((el) => getComputedStyle(el).boxShadow)
+      ).not.toContain("96px")
+    }
   })
 })

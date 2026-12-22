@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-// The pieces every drag shares: Escape in `bindDrag`, `settleDraft` and `keepFocus`.
+// The pieces every drag shares: Escape and the window's blur in `bindDrag`,
+// `settleDraft` and `keepFocus`.
 import { afterEach, describe, expect, test, vi } from "vitest"
 import { createStore } from "../src/foundation/kernel/store"
 import { keepFocus, settleDraft, bindDrag } from "../src/index"
@@ -74,6 +75,26 @@ describe("bindDrag's cancelOnEscape", () => {
   })
 })
 
+describe("bindDrag and the window losing focus", () => {
+  test("ends the drag as canceled, like a pointercancel at the last position, once", () => {
+    const el = document.createElement("div")
+    document.body.append(el)
+    const onMove = vi.fn()
+    const onEnd = vi.fn()
+    cleanups.push(bindDrag(el, pointer("pointerdown", 0), { onMove, onEnd }))
+    document.dispatchEvent(pointer("pointermove", 40))
+    window.dispatchEvent(new FocusEvent("blur"))
+    expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ x: 40 }))
+    expect(onEnd).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "pointercancel", clientX: 40 }),
+      true
+    )
+    window.dispatchEvent(new FocusEvent("blur"))
+    document.dispatchEvent(pointer("pointerup", 40))
+    expect(onEnd).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe("settleDraft", () => {
   function setup() {
     const store = createStore(
@@ -101,15 +122,46 @@ describe("settleDraft", () => {
     expect(store.get().draft).toBeNull()
   })
 
-  test("clears a task later when the parent keeps the old value, and only once", async () => {
+  test("keeps the draft while a parent's value arrives after a save", async () => {
     const { store, value, before } = setup()
     const clear = vi.fn(() => store.set({ draft: null }))
     settleDraft(store, value, before, clear)
+    await new Promise((resolve) => setTimeout(resolve, 50))
     expect(clear).not.toHaveBeenCalled()
-    await tick()
+    store.set({ value: ["b", "a"] })
     expect(clear).toHaveBeenCalledTimes(1)
-    store.set({ value: ["c"] })
-    expect(clear).toHaveBeenCalledTimes(1)
+  })
+
+  test("returns a stop that ends the wait without clearing", () => {
+    vi.useFakeTimers()
+    try {
+      const { store, value, before } = setup()
+      const clear = vi.fn()
+      const stop = settleDraft(store, value, before, clear)
+      stop()
+      vi.advanceTimersByTime(1000)
+      store.set({ value: ["b", "a"] })
+      expect(clear).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  test("clears a second later when the parent keeps the old value, and only once", () => {
+    vi.useFakeTimers()
+    try {
+      const { store, value, before } = setup()
+      const clear = vi.fn(() => store.set({ draft: null }))
+      settleDraft(store, value, before, clear)
+      vi.advanceTimersByTime(999)
+      expect(clear).not.toHaveBeenCalled()
+      vi.advanceTimersByTime(1)
+      expect(clear).toHaveBeenCalledTimes(1)
+      store.set({ value: ["c"] })
+      expect(clear).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 

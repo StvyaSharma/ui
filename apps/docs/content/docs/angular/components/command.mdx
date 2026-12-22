@@ -144,6 +144,15 @@ Put Command inside a [Dialog](./dialog) for a command palette. Give the dialog a
   caption="Press Search or use Cmd+K / Ctrl+K. Choose a command to run it and close the palette; the console logs what ran."
 />
 
+## Popover
+
+Put Command inside a [Popover](./popover) for a menu you can search, and close it when a command runs. The popover takes its name from the trigger, handles dismissal and returns focus to the trigger.
+
+<ComponentExample
+  name="command/popover"
+  caption="Press Actions and type to filter. Arrow keys move through the actions, and Enter runs one and closes the popover; the console logs what ran."
+/>
+
 ## Shortcuts
 
 An item’s `shortcut` can run it while the command list is mounted, even when the search or current page hides it. `uiCommandShortcut` displays the keys for the current platform, and the item gets `aria-keyshortcuts`. Shortcuts inside a dialog run while it is open.
@@ -277,7 +286,7 @@ Render a command as an anchor when it should navigate. Enter follows the highlig
 
 Each part has a `data-slot`, such as `command-item`, and shows its state through the attributes listed under [Data Attributes](#data-attributes).
 
-Use `data-highlighted` for the active command and `data-pending` for an action in progress. Give the list a height limit and `overflow-y: auto` for long lists; keyboard navigation scrolls the highlighted command into view. When mixing commands with and without icons, `data-has-icons` on the list and `data-has-icon` on each item let you reserve matching space with logical padding.
+Use `data-highlighted` for the active command and `data-pending` for an action in progress. `data-modality="keyboard"` on the root tells a keyboard highlight from a pointer one. Give the list a height limit and `overflow-y: auto` for long lists; keyboard navigation scrolls the highlighted command into view. When mixing commands with and without icons, `data-has-icons` on the list and `data-has-icon` on each item let you reserve matching space with logical padding.
 
 ## Data Attributes
 

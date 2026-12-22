@@ -16,6 +16,7 @@ import {
   setComponentValidity,
   takeTypedText,
 } from "../../foundation/forms/form"
+import { closeToFields } from "../../foundation/forms/field-root"
 import { afterReset } from "../../foundation/forms/value"
 import { pageLocale } from "../../foundation/text/locale"
 import {
@@ -33,6 +34,7 @@ import {
 } from "../../foundation/popups/popup-features"
 import { openAttrs } from "../../foundation/kernel/attrs"
 import { flagWhileBound } from "../../foundation/kernel/bound-keys"
+import { onDocument } from "../../foundation/kernel/events"
 import { onProps } from "../../foundation/kernel/part"
 import type { SlotFactory } from "../../foundation/kernel/primitive-types"
 import type {
@@ -58,6 +60,7 @@ import {
   type DatePickerApi,
   type State,
 } from "./date-picker-api"
+import { bindButtonElement } from "../../foundation/platform/button"
 
 const indexOf = (props: DatePickerInputProps) => (props.end ? 1 : 0)
 
@@ -217,20 +220,24 @@ const datePickerSlots = (slot: SlotFactory<State, DatePickerApi>) => ({
       // A form reset puts back the default text, which React leaves at its
       // first render. Writing it even when it matches keeps React's own record
       // of the text in step. It waits a task more, for the state's own reset.
-      const onReset = (event: Event) => {
-        if (event.target === input.form) {
-          afterReset(event, () =>
-            setTimeout(() => {
-              input.value = textOf(store.get(), indexOf(props))
-            })
-          )
-        }
-      }
-      input.ownerDocument.addEventListener("reset", onReset, true)
+      const unlisten = onDocument(
+        input.ownerDocument,
+        "reset",
+        (event) => {
+          if (event.target === input.form) {
+            afterReset(event, () =>
+              setTimeout(() => {
+                input.value = textOf(store.get(), indexOf(props))
+              })
+            )
+          }
+        },
+        true
+      )
       write()
       const unsubscribe = store.subscribe(write)
       return () => {
-        input.ownerDocument.removeEventListener("reset", onReset, true)
+        unlisten()
         unsubscribe()
         // React's hidden <Activity> keeps the input and its text in the page,
         // so the text still blocks its form.
@@ -280,6 +287,7 @@ const datePickerSlots = (slot: SlotFactory<State, DatePickerApi>) => ({
     on: {
       keydown: (event, { api }) => api.internal.popup.triggerKeydown(event),
     },
+    bind: (el) => bindButtonElement(el),
     press({ api, store }, event) {
       if (isDisabled(store.get())) {
         return
@@ -305,7 +313,15 @@ const datePickerSlots = (slot: SlotFactory<State, DatePickerApi>) => ({
       finalFocus: "string",
       keepMounted: "boolean",
     },
-    connect: registerPopupElement,
+    // A field around the date picker doesn't reach into its popup: an input there is its own.
+    connect(el) {
+      const unregister = registerPopupElement(el)
+      const release = closeToFields(el)
+      return () => {
+        unregister()
+        release()
+      }
+    },
     state: (state) => ({ open: state.open, presentation: state.presentation }),
     present: (state, { props }) => state.mounted || !!props.keepMounted,
     attrs: (state, { id }) => ({
@@ -324,7 +340,8 @@ const datePickerSlots = (slot: SlotFactory<State, DatePickerApi>) => ({
     },
     bind(el, part) {
       const { internal } = part.api
-      return internal.presentation.bind(el, {
+      const release = closeToFields(el)
+      const unbind = internal.presentation.bind(el, {
         anchor: () =>
           contentAnchor(
             el,
@@ -336,6 +353,10 @@ const datePickerSlots = (slot: SlotFactory<State, DatePickerApi>) => ({
         rendered: (listener) => onProps(part, listener),
         initialFocus: internal.initialFocus,
       })
+      return () => {
+        unbind()
+        release()
+      }
     },
   }),
 

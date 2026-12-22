@@ -16,6 +16,7 @@ import { trackKeyboard } from "../../foundation/platform/keyboard"
 import {
   bindPersistentLayer,
   keepOnTop,
+  raiseWhenBusy,
 } from "../../foundation/platform/layers"
 import { isRTL } from "../../foundation/platform/env"
 import {
@@ -52,6 +53,7 @@ import type { ToastButtonState, ToastItem, ToastRegionOptions } from "./toast"
 import { log } from "../../foundation/kernel/change"
 import { inputSource } from "../../foundation/kernel/input-source"
 import { elements } from "../../foundation/kernel/elements"
+import { sourceOf } from "../../foundation/kernel/modality"
 
 const findItem = (items: readonly ToastItem[], id: string) =>
   items.find((item) => item.toast.id === id)
@@ -63,6 +65,14 @@ const isExpanded = (state: {
 // Whether a region has toasts to show, so it's a landmark and its shortcut works.
 const hasToasts = (items: readonly ToastItem[]) =>
   items.some((item) => !item.leaving)
+// A toast that stays has no countdown to pause.
+const isPaused = (
+  state: { paused: boolean; held: readonly string[] },
+  item: ToastItem
+) =>
+  !item.leaving &&
+  Number.isFinite(item.toast.duration) &&
+  (state.paused || state.held.includes(item.toast.id))
 
 // Texts read one after another. One that already ends a sentence gets no
 // second stop, which a screen reader would read out.
@@ -90,8 +100,14 @@ const initialToastState = (options: ToastRegionInternalOptions) => ({
   alwaysExpanded: !!options.expanded,
   shortcut: options.shortcut === undefined ? "F6" : options.shortcut,
   label: options.label,
+  pauseOnHover: options.pauseOnHover ?? true,
+  pauseOnWindowBlur: options.pauseOnWindowBlur ?? true,
   hovered: false,
   focused: false,
+  // A region runs no countdown until it's on the page.
+  paused: true,
+  // Toasts held open by a pending action.
+  held: [] as readonly string[],
   // Pending and failed actions and close buttons, by part key.
   buttons: {} as Readonly<Record<string, ToastButtonState>>,
 })
@@ -104,6 +120,8 @@ const syncToastState = (options: ToastRegionInternalOptions) => ({
   alwaysExpanded: !!options.expanded,
   shortcut: options.shortcut === undefined ? "F6" : options.shortcut,
   label: options.label,
+  pauseOnHover: options.pauseOnHover ?? true,
+  pauseOnWindowBlur: options.pauseOnWindowBlur ?? true,
 })
 
 /** What a toast region holds. */
@@ -122,7 +140,16 @@ function toastRegionApiBody(
   // The toaster can change, like a web component's property set after it connects.
   const toaster = () => store.get().toaster
   const internal = options() as ToastRegionInternalOptions
-  const timers = createToastTimers((toastId) => close(toastId, "timeout"))
+  // What a feature fills in once a part registers it.
+  const hooks: { restarted?: (toastId: string) => void } = {}
+  const timers = createToastTimers(
+    (toastId) => close(toastId, "timeout"),
+    undefined,
+    (toastId) => {
+      writeDuration(toastId)
+      hooks.restarted?.(toastId)
+    }
+  )
   // Which update of each toast was announced, and toasts waiting to be.
   const announced = new Map<string, number>()
   const toAnnounce = new Set<string>()
@@ -133,13 +160,17 @@ function toastRegionApiBody(
   const exits = new Map<string, () => void>()
   // Natural heights, measured while a toast is in front or the stack is expanded.
   const heights = new Map<string, number>()
-  // Toasts held open by a pending action.
-  const held = new Set<string>()
   // The toast of each button with a pending or failed state, by part key.
   const buttonToasts = new Map<string, string>()
   // Where focus was before it came into the region, to go back to.
   let returnTarget: HTMLElement | null = null
   let enteredByShortcut = false
+  let pointedToast: string | undefined
+  // A closing toast is inert, so the pointer on it falls through and the
+  // region hears it leave. The stack stays as it was until that toast is gone.
+  const closingUnderPointer = new Set<string>()
+  let pointerLeft = false
+  let windowAway = false
 
   const close = (toastId: string, reason: ToastDismissReason, event?: Event) =>
     toasterInternals(toaster()).close(toastId, reason, event)
@@ -189,13 +220,14 @@ function toastRegionApiBody(
   }
 
   function updateTimers() {
-    const visible = store.get().items.filter((item) => !item.leaving)
+    const { items, held } = store.get()
+    const visible = items.filter((item) => !item.leaving)
     timers.update(
       visible.map(({ toast }) => ({
         id: toast.id,
         version: toast.version,
         duration: toast.duration,
-        held: held.has(toast.id),
+        held: held.includes(toast.id),
       })),
       new Set(
         toaster()
@@ -274,6 +306,7 @@ function toastRegionApiBody(
     if (!findItem(store.get().items, toastId)) {
       dropButtons(toastId)
     }
+    releasePointer(toastId)
   }
 
   // Starts and cancels exit animations as toasts leave and come back.
@@ -285,6 +318,7 @@ function toastRegionApiBody(
         if (running) {
           running()
           exits.delete(toastId)
+          releasePointer(toastId)
         }
         continue
       }
@@ -299,6 +333,9 @@ function toastRegionApiBody(
       }
       if (el.contains(activeElement(el.ownerDocument))) {
         moveFocusFrom(el)
+      }
+      if (store.get().hovered && pointedToast === toastId) {
+        closingUnderPointer.add(toastId)
       }
       exits.set(
         toastId,
@@ -386,12 +423,24 @@ function toastRegionApiBody(
   }
 
   function setHeld(toastId: string, pending: boolean) {
-    if (pending) {
-      held.add(toastId)
-    } else {
-      held.delete(toastId)
+    const { held } = store.get()
+    if (held.includes(toastId) === pending) {
+      return
     }
+    store.set({
+      held: pending ? [...held, toastId] : held.filter((id) => id !== toastId),
+    })
     updateTimers()
+  }
+
+  // `--toast-duration` on a toast, for progress bars timed in CSS.
+  function writeDuration(toastId: string, el = element("root", toastId)) {
+    const duration = timers.duration(toastId) ?? Infinity
+    if (Number.isFinite(duration)) {
+      el?.style.setProperty("--toast-duration", `${duration}ms`)
+    } else {
+      el?.style.removeProperty("--toast-duration")
+    }
   }
 
   // Moves focus to the newest toast, or back where it was when it's already in the region.
@@ -411,21 +460,53 @@ function toastRegionApiBody(
     if (!first) {
       return false
     }
-    returnTarget = active
+    returnTarget = active === region.ownerDocument.body ? null : active
     enteredByShortcut = true
     first.el.focus({ preventScroll: true })
     return true
   }
 
+  // With nothing to go back to, like when nothing had focus, focus leaves for the page.
   function returnFocus() {
     enteredByShortcut = false
     if (returnTarget?.isConnected) {
       returnTarget.focus({ preventScroll: true })
+      return
+    }
+    const region = element("region")
+    const active = region && activeElement(region.ownerDocument)
+    if (active && region.contains(active)) {
+      ;(active as HTMLElement).blur()
     }
   }
 
-  const pause = (reason: ToastPauseReason) => timers.pause(reason)
-  const resume = (reason: ToastPauseReason) => timers.resume(reason)
+  function setHovered(hovered: boolean) {
+    store.set({ hovered })
+    if (hovered && store.get().pauseOnHover) {
+      pause("item-hover")
+    } else {
+      resume("item-hover")
+    }
+  }
+
+  function releasePointer(toastId: string) {
+    if (
+      closingUnderPointer.delete(toastId) &&
+      !closingUnderPointer.size &&
+      pointerLeft
+    ) {
+      setHovered(false)
+    }
+  }
+
+  function pause(reason: ToastPauseReason) {
+    timers.pause(reason)
+    store.set({ paused: timers.isPaused() })
+  }
+  function resume(reason: ToastPauseReason) {
+    timers.resume(reason)
+    store.set({ paused: timers.isPaused() })
+  }
 
   function bindRegion(el: HTMLElement) {
     const doc = el.ownerDocument
@@ -447,28 +528,35 @@ function toastRegionApiBody(
       el.setAttribute("popover", "manual")
       show()
     }
+    const layer = raiseWhenBusy(el, () => !store.get().items.length)
     const cleanups = [
       connect(),
       keepOnTop(el),
       bindPersistentLayer(el),
+      layer.release,
+      store.subscribe(layer.wake),
       trackKeyboard(el),
       // The user's attention: each kind pauses the timers on its own.
       watchAttention(el, {
         hover: (hovered) => {
-          store.set({ hovered })
-          if (hovered) {
-            pause("item-hover")
-          } else {
-            resume("item-hover")
+          pointerLeft = !hovered
+          if (hovered || !closingUnderPointer.size) {
+            setHovered(hovered)
           }
         },
-        focus: (focused, from) => {
-          if (focused && !store.get().focused && from) {
+        focus: (inside, from) => {
+          if (inside && !store.get().focused && from) {
             returnTarget = from
           }
-          if (!focused) {
+          if (!inside) {
             enteredByShortcut = false
           }
+          // A press focuses the button it lands on, which would hold the
+          // stack open until a press somewhere else.
+          const source = sourceOf()
+          const focused =
+            inside &&
+            (enteredByShortcut || source === "keyboard" || source === "virtual")
           store.set({ focused })
           if (focused) {
             pause("focus-in")
@@ -476,9 +564,40 @@ function toastRegionApiBody(
             resume("focus-in")
           }
         },
-        away: (reason, away) => (away ? pause(reason) : resume(reason)),
+        away: (reason, away) => {
+          if (reason === "window-blur") {
+            windowAway = away
+          }
+          if (
+            away &&
+            (reason !== "window-blur" || store.get().pauseOnWindowBlur)
+          ) {
+            pause(reason)
+          } else {
+            resume(reason)
+          }
+        },
       }),
     ]
+
+    // Either option can change while the pointer is on the region or the
+    // window is away.
+    let pauses = [store.get().pauseOnHover, store.get().pauseOnWindowBlur]
+    cleanups.push(
+      store.subscribe(() => {
+        const { hovered, pauseOnHover, pauseOnWindowBlur } = store.get()
+        if (pauses[0] === pauseOnHover && pauses[1] === pauseOnWindowBlur) {
+          return
+        }
+        pauses = [pauseOnHover, pauseOnWindowBlur]
+        setHovered(hovered)
+        if (windowAway && pauseOnWindowBlur) {
+          pause("window-blur")
+        } else {
+          resume("window-blur")
+        }
+      })
+    )
 
     // The shortcut, registered only while there is one, and again when it changes.
     let shortcut: string | null = null
@@ -515,6 +634,7 @@ function toastRegionApiBody(
       }
       // Not hidden here: StrictMode binds the same element again, and a
       // removed element leaves the top layer by itself.
+      closingUnderPointer.clear()
       store.set({ hovered: false, focused: false })
     }
   }
@@ -557,6 +677,7 @@ function toastRegionApiBody(
     const item = findItem(store.get().items, toastId)
     const cleanups = [item?.leaving ? () => {} : animateIn(el)]
     label(toastId)
+    writeDuration(toastId, el)
     let bound = true
     let box: string | undefined
     let waiting = false
@@ -646,7 +767,13 @@ function toastRegionApiBody(
         resizes?.disconnect()
         mutations.disconnect()
       },
-      on(el, "pointerdown", (event) => startSwipe(el, toastId, event))
+      on(el, "pointerdown", (event) => startSwipe(el, toastId, event)),
+      on(el, "pointerenter", () => (pointedToast = toastId)),
+      on(
+        el,
+        "pointerleave",
+        () => pointedToast === toastId && (pointedToast = undefined)
+      )
     )
     layout()
     return () => cleanups.forEach((cleanup) => cleanup())
@@ -801,6 +928,9 @@ function toastRegionApiBody(
     internal: {
       bindRegion,
       bindToast,
+      hooks,
+      timers,
+      element,
       regionKeydown,
       label,
       press,
@@ -824,6 +954,7 @@ export {
   hasToasts,
   initialToastState,
   isExpanded,
+  isPaused,
   syncToastState,
   type ToastRegionApi,
   toastRegionApi,

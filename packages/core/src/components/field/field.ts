@@ -38,7 +38,7 @@ import {
 } from "./field-attrs"
 import { registerById, type FieldSetState } from "./field-set"
 import { held } from "../../foundation/kernel/part"
-import { on } from "../../foundation/kernel/events"
+import { on, onDocument } from "../../foundation/kernel/events"
 import { definePrimitive } from "../../foundation/kernel/primitive"
 import type {
   Named,
@@ -93,8 +93,9 @@ const matchAttribute = (attribute: string | null) =>
         ? false
         : attribute
 
-// Adapters pass the control's own `aria-describedby`, which the field keeps ahead of its own.
-type FieldControlProps = { describedBy?: string }
+// Adapters pass the control's own `aria-describedby`, which the field keeps
+// ahead of its own, and its `aria-label`, which names it when it isn't blank.
+type FieldControlProps = { describedBy?: string; label?: string }
 
 /**
  * What `render` functions and state-based class names receive.
@@ -280,6 +281,9 @@ function fieldApiBody(
           })
         }
       },
+      // For a host with no element to bind: labels point by id, never with `for`.
+      wire: (state: { focused?: boolean; required?: boolean }) =>
+        store.set({ bound: true, labelable: false, ...state }),
       holdError(el: HTMLElement, key: string) {
         if (el.id !== `${id}-error`) {
           return () => {}
@@ -413,9 +417,8 @@ function fieldApiBody(
         check()
       }
     }
-    for (const type of ["input", "change"]) {
-      el.ownerDocument.addEventListener(type, onChange)
-      cleanups.push(() => el.ownerDocument.removeEventListener(type, onChange))
+    for (const type of ["input", "change"] as const) {
+      cleanups.push(onDocument(el.ownerDocument, type, onChange))
     }
 
     // A submit, or reportValidity(), found the field invalid. It doesn't bubble.
@@ -440,18 +443,21 @@ function fieldApiBody(
     cleanups.push(() => el.removeEventListener("invalid", onInvalid, true))
 
     // A form reset hides the browser's validation again.
-    const onReset = (event: Event) => {
-      if (event.target !== form()) {
-        return
-      }
-      afterReset(event, () => {
-        store.set({ revealed: false })
-        readValidity(controlsIn(el))
-      })
-    }
-    el.ownerDocument.addEventListener("reset", onReset, true)
-    cleanups.push(() =>
-      el.ownerDocument.removeEventListener("reset", onReset, true)
+    cleanups.push(
+      onDocument(
+        el.ownerDocument,
+        "reset",
+        (event) => {
+          if (event.target !== form()) {
+            return
+          }
+          afterReset(event, () => {
+            store.set({ revealed: false })
+            readValidity(controlsIn(el))
+          })
+        },
+        true
+      )
     )
 
     // Passing `invalid`, or no longer passing it, starts the browser's validation over.
@@ -636,7 +642,7 @@ const fieldPrimitive = /* @__PURE__ */ definePrimitive({
     // The control, when a framework renders it: a control of this package, or
     // a native input through the field's own control part.
     control: slot<FieldControlProps, FieldState>({
-      props: { id: "string", describedBy: "string" },
+      props: { id: "string", describedBy: "string", label: "string" },
       state: (state, { api }) => fieldState(state, api),
       attrs: (state, { id, props, api }) =>
         controlAttrs(state, api, props, fieldControlId(id)),

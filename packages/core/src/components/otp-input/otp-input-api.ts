@@ -22,7 +22,7 @@ import {
   type ChangeOptions,
   type CommitDetails,
 } from "../../foundation/kernel/details"
-import { isComposing, on } from "../../foundation/kernel/events"
+import { isComposing, on, onDocument } from "../../foundation/kernel/events"
 import type {
   PrimitiveContext,
   PrimitiveOptions,
@@ -605,8 +605,8 @@ function otpInputApiBody(
       on(el, "select", () => syncSelection(el)),
       // Selection changes fire on the input in newer engines, and on the document in all.
       on(el, "selectionchange", () => syncSelection(el)),
-      on(doc, "selectionchange", () => syncSelection(el)),
-      on(
+      onDocument(doc, "selectionchange", () => syncSelection(el)),
+      onDocument(
         doc,
         "reset",
         (event) => {
@@ -618,7 +618,7 @@ function otpInputApiBody(
           }
           afterReset(event, () => write(store.get().initial, "reset"))
         },
-        { capture: true }
+        true
       ),
       watchFieldsets(el, (disabled) => store.set({ formDisabled: disabled })),
     ]
@@ -643,6 +643,17 @@ function otpInputApiBody(
     focus: () => input()?.focus(),
     internal: {
       bind,
+      store,
+      // Text as a renderer with its own input reports it, like React Native's:
+      // a whole code replaces the value, and spaces and dashes go.
+      enter(text: string, event?: Event) {
+        const { pattern } = store.get()
+        return write(pastedCode(text, pattern) ?? text, "input-change", event)
+      },
+      showCaret() {
+        const { value, maxLength } = store.get()
+        store.set({ selection: focusSelection(value.length, maxLength) })
+      },
     },
   }
 }

@@ -55,14 +55,9 @@ const outsidePart = (slot: FieldOutsideSlot) =>
     ...outsideChecks[slot],
   })
 
-/**
- * Controls inside a field take its name and disabled state, and its ids and
- * validity through the field's control slot. Null outside a field. Call it
- * in the control's script, before its own primitive, since the options read
- * the field's name.
- * @stable
- */
-function useFieldControl() {
+// `useFieldControl` for this package's controls, whose `control` also takes
+// the control's own `aria-label`, which names it in place of the field's label.
+function useJoinField() {
   const field = getContext<FieldContext | undefined>(FieldKey)
   if (!field) {
     return null
@@ -79,29 +74,55 @@ function useFieldControl() {
     // stays ahead of the field's.
     control(
       id: () => string | null | undefined,
-      describedBy?: () => string | null | undefined
+      describedBy?: () => string | null | undefined,
+      label?: () => string | null | undefined
     ) {
       const part = useHandlePart(field, "control", () => ({
         id: id() ?? undefined,
         describedBy: describedBy?.() ?? undefined,
+        label: label?.() ?? undefined,
       }))
       // The field's label names the control over the control's own, like a ComboboxLabel's, but not over the author's.
       // check-code: allow return-type the spread drops SlotAttributes' index signatures, so callers would lose its attachments.
       return (props: SlotAttributes): SlotAttributes => {
-        const label = props["aria-labelledby"]
+        const labelledBy = props["aria-labelledby"]
         const merged = part.slot({
           ...props,
           id: undefined,
-          "aria-labelledby": madeLabel(label) ? undefined : label,
+          // With `label`, only what it returns is the author's, not a label
+          // the control renders, like a read-only rating's score.
+          "aria-label": label ? (label() ?? undefined) : props["aria-label"],
+          "aria-labelledby": madeLabel(labelledBy) ? undefined : labelledBy,
         })
         return {
           ...merged,
-          "aria-labelledby": merged["aria-labelledby"] ?? label,
+          "aria-label": props["aria-label"],
+          "aria-labelledby": merged["aria-labelledby"] ?? labelledBy,
           "data-slot": props["data-slot"],
         }
       }
     },
   }
+}
+
+/**
+ * Controls inside a field take its name and disabled state, and its ids and
+ * validity through the field's control slot. Null outside a field. Call it
+ * in the control's script, before its own primitive, since the options read
+ * the field's name.
+ * @stable
+ */
+function useFieldControl() {
+  const field = useJoinField()
+  return (
+    field && {
+      ...field,
+      control: (
+        id: () => string | null | undefined,
+        describedBy?: () => string | null | undefined
+      ) => field.control(id, describedBy),
+    }
+  )
 }
 
 function useFieldControlId() {
@@ -119,4 +140,5 @@ export {
   useField,
   useFieldControl,
   useFieldControlId,
+  useJoinField,
 }

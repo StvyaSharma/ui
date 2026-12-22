@@ -211,19 +211,19 @@ const outline = /* @__PURE__ */ definePrimitive({
     return api
   },
   slots: (slot) => ({
-    root: slot<{}, OutlineRootState>({
+    root: slot<object, OutlineRootState>({
       state: (state, { api }) => ({
         rows: visibleRows(
           api.tree.rows(state),
           state.expanded,
-          state.moving?.key ?? null
+          state.moving?.keys.length ? state.moving.key : null
         ),
-        moving: !!state.moving,
+        moving: !!state.moving?.keys.length,
       }),
       attrs: (state, { id }) => ({
         role: "tree",
         "aria-describedby": `${id}-instructions`,
-        "data-moving": state.moving ? "" : undefined,
+        "data-moving": state.moving?.keys.length ? "" : undefined,
       }),
     }),
     item: slot<{ value: string }, OutlineItemState>({

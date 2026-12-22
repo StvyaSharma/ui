@@ -5,7 +5,7 @@ import { agentReachFixture } from "../fixtures/agent-reach"
 // An agent on the page reaches what a person can and nothing else. Only a
 // browser lays the page out, so only here is content hidden by CSS, a closed
 // <details> or the page behind a modal dialog really out of a person's reach.
-const { shown, hidden, inert, dialog } = agentReachFixture
+const { shown, hidden, inert, contents, dialog } = agentReachFixture
 
 type Listed = { label?: string; disabled?: boolean; actions: string[] }
 type Bridge = {
@@ -13,7 +13,7 @@ type Bridge = {
     snapshot: () => Listed[]
     act: (call: {
       steps: { ref: string; action: string; args: unknown[] }[]
-    }) => Promise<{ ok: boolean }>
+    }) => Promise<{ ok: boolean; error?: { message: string } }>
   }
 }
 
@@ -34,6 +34,15 @@ const step = (page: Page, ref: string, action: string, ...args: unknown[]) =>
     async (step) =>
       (await (window as unknown as Bridge).__agent.act({ steps: [step] })).ok,
     { ref, action, args }
+  )
+
+// Why a step from the agent failed, or null when it went through.
+const failure = (page: Page, ref: string, action: string) =>
+  page.evaluate(
+    async (step) =>
+      (await (window as unknown as Bridge).__agent.act({ steps: [step] })).error
+        ?.message ?? null,
+    { ref, action, args: [] }
   )
 
 async function refusesBoth(page: Page, name: string) {
@@ -81,6 +90,28 @@ test("an agent sees a field and a button in an inert region, and neither takes a
   await refusesBoth(page, inert)
 })
 
+test("an agent lists a component with display: contents when a child shows, and not when none does", async ({
+  page,
+  open,
+}) => {
+  await open("agent-reach", { agent: "" })
+  expect(await listed(page, contents.shown)).not.toBeNull()
+  expect(await listed(page, contents.hidden)).toBeNull()
+})
+
+test("an agent can't change a component with display: contents whose children are inert", async ({
+  page,
+  open,
+}) => {
+  await open("agent-reach", { agent: "" })
+  expect(await listed(page, contents.inert)).toEqual({
+    disabled: true,
+    actions: [],
+  })
+  expect(await step(page, contents.inert, "setValue", 80)).toBe(false)
+  expect(await lastAction(page)).toBe("")
+})
+
 test("the page behind an open modal dialog takes no step from an agent, and the dialog does", async ({
   page,
   open,
@@ -94,4 +125,36 @@ test("the page behind an open modal dialog takes no step from an agent, and the 
   await refusesBoth(page, shown)
   expect(await step(page, `${dialog.name} field`, "setValue", "Ada")).toBe(true)
   expect(await lastAction(page)).toBe(`${dialog.name} set`)
+})
+
+test("a name that fits an open modal dialog and the page behind it means the dialog's", async ({
+  page,
+  open,
+}) => {
+  await open("agent-reach", { agent: "" })
+  await page.getByRole("button", { name: dialog.trigger }).click()
+  await expect(page.getByRole("dialog", { name: dialog.title })).toBeVisible()
+  await expect
+    .poll(() => listed(page, `${shown} button`))
+    .toEqual({ disabled: true, actions: [] })
+  expect(await failure(page, "button", "press")).toBeNull()
+  expect(await lastAction(page)).toBe(`${dialog.name} pressed`)
+})
+
+test("a name only the page behind an open modal dialog fits fails with what is open", async ({
+  page,
+  open,
+}) => {
+  await open("agent-reach", { agent: "" })
+  await page.getByRole("button", { name: dialog.trigger }).click()
+  await expect(page.getByRole("dialog", { name: dialog.title })).toBeVisible()
+  await expect
+    .poll(() => listed(page, `${shown} button`))
+    .toEqual({ disabled: true, actions: [] })
+  expect(await failure(page, shown, "press")).toMatch(
+    new RegExp(
+      `^"${shown}" is behind ${dialog.title} \\(c\\d+\\), which is open\\.`
+    )
+  )
+  expect(await lastAction(page)).toBe("")
 })

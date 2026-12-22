@@ -151,7 +151,14 @@ function drawCrop(
   context.translate(shown.width / 2 - crop.x, shown.height / 2 - crop.y)
   context.scale(crop.flipX ? -1 : 1, crop.flipY ? -1 : 1)
   context.rotate((rotation * Math.PI) / 180)
-  context.drawImage(image, -natural.width / 2, -natural.height / 2)
+  // An SVG with only a viewBox draws at another size when none is given.
+  context.drawImage(
+    image,
+    -natural.width / 2,
+    -natural.height / 2,
+    natural.width,
+    natural.height
+  )
 }
 
 async function encode(

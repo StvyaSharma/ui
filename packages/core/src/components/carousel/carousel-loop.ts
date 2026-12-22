@@ -28,8 +28,8 @@ function createCarouselLoop(options: {
   /** The pages, and their indexes in the order they rest, as last laid out. */
   pages: () => readonly CarouselPage[]
   visual: () => readonly number[]
-  /** Measures again, after a rotation wrote the slides' order. */
-  measure: () => void
+  /** Measures again, after a rotation wrote the slides' order, unless the slides aren't rendered. */
+  measure: () => boolean
   from: { component: string; id: string }
 }) {
   let track: CarouselTrack | null = null
@@ -72,7 +72,12 @@ function createCarouselLoop(options: {
     { lazy = false } = {}
   ) {
     const motion = options.motion()
-    if (!track || !view || !motion || motion.isHeld()) {
+    if (
+      !track ||
+      !view ||
+      !motion ||
+      (motion.isHeld() && !motion.isDragging())
+    ) {
       return true
     }
     const slides = options.slides()
@@ -83,13 +88,19 @@ function createCarouselLoop(options: {
       return !!pick
     }
     const before = options.visual()
+    const was = firstKey
     const key = slides[pick.first].key
     firstKey = key
     rotating = true
+    let measured = false
     try {
-      options.measure()
+      measured = options.measure()
     } finally {
       rotating = false
+    }
+    if (!measured) {
+      firstKey = was
+      return true
     }
     // The slides didn't follow the order, and the measure reset it.
     if (firstKey !== key) {
@@ -177,6 +188,18 @@ function createCarouselLoop(options: {
           ? Math.sign(pages[index].position - at)
           : (heading ?? (ahead <= pages.length / 2 ? 1 : -1))
       return rotate({ page: index, heading: way < 0 ? -1 : 1 }, { lazy: true })
+    },
+    /** Rotates under a drag once it comes within a slide of either end. */
+    keepAhead() {
+      const motion = options.motion()
+      if (!track || !view || rotating || !motion?.isDragging()) {
+        return
+      }
+      const at = motion.position()
+      const near = Math.max(...track.sizes) + track.gap
+      if (at < near || at > view.maxScroll - near) {
+        rotate()
+      }
     },
     /** Rotates at rest, so the current page sits mid-track. */
     recenter() {

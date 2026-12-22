@@ -46,9 +46,15 @@ function popoverParts() {
   return {
     title: !params.has("untitled"),
     nested: params.has("nested"),
+    // ?nested-untriggered opens the nested popover from a plain button, through a controller.
+    nestedTrigger: !params.has("nested-untriggered"),
+    // ?nested-panel renders the nested content through a component of the app's own, in Vue.
+    nestedPanel: params.has("nested-panel"),
     menu: params.has("menu"),
     removable: params.has("removable"),
     shortcut: params.has("shortcut"),
+    // ?autofocus focuses the field as the content mounts.
+    autoFocus: params.has("autofocus"),
   }
 }
 
@@ -70,7 +76,10 @@ function popoverOptions() {
     ...(params.has("hover") && { openOnHover: true }),
     ...(params.has("delay") && { delay: number("delay") }),
     ...(params.has("closeDelay") && { closeDelay: number("closeDelay") }),
-    ...(container && { container: document.getElementById(container) }),
+    ...(container &&
+      typeof document !== "undefined" && {
+        container: document.getElementById(container),
+      }),
     ...(params.get("dismissible") === "false" && {
       dismissible: false,
       onDismissAttempt: (details: { reason: string }) =>
@@ -78,6 +87,15 @@ function popoverOptions() {
     }),
     ...presentationOption(),
   }
+}
+
+// ?nested-container renders the nested popover into the body. The server has
+// no document, and renders the closed popover without its content anyway.
+function nestedPopoverOptions() {
+  return typeof document !== "undefined" &&
+    new URLSearchParams(location.search).has("nested-container")
+    ? { container: document.body }
+    : {}
 }
 
 // What the popover reported, read by specs through `window.__popoverLog`.
@@ -101,6 +119,7 @@ function popoverContentOptions() {
 }
 
 export {
+  nestedPopoverOptions,
   popoverContentOptions,
   popoverFixture,
   popoverOptions,

@@ -137,7 +137,7 @@ Add `auto-highlight` to highlight the first match while typing, so Enter can cho
 
 ## Highlight Matches
 
-`ui-combobox-item-text` marks the matching text. Matching ignores case and accents using the current locale, while the label keeps its original spelling. Each match is a `<mark>` you can style.
+`ui-combobox-item-text` marks the matching text. Matching ignores case and accents using the current locale, while the label keeps its original spelling. Each match is a `<mark>` you can style. With `filter` set to `false`, as for results a server already matched, the list can't tell how an item matched, so mark the text yourself with [`matchRanges` and `matchSegments`](../../core/text#highlight-what-matched).
 
 <ComponentExample
   name="combobox/highlight"
@@ -420,7 +420,7 @@ A combobox submits the selected value under `name`, rather than the query text. 
 
 The custom element joins the form once its definition loads. [Forms](../forms) covers the shared integration.
 
-In a [`ui-field`](./field), the field supplies the input's accessible name, description and error. Submitting a required field without a selection sets `aria-invalid` and `data-invalid`.
+In a [`ui-field`](./field), the field supplies the input's accessible name, description and error. When the input sits in the content, the field describes the trigger instead, and names it unless the trigger has an `aria-label` of its own. Submitting a required field without a selection sets `aria-invalid` and `data-invalid`.
 
 <ComponentExample
   name="combobox/form"

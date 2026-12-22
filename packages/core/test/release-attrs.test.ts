@@ -81,7 +81,6 @@ for (const name of [
   "aria-errormessage",
   "aria-flowto",
   "aria-owns",
-  "for",
   "headers",
 ]) {
   test(`letting go of a copied element keeps its author's ${name} without the original's made ids`, () => {

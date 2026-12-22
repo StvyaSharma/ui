@@ -177,6 +177,7 @@ function announceResults({
   silent,
   empty,
   announcement,
+  onDestroy,
 }: {
   store: Store<object>
   query: () => string
@@ -187,6 +188,7 @@ function announceResults({
   empty: () => boolean
   announcement: () =>
     ((change: ListAnnouncement) => string | null | undefined) | undefined
+  onDestroy: (cleanup: () => void) => void
 }) {
   let timer: ReturnType<typeof setTimeout> | undefined
   let previousQuery = query()
@@ -229,6 +231,7 @@ function announceResults({
     clearTimeout(timer)
     timer = setTimeout(say, ANNOUNCE_DELAY)
   })
+  onDestroy(() => clearTimeout(timer))
 }
 
 // Asks for the next page once the end of the list is reached, by the

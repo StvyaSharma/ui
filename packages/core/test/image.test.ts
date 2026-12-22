@@ -47,11 +47,13 @@ function fakeContext() {
       drawImage: (
         image: { width: number; height: number },
         x: number,
-        y: number
+        y: number,
+        width = image.width,
+        height = image.height
       ) =>
         drawn.push({
           topLeft: point(x, y),
-          bottomRight: point(x + image.width, y + image.height),
+          bottomRight: point(x + width, y + height),
         }),
     },
   }
@@ -134,6 +136,21 @@ describe("cropImage", () => {
   test("mirrors the turned image", async () => {
     await cropImage(photo, { x: 0, y: 0, width: 100, height: 50, flipX: true })
     expect(canvas.drawn[0]).toEqual({ topLeft: [100, 0], bottomRight: [0, 50] })
+  })
+
+  test("draws an image at its natural size, as an SVG with only a viewBox reports it", async () => {
+    const svg = {
+      complete: true,
+      naturalWidth: 280,
+      naturalHeight: 150,
+      width: 300,
+      height: 150,
+    } as unknown as HTMLImageElement
+    await cropImage(svg, { x: 0, y: 0, width: 150, height: 280, rotation: 90 })
+    expect(canvas.drawn[0]).toEqual({
+      topLeft: [150, 0],
+      bottomRight: [0, 280],
+    })
   })
 
   test("a circle clips to the ellipse inside the output", async () => {

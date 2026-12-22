@@ -3,6 +3,8 @@
 // bind them. They're free functions, so each adapter bundles only the ones it
 // calls.
 import { afterBind } from "./after-bind"
+import { buttonKeydown, buttonKeyup } from "./button-keys"
+import { isButtonType, takesButtonType } from "./button-type"
 import { checkFocus, checkRole, dev, warn } from "#dev"
 import { enforceHidden } from "../platform/style"
 import { isComposing, on } from "./events"
@@ -353,12 +355,12 @@ function attrs(part: Part, props = part.props, state = part.store.get()) {
   if (own) {
     const known = slotFlags.get(definition)
     if (known === undefined) {
-      slotFlags.set(
-        definition,
-        ("hidden" in own ? canHide : 0) | ("id" in own ? canMakeId : 0)
-      )
-    } else if (!(known & canMakeId) && "id" in own) {
-      slotFlags.set(definition, known | canMakeId)
+      slotFlags.set(definition, flagsIn(own))
+    } else {
+      const flags = known | flagsIn(own)
+      if (flags !== known) {
+        slotFlags.set(definition, flags)
+      }
     }
   }
   // A slot renders an author's id as it is, so any other id is one it made.
@@ -379,16 +381,26 @@ function attrs(part: Part, props = part.props, state = part.store.get()) {
   if (declared !== undefined) {
     result.role = role as Attrs[string]
   }
+  if (
+    part.el?.localName &&
+    isButtonType(result.type) &&
+    !takesButtonType(part.el.localName)
+  ) {
+    result.type = undefined
+  }
   return aliased(part as PartRecord, result)
 }
 
-// What names an element or hints how to type in it, which no behavior reads,
-// so the author's own value replaces the part's. Not `aria-describedby`, which
-// a field combines with the control's own.
+// What names or describes an element, points a label at its control or hints
+// how to type in it, which no behavior reads, so the author's value replaces the
+// part's. Not `aria-describedby`, which a field combines with the control's own.
 const authorOwned = new Set([
+  "for",
   "aria-label",
   "aria-labelledby",
   "aria-description",
+  "aria-roledescription",
+  "aria-valuetext",
   "title",
   "autocomplete",
   "autocapitalize",
@@ -398,16 +410,35 @@ const authorOwned = new Set([
   "enterkeyhint",
 ])
 
-/** The part's attributes without the ones the author gives, for `given(name)` to say which. */
-function yieldToAuthor(attrs: Attrs, given: (name: string) => boolean) {
+/**
+ * The part's attributes without the ones the author gives, for `given(name)` to say which,
+ * and without a made label reference when the author's `aria-label`, read by `valueOf`, names it.
+ */
+function yieldToAuthor(
+  attrs: Attrs,
+  given: (name: string) => boolean,
+  valueOf?: (name: string) => unknown
+) {
   let result: Attrs | undefined
   for (const name in attrs) {
     if (attrs[name] !== undefined && authorOwned.has(name) && given(name)) {
       ;(result ??= { ...attrs })[name] = undefined
     }
   }
+  // A reference outranks `aria-label`, so one to ids ui-sdk made gives way to the author's.
+  if (
+    madeLabel(attrs["aria-labelledby"]) &&
+    given("aria-label") &&
+    (!valueOf || names(valueOf("aria-label")))
+  ) {
+    ;(result ??= { ...attrs })["aria-labelledby"] = undefined
+  }
   return result ?? attrs
 }
+
+// A blank `aria-label` names nothing, so a label reference still does.
+const names = (label: unknown) =>
+  typeof label !== "string" || label.trim() !== ""
 
 /** Whether a label reference points only at ids ui-sdk made, like a component's own label or a copied element's, rather than the author's. */
 const madeLabel = (value: unknown) =>
@@ -547,7 +578,8 @@ function handlers(part: Part) {
     return kept.handlers
   }
   const { on: events, press: activate } = definition
-  if (!events && typeof activate !== "function") {
+  const button = canBeButton(definition)
+  if (!events && typeof activate !== "function" && !button) {
     kept.handlersFor = definition
     return (kept.handlers = emptyHandlers)
   }
@@ -564,16 +596,72 @@ function handlers(part: Part) {
       handler(event, context(part))
     }
   }
-  if (typeof activate === "function" && !result.click) {
-    result.click = (event) => {
+  if (typeof activate === "function") {
+    result.click ??= (event) => {
       if (!event.defaultPrevented) {
         kept.owner.sleeping?.wake()
         activate(context(part), event)
       }
     }
   }
+  if (button) {
+    pressByKey(kept, result)
+  }
   kept.handlersFor = definition
   return (kept.handlers = result)
+}
+
+// A slot whose role can be a button, or that leaves the role to its element,
+// like a disclosure trigger rendered as a <div>.
+const canBeButton = (definition: {
+  role?: unknown
+  roles?: readonly string[]
+  press?: unknown
+}) =>
+  definition.role === "button" ||
+  !!definition.roles?.includes("button") ||
+  (definition.role === undefined && typeof definition.press === "function")
+
+// A part that says it's a button and renders as something else, like an SVG
+// group, takes a native button's keys, unless its own keydown handled them.
+function pressByKey(
+  part: PartRecord,
+  result: Partial<Record<keyof EventMap, (event: Event) => void>>
+) {
+  const { keydown, keyup } = result
+  // The role the slot declares, not the element's attribute, which a framework
+  // may not have rendered yet. A slot that leaves it, like a disclosure trigger,
+  // is a button only once its element says so.
+  const role = () => {
+    const declared = (definitionOf(part) as AnySlot & RoleFields<any, any, any>)
+      .role
+    return typeof declared === "function"
+      ? declared(part.store.get(), view(part, part.props))
+      : (declared ?? part.el?.getAttribute("role"))
+  }
+  const button = (event: Event) =>
+    event.target === part.el && !ignoredKey(event) && role() === "button"
+  let spaceDown = false
+  result.keydown = (event) => {
+    keydown?.(event)
+    const handled = event.defaultPrevented || !button(event)
+    if ((event as KeyboardEvent).key === " ") {
+      spaceDown = !handled
+    }
+    if (!handled) {
+      buttonKeydown(event as KeyboardEvent, part.el!)
+    }
+  }
+  result.keyup = (event) => {
+    keyup?.(event)
+    if ((event as KeyboardEvent).key !== " " || !spaceDown) {
+      return
+    }
+    spaceDown = false
+    if (!event.defaultPrevented && button(event)) {
+      buttonKeyup(event as KeyboardEvent, part.el!)
+    }
+  }
 }
 
 /**
@@ -683,6 +771,29 @@ function onProps(part: Part, listener: () => void) {
 // not, so one read per slot says whether its parts can hide or make an id.
 const canHide = 1
 const canMakeId = 2
+const writesButtonType = 4
+
+const flagsIn = (own: Attrs) =>
+  ("hidden" in own ? canHide : 0) |
+  ("id" in own ? canMakeId : 0) |
+  (isButtonType(own.type) ? writesButtonType : 0)
+
+// Binding settles the type for the element bound now. A framework that
+// rendered it while the part still held a link, like a close swapped for a
+// <button>, gets it back. Core's own writes go through live.ts, which knows.
+function settleButtonType(part: Part, el: HTMLElement, host: Host) {
+  if (!takesButtonType(el.localName)) {
+    const own = (el as { type?: unknown }).type
+    if (own === undefined || isButtonType(own)) {
+      el.removeAttribute("type")
+    }
+  } else if (host.by === "framework" && !el.hasAttribute("type")) {
+    const type = attrs(part).type
+    if (type) {
+      el.setAttribute("type", String(type))
+    }
+  }
+}
 const slotFlags = new WeakMap<object, number>()
 const attachedSets = new WeakMap<readonly string[], Set<string>>()
 
@@ -700,9 +811,7 @@ function flagsOf(part: Part) {
   let flags = slotFlags.get(definition)
   if (flags === undefined) {
     const own = definition.attrs?.(part.store.get(), view(part, part.props))
-    flags = own
-      ? ("hidden" in own ? canHide : 0) | ("id" in own ? canMakeId : 0)
-      : 0
+    flags = own ? flagsIn(own) : 0
     slotFlags.set(definition, flags)
   }
   return flags
@@ -740,13 +849,18 @@ function bind(part: Part, el: HTMLElement, host: Host = { by: "core" }) {
   kept.binding = binding
   const cleanups = [lease(kept)]
   const flags = flagsOf(part)
+  if (flags & writesButtonType && el.localName) {
+    settleButtonType(part, el, host)
+  }
   if (flags & canHide) {
     enforceHidden(el.ownerDocument)
   }
 
   if (
     (host.by === "core" || host.attaches !== "all") &&
-    (definition.on || typeof definition.press === "function")
+    (definition.on ||
+      typeof definition.press === "function" ||
+      canBeButton(definition))
   ) {
     const attached =
       host.by === "framework" && host.attaches !== "all"
@@ -762,8 +876,9 @@ function bind(part: Part, el: HTMLElement, host: Host = { by: "core" }) {
       }
       if (
         !needsAttach &&
-        typeof definition.press === "function" &&
-        !attached.has("click")
+        ((typeof definition.press === "function" && !attached.has("click")) ||
+          (canBeButton(definition) &&
+            !(attached.has("keydown") && attached.has("keyup"))))
       ) {
         needsAttach = true
       }

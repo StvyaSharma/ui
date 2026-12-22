@@ -1,0 +1,60 @@
+---
+title: Lists
+description: Render options from data or by hand, and filter them as people type.
+---
+
+Select, Combobox, Autocomplete, Listbox, Menu, Command, Tree, and Waterfall show lists. Pass `items` and they render the rows, or write each row yourself.
+
+## Pass Items
+
+```tsx
+<Select items={["Small", "Medium", "Large"]}>
+  <SelectTrigger aria-label="Size">
+    <SelectValue placeholder="Size" />
+  </SelectTrigger>
+  <SelectContent />
+</Select>
+```
+
+An item is a string, or an object with a `value` and a `label`. Content with no children renders every item.
+
+## Write the Rows
+
+Put items in the content when you want your own layout:
+
+```tsx
+<SelectContent>
+  <SelectList>
+    {sizes.map((size) => (
+      <SelectItem
+        key={size.value}
+        value={size.value}
+        style={(state) => [styles.item, state.selected && styles.selected]}
+      >
+        <SelectItemText>{size.label}</SelectItemText>
+        <SelectItemIndicator>
+          <Text>✓</Text>
+        </SelectItemIndicator>
+      </SelectItem>
+    ))}
+  </SelectList>
+</SelectContent>
+```
+
+An item takes its text from `SelectItemText`, or from the text inside it. That text is what a search matches and what a screen reader says.
+
+## Search
+
+Combobox, Autocomplete, and Command filter as people type. A Select filters when you add a `SelectInput` to its content. In a popup, the field takes focus as it opens and the list stays above the keyboard.
+
+Show something when nothing matches with the `Empty` part:
+
+```tsx
+<CommandEmpty>
+  <Text>No commands</Text>
+</CommandEmpty>
+```
+
+## Long Lists
+
+Lists render every row that matches. A list in a popup scrolls by itself. For a list on a screen, put it in a `ScrollView`. There's no virtualized list yet, so for thousands of options, filter on your side and pass the matches as `items`.

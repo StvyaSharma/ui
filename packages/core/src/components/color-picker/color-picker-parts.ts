@@ -19,6 +19,7 @@ import {
   cssOf,
   defaultAxes,
   describeColor,
+  hueSpectrum,
   readChannel,
   shown,
   withChannel,
@@ -335,7 +336,8 @@ function colorPickerSlots(slot: SlotFactory<State, ColorPickerApi>) {
       },
     }),
 
-    // A track for one channel, drawn by `--color-slider-background`.
+    // A track for one channel, drawn by `--color-slider-background`. A hue
+    // track also sets `--color-slider-spectrum`, every hue at full saturation.
     slider: slot<ColorPickerSliderProps, ColorPickerSliderState>({
       props: { id: "id", channel: "string", orientation: "string" },
       state: (state, { api, props }) => sliderState(state, api, props),
@@ -356,6 +358,11 @@ function colorPickerSlots(slot: SlotFactory<State, ColorPickerApi>) {
             "touch-action": "none",
             "--color-slider-background": channelGradient(
               state.color,
+              spec,
+              direction
+            ),
+            "--color-slider-spectrum": hueSpectrum(
+              state.space,
               spec,
               direction
             ),

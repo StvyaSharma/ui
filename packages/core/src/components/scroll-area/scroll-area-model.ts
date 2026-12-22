@@ -192,7 +192,7 @@ function followsEnd(
   following: boolean,
   scroll: { delta: number; after: number }
 ) {
-  const atEnd = scroll.after < edgeTolerance
+  const atEnd = scroll.after <= edgeTolerance
   if (following) {
     return atEnd || scroll.delta >= 0
   }

@@ -45,7 +45,7 @@ Every part is optional, so use the ones your picker needs.
 - **ColorPickerArea** edits two channels, like saturation across and brightness up. A press moves the thumb there and starts a drag. Its background is `--color-area-background`, so give it a size and that background.
 - **ColorPickerAreaCanvas** paints the area pixel by pixel, for channels no gradient can draw, like OKLCH's chroma and lightness.
 - **ColorPickerAreaThumb** shows where the color sits in the area. It's a slider that screen readers hear as both channels.
-- **ColorPickerSlider** edits one `channel`, like `hue` or `alpha`, drawn by `--color-slider-background`.
+- **ColorPickerSlider** edits one `channel`, like `hue` or `alpha`, drawn by `--color-slider-background`. A hue slider also sets `--color-slider-spectrum`, every hue at full saturation.
 - **ColorPickerSliderThumb** shows where the channel sits along its slider.
 - **ColorPickerSwatch** shows the color, named for screen readers, like "vivid blue".
 - **ColorPickerInput** reads any CSS color when you press Enter or leave it. Text that isn't a color goes back to the value.
@@ -413,7 +413,7 @@ A `before` output emits `{ value, reason, event, cancel() }` before the change, 
 
 No WAI-ARIA pattern covers a color picker, so it's built from ones that do. The picker is a group. The area's thumb and each slider's thumb follow the [WAI-ARIA slider pattern](https://www.w3.org/WAI/ARIA/apg/patterns/slider/), and the area's thumb names both of its channels, like "Saturation 76%, Brightness 96%". The presets follow the [listbox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/), and each one is named by its color, like "vivid red", as is `uiColorPickerSwatch`.
 
-The thumbs, inputs and presets are named in English by default. Pass `aria-label` to name them in another language.
+The thumbs, inputs and presets are named in English by default. Pass `aria-label` to name them in another language. The area's thumb also reads its two values in English, like "Saturation 50%, Brightness 30%": pass `aria-valuetext` to say them in another language, built from the value so it follows each move.
 
 ### Keyboard
 

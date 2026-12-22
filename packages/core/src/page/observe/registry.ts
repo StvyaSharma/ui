@@ -5,7 +5,11 @@
 import type { AgentComponent } from "../agent/agent"
 import { fieldOf } from "../../foundation/forms/field-root"
 import { commitFrom } from "../../foundation/kernel/change"
-import type { ChangeSource } from "../../foundation/kernel/details"
+import {
+  byAgent,
+  callerSource,
+  type ChangeSource,
+} from "../../foundation/kernel/details"
 import type {
   AgentSurface,
   Part,
@@ -14,7 +18,7 @@ import type {
 } from "../../foundation/kernel/primitive-types"
 import { sameValue } from "../../foundation/kernel/store"
 import { watchEarlier, watchers } from "../../foundation/kernel/watchers"
-import { labelElements } from "../../foundation/text/accessible-name"
+import { labelElements } from "../../foundation/text/labels"
 import {
   checkMarks,
   isOffLimits,
@@ -578,15 +582,24 @@ function rowOf(parts: Bound[]) {
   }
   const own = parts.flatMap(({ el }) => [el, ...labelElements(el)])
   const words: string[] = []
+  let length = -1
   const walker = row.ownerDocument.createTreeWalker(row, NodeFilter.SHOW_TEXT)
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+  // A row holding many components is walked once for each, so the walk stops
+  // once it has all the text that's kept.
+  for (
+    let node = walker.nextNode();
+    node && length < 200;
+    node = walker.nextNode()
+  ) {
     if (
       !own.some((el) => el.contains(node)) &&
       !isOffLimits([node.parentElement!]) &&
       !node.parentElement!.closest(unread) &&
       node.textContent?.trim()
     ) {
-      words.push(node.textContent.trim())
+      const text = node.textContent.trim()
+      words.push(text)
+      length += text.length + 1
     }
   }
   return words.join(" ").slice(0, 200) || undefined
@@ -613,7 +626,9 @@ function report(
     keepSeen(entry)
   }
   const { source } = details
-  if (source === "agent" && entry.commits?.includes(key)) {
+  // An agent restoring a person's undo reports that person, and is still the agent's step.
+  const agent = source === "agent" || byAgent()
+  if (agent && entry.commits?.includes(key)) {
     const changed: Uncommitted = uncommitted.get(entry) ?? new Map()
     const from = changed.has(key) ? changed.get(key)!.from : previous
     uncommitted.set(entry, changed.set(key, { details, from }))
@@ -621,10 +636,12 @@ function report(
   if (!listeners.size) {
     return
   }
+  // A controller call never commits, whatever source it reports.
   const held =
     !!entry.commits?.includes(key) &&
     source !== "programmatic" &&
-    source !== "agent"
+    details.reason !== "imperative" &&
+    !agent
   // A person's first step keeps the value before it. A change no person made
   // between steps is reported now, so the commit starts after it.
   if (entry.started.has(key) !== held) {
@@ -663,7 +680,7 @@ function commitStep(step?: { entry: Entry; secret: boolean }) {
   const state = instance.get() as Record<string, unknown>
   const commit = commitFrom(
     { id: entry.id, label: entry.component, options },
-    () => "agent"
+    callerSource
   )
   let failed: { error: unknown } | undefined
   for (const [key, { details, from }] of changed) {
@@ -746,7 +763,7 @@ function install() {
   watchers.change = report
   watchers.commit = settle
   watchers.cancel = (id, key, source) => {
-    if (source === "agent") {
+    if (source === "agent" || byAgent()) {
       canceled.set(id, key)
     }
   }

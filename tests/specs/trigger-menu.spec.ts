@@ -272,7 +272,7 @@ test.describe("choosing", () => {
     await page.keyboard.type("@al")
     await expect(listbox(page)).toBeVisible()
     await page.keyboard.press("Enter")
-    await expect(field(page)).toHaveValue("hi @Alice Smith  there")
+    await expect(field(page)).toHaveValue("hi @Alice Smith there")
   })
 })
 

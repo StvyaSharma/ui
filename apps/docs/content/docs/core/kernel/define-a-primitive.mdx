@@ -27,7 +27,7 @@ const copyButton = definePrimitive({
     },
   }),
   slots: (slot) => ({
-    root: slot<{}, { copied: boolean }>({
+    root: slot<object, { copied: boolean }>({
       state: (state) => ({ copied: state.copied }),
       attrs: () => ({ type: "button" }),
       press: ({ api }) => api.copy(),
@@ -107,14 +107,14 @@ For a part nested inside another part, `{ kind: "string", from: "item" }` inheri
 Attributes are enough for styling. To let the component's content read state too, add `state` to its slot:
 
 ```ts
-root: slot<{}, { copied: boolean }>({
+root: slot<object, { copied: boolean }>({
   state: (state) => ({ copied: state.copied }),
   attrs: () => ({ type: "button" }),
   press: ({ api }) => api.copy(),
 }),
 ```
 
-The first type argument describes the part's props; the second describes what its `state` returns. In React, the copy button's children can now read `copied`:
+The first type argument describes the part's props, or `object` when it takes none; the second describes what its `state` returns. In React, the copy button's children can now read `copied`:
 
 ```tsx
 <CopyButton text="npm add @ui-sdk/core">
@@ -161,7 +161,7 @@ Leave `present` out for parts that are always there. Framework adapters remove a
 
 ## Events
 
-Use `press` for button activation. For other DOM events, use `on`. Here's a search field that clears on Escape:
+Use `press` for button activation. A part with the `button` role, or with no role and a `press` on an element with `role="button"`, that renders as something else, like a `<div>` or an SVG `<g>`, presses on Enter and Space too, as a native button does. For other DOM events, use `on`. Here's a search field that clears on Escape:
 
 ```ts
 input: slot({
@@ -329,7 +329,7 @@ For state attributes, `openAttrs(open)` returns `data-open` or `data-closed`. `c
     commits: "(keyof State)[]",
     api: "(context: PrimitiveContext) => Api",
     slots: "(slot: SlotFactory) => Record<string, SlotDefinition>",
-    agent: "object: actions, closed, items, reveals, shown, secret",
+    agent: "object: actions, closed, current, items, reveals, shown, secret",
   }}
   examples={{
     name: "Naming",

@@ -72,7 +72,7 @@ const { state: movies, setQuery } = useAsyncOptions(searchMovies, {
     default-query="the"
     :filter="false"
     :status="movies.status"
-    @query-change="(query: string) => setQuery(query)"
+    @query-change="setQuery"
   >
     <div data-slot="stack">
       <ComboboxLabel>Movie</ComboboxLabel>

@@ -1,6 +1,6 @@
 # Releasing
 
-The seven `@ui-sdk/*` packages go to npm together, always at the same version. `@ui-sdk/react@0.3.0` goes with `@ui-sdk/core@0.3.0`, so nobody has to work out which versions match.
+The eight `@ui-sdk/*` packages go to npm together, always at the same version. `@ui-sdk/react@0.3.0` goes with `@ui-sdk/core@0.3.0`, so nobody has to work out which versions match.
 
 ## Add a changeset
 

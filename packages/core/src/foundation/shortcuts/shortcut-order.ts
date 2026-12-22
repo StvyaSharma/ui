@@ -65,4 +65,26 @@ function isTypingIn(target: EventTarget | null | undefined) {
   )
 }
 
-export { isShortcutAllowed, isTypingIn, shortcutOrder }
+/** Whether a key press activates the focused control itself, like Enter on a button or Space on a checkbox. */
+function activatesControl(target: EventTarget | null | undefined, key: string) {
+  if ((key !== "Enter" && key !== " ") || !(target as Element)?.tagName) {
+    return false
+  }
+  const el = target as HTMLElement
+  if (el.tagName === "BUTTON" || el.tagName === "SUMMARY") {
+    return true
+  }
+  if (el.tagName === "A" || el.tagName === "AREA") {
+    return key === "Enter" && el.hasAttribute("href")
+  }
+  if (el.tagName !== "INPUT") {
+    return false
+  }
+  const type = (el as HTMLInputElement).type
+  return (
+    /^(button|submit|reset|image|file|color)$/.test(type) ||
+    (key === " " && /^(checkbox|radio)$/.test(type))
+  )
+}
+
+export { activatesControl, isShortcutAllowed, isTypingIn, shortcutOrder }

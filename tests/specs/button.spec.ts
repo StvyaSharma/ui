@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url"
 import { buttonNamed, expect, lastAction, test } from "../fixtures"
 
 // The WAI-ARIA button pattern: https://www.w3.org/WAI/ARIA/apg/patterns/button/
@@ -128,4 +129,28 @@ test("a button rendered as a link stays a link", async ({ page }) => {
   await docs.focus()
   await page.keyboard.press("Enter")
   await expect(page).toHaveURL(/#docs$/)
+})
+
+test.describe("web.css", () => {
+  const webCss = fileURLToPath(
+    new URL("../../packages/core/src/web.css", import.meta.url)
+  )
+
+  test("a button's own hover transition starts at once, and pending dims after 150ms", async ({
+    page,
+    framework,
+  }) => {
+    test.skip(framework !== "web", "Plain markup, the same in every framework.")
+    await page.setContent(`<!doctype html>
+      <button data-slot="button" style="transition-property: background-color; transition-duration: 150ms">Save</button>
+      <button data-slot="button" data-pending>Saving</button>
+    `)
+    await page.addStyleTag({ path: webCss })
+    const delays = await page.evaluate(() =>
+      [...document.querySelectorAll("button")].map(
+        (button) => getComputedStyle(button).transitionDelay
+      )
+    )
+    expect(delays).toEqual(["0s", "0.15s"])
+  })
 })

@@ -44,7 +44,7 @@ if (violations.length) {
 
 function checkCommentLength() {
   for (const [file, changed] of changedLines()) {
-    if (file in commentLengthSkips) {
+    if (file in commentLengthSkips || isCopy(file)) {
       continue
     }
     for (const comment of commentsOf(file)) {
@@ -65,6 +65,14 @@ function checkCommentLength() {
       })
     }
   }
+}
+
+// `sync-react-native.mjs` wrote it, so its comments are checked where they're from.
+function isCopy(file) {
+  return (
+    file.startsWith("packages/react-native/src/") &&
+    readFileSync(path.join(root, file), "utf8").startsWith("// Copied from ")
+  )
 }
 
 function checkExampleComments() {

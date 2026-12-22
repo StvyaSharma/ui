@@ -28,11 +28,11 @@ uiDatePicker
 └── uiDatePickerContent
 ```
 
-The input accepts a date, the trigger opens the calendar, and the hint describes the expected format. An empty content part renders a calendar for you.
+The input accepts a date, the trigger opens the calendar, and the hint describes the expected format. Put the calendar in the content part: Previous and Next buttons, a heading and a grid.
 
-Every [Calendar part](./calendar#composition) also works inside `uiDatePickerContent` and is exported from the Date Picker entry. Write those parts out when you need to add styles, change the layout, or include custom day content.
+Every [Calendar part](./calendar#composition) also works inside `uiDatePickerContent` and is exported from the Date Picker entry, so you can add styles, change the layout, or include custom day content.
 
-An empty `uiDatePicker` renders the input, trigger, and calendar too. In range mode, it renders an input for each end.
+An empty `uiDatePicker` renders the input, trigger, and calendar for you. In range mode, it renders an input for each end.
 
 ## Usage
 
@@ -41,6 +41,10 @@ Import the parts and put them together:
 ```ts
 import { Component } from "@angular/core"
 import {
+  CalendarGrid,
+  CalendarHeading,
+  CalendarNext,
+  CalendarPrevious,
   DatePicker,
   DatePickerContent,
   DatePickerHint,
@@ -51,6 +55,10 @@ import {
 @Component({
   selector: "app-example",
   imports: [
+    CalendarGrid,
+    CalendarHeading,
+    CalendarNext,
+    CalendarPrevious,
     DatePicker,
     DatePickerContent,
     DatePickerHint,
@@ -62,7 +70,12 @@ import {
       <input uiDatePickerInput aria-label="Due date" />
       <button uiDatePickerTrigger>Choose date</button>
       <span uiDatePickerHint></span>
-      <div *uiDatePickerContent></div>
+      <div *uiDatePickerContent>
+        <button uiCalendarPrevious type="button"></button>
+        <h2 uiCalendarHeading></h2>
+        <button uiCalendarNext type="button"></button>
+        <table uiCalendarGrid></table>
+      </div>
     </div>
   `,
 })

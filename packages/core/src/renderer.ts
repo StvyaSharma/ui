@@ -25,6 +25,7 @@ export {
   comboboxValue,
 } from "./components/combobox/combobox-parts"
 export {
+  menuArrow,
   menuCheckable,
   menuContextTrigger,
   menuItemIcons,
@@ -48,6 +49,7 @@ export {
   tooltipArrow,
   tooltipShortcut,
 } from "./components/tooltip/tooltip-parts"
+export { toastProgress } from "./components/toast/toast-parts"
 export { toasterInternals, type Toaster } from "./components/toast/toaster"
 export {
   checkFieldOutside,
@@ -87,11 +89,13 @@ export { writeFromScript } from "./foundation/forms/value"
 export { canceledAction, isPromise } from "./foundation/kernel/action"
 export { createListSnapshots } from "./foundation/kernel/controlled-lists"
 export { on } from "./foundation/kernel/events"
+export { applyGiven } from "./foundation/kernel/given"
 export {
   applyAttrs,
   markAuthored,
   releaseAttrs,
 } from "./foundation/kernel/live"
+export { applyRenderAttrs } from "./foundation/kernel/render-attrs"
 export { inDocumentOrder } from "./foundation/kernel/order"
 export {
   attrs,
@@ -147,5 +151,6 @@ export {
   portalTarget,
   renderedAt,
 } from "./foundation/platform/platform"
+export { isButtonType, takesButtonType } from "./foundation/kernel/button-type"
 export { writeStyle } from "./foundation/platform/style"
 export { parseRange } from "./foundation/number/parse"

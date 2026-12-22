@@ -1,5 +1,6 @@
 import { on } from "../kernel/events"
-import { tabbables } from "../focus/tabbable"
+import { composedTabbables } from "../focus/tabbable"
+import { activeElement, composedContains } from "../platform/platform"
 
 const hidden =
   "position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;outline:none"
@@ -24,12 +25,12 @@ function guardFrames(popup: HTMLElement, trapping: () => boolean) {
     return el
   }
   const watch = () => {
-    const active = doc.activeElement
+    const active = activeElement(doc)
     if (
       guards.length ||
       !trapping() ||
       !(active instanceof HTMLIFrameElement) ||
-      !popup.contains(active)
+      !composedContains(popup, active)
     ) {
       return
     }
@@ -48,13 +49,13 @@ function guardFrames(popup: HTMLElement, trapping: () => boolean) {
   const offBlur = on(doc.defaultView ?? window, "blur", later)
   const offFocusOut = on(doc, "focusout", later)
   const offFocus = on(doc, "focusin", (event) => {
-    const side = guards.indexOf(event.target as HTMLElement)
+    const side = guards.indexOf(event.composedPath()[0] as HTMLElement)
     const from = frame
     remove()
     if (side < 0 || !from) {
       return
     }
-    const stops = tabbables(popup)
+    const stops = composedTabbables(popup)
     const step = side === 0 ? -1 : 1
     const next = stops.at((stops.indexOf(from) + step) % stops.length)
     ;(next ?? popup).focus({ preventScroll: true })

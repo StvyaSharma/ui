@@ -141,17 +141,21 @@ The list has one Tab stop. Arrow keys, Home, and End move between files; Delete 
 For an image preview, create an object URL for the file and revoke it when the item goes away:
 
 ```tsx
-;<FileInputItem>
-  {({ file }) => (
-    <>
-      <Preview file={file} />
-      <span>{file.name}</span>
-      <FileInputItemRemove>
-        <XIcon aria-hidden="true" />
-      </FileInputItemRemove>
-    </>
-  )}
-</FileInputItem>
+function Item() {
+  return (
+    <FileInputItem>
+      {({ file }) => (
+        <>
+          <Preview file={file} />
+          <span>{file.name}</span>
+          <FileInputItemRemove>
+            <XIcon aria-hidden="true" />
+          </FileInputItemRemove>
+        </>
+      )}
+    </FileInputItem>
+  )
+}
 
 function Preview({ file }: { file: File }) {
   const [url, setUrl] = React.useState<string>()
@@ -166,7 +170,7 @@ function Preview({ file }: { file: File }) {
 
 ## Attachments
 
-Put a textarea inside a drop zone to attach files to a message. `pasteTarget` takes file pastes from the textarea too; text pastes keep their normal behavior. It can also be another element, a CSS selector, or `"document"`.
+Put a textarea inside a drop zone to attach files to a message. `pasteTarget` takes file pastes from the textarea too; text pastes keep their normal behavior, even with a picture of the text beside it, like cells copied from a spreadsheet. It can also be another element, a CSS selector, or `"document"`.
 
 ```tsx
 const message = React.useRef<HTMLTextAreaElement>(null)

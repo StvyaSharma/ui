@@ -6,7 +6,39 @@
  * @experimental
  */
 function projectDistance(velocity: number, rate: number) {
+  "worklet"
   return (velocity * rate) / (1 - rate)
+}
+
+function nearestIndex(candidates: readonly number[], value: number) {
+  "worklet"
+  let best = 0
+  for (let index = 1; index < candidates.length; index++) {
+    if (
+      Math.abs(candidates[index] - value) < Math.abs(candidates[best] - value)
+    ) {
+      best = index
+    }
+  }
+  return best
+}
+
+// The first candidate strictly past `extent` in `direction`, or -1.
+function firstBeyond(
+  candidates: readonly number[],
+  extent: number,
+  direction: number
+) {
+  "worklet"
+  if (direction > 0) {
+    return candidates.findIndex((candidate) => candidate > extent + 0.5)
+  }
+  for (let index = candidates.length - 1; index >= 0; index--) {
+    if (candidates[index] < extent - 0.5) {
+      return index
+    }
+  }
+  return -1
 }
 
 // Picks the index of the candidate extent a release settles on. `candidates`
@@ -26,6 +58,7 @@ function chooseSnapTarget(input: {
   /** Whether a fling can pass over a candidate. */
   skipSnapPoints: boolean
 }) {
+  "worklet"
   const { extent, velocity, candidates } = input
   if (Math.abs(velocity) < input.minFlingVelocity) {
     return nearestIndex(candidates, extent)
@@ -47,35 +80,6 @@ function chooseSnapTarget(input: {
         : Math.max(target, nextInDirection)
   }
   return target
-}
-
-function nearestIndex(candidates: readonly number[], value: number) {
-  let best = 0
-  for (let index = 1; index < candidates.length; index++) {
-    if (
-      Math.abs(candidates[index] - value) < Math.abs(candidates[best] - value)
-    ) {
-      best = index
-    }
-  }
-  return best
-}
-
-// The first candidate strictly past `extent` in `direction`, or -1.
-function firstBeyond(
-  candidates: readonly number[],
-  extent: number,
-  direction: number
-) {
-  if (direction > 0) {
-    return candidates.findIndex((candidate) => candidate > extent + 0.5)
-  }
-  for (let index = candidates.length - 1; index >= 0; index--) {
-    if (candidates[index] < extent - 0.5) {
-      return index
-    }
-  }
-  return -1
 }
 
 export { chooseSnapTarget, nearestIndex, projectDistance }

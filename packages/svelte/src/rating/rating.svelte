@@ -13,7 +13,7 @@ preview while a pointer moves over them. Its content renders once per star.
     type RatingValueChangeReason,
   } from "@ui-sdk/core/rating"
   import { sameShape } from "../bindable.svelte"
-  import { useFieldControl } from "../field/context"
+  import { useJoinField } from "../field/context"
   import { provideInstance } from "../instance"
   import Part from "../part.svelte"
   import { readOnlyOf } from "../text-control"
@@ -40,6 +40,7 @@ preview while a pointer moves over them. Its content renders once per star.
     name,
     form,
     loop,
+    previewOnHover,
     getValueLabel,
     controller,
     debug,
@@ -69,6 +70,8 @@ preview while a pointer moves over them. Its content renders once per star.
     form?: string
     /** Whether arrow keys wrap from the last star to the first. */
     loop?: boolean
+    /** Whether a pointer over the stars previews the score it would pick. Defaults to `true`. */
+    previewOnHover?: boolean
     /** Names a score, for each star's radio and for a read-only rating. */
     getValueLabel?: (value: number, max: number) => string
     /** Sets the score from anywhere. Create one with `createRatingController()`. */
@@ -80,7 +83,7 @@ preview while a pointer moves over them. Its content renders once per star.
   } = $props()
 
   const id = $props.id()
-  const field = useFieldControl()
+  const field = useJoinField()
   const control = usePrimitive(rating, () => ({
     id,
     get value() {
@@ -96,6 +99,7 @@ preview while a pointer moves over them. Its content renders once per star.
     name: name ?? field?.name(),
     form,
     loop,
+    previewOnHover,
     getValueLabel,
     controller,
     debug,
@@ -112,7 +116,8 @@ preview while a pointer moves over them. Its content renders once per star.
   const root = useHandlePart(control, "root")
   const fieldControl = field?.control(
     () => rest.id,
-    () => rest["aria-describedby"]
+    () => rest["aria-describedby"],
+    () => rest["aria-label"]
   )
   const stars = $derived(Array.from({ length: max }, (_, at) => at + 1))
 </script>

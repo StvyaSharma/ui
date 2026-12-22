@@ -11,11 +11,60 @@ Start with [Get Started](./index) for the basic calls, or follow the [Guide](./g
 
 Creates a bridge with `snapshot`, `act`, `query`, and `subscribe`:
 
+<FrameworkContent value="react">
+
 ```ts
 import { createAgent } from "@ui-sdk/react/agent"
 
 const agent = createAgent()
 ```
+
+</FrameworkContent>
+<FrameworkContent value="vue">
+
+```ts
+import { createAgent } from "@ui-sdk/vue/agent"
+
+const agent = createAgent()
+```
+
+</FrameworkContent>
+<FrameworkContent value="svelte">
+
+```ts
+import { createAgent } from "@ui-sdk/svelte/agent"
+
+const agent = createAgent()
+```
+
+</FrameworkContent>
+<FrameworkContent value="solid">
+
+```ts
+import { createAgent } from "@ui-sdk/solid/agent"
+
+const agent = createAgent()
+```
+
+</FrameworkContent>
+<FrameworkContent value="web-components">
+
+```ts
+import { createAgent } from "@ui-sdk/web/agent"
+
+const agent = createAgent()
+```
+
+</FrameworkContent>
+<FrameworkContent value="angular">
+
+```ts
+import { createAgent } from "@ui-sdk/angular/agent"
+
+const agent = createAgent()
+```
+
+</FrameworkContent>
 
 Create it once, in the browser, at startup or later. It finds the components already on the page and registers new ones as they're created; importing the entry alone doesn't start registration. Use the same package as your components so they share one copy of the core.
 
@@ -38,7 +87,7 @@ Returns an `AgentComponent[]` synchronously. Call it after the components have m
 const components = agent.snapshot()
 ```
 
-Each entry describes one registered component with bound elements, or a remembered component that left the page. Components inside `data-agent-hidden` are left out. Past 100 entries, the snapshot keeps open popups, fills up to 100, and ends with `{ ref: "more", component: "more", more, use: "query", actions: [] }`, where `more` is how many it left out. On a page with closed tabs or accordion sections, the last entry is `{ ref: "closed", component: "closed", closed, note, actions: [] }`, where `closed` names them. One `act` reaches the components in them by label, and `query` with `closed: true` lists what they hold.
+Each entry describes one registered component with bound elements, or a remembered component that left the page. Components inside `data-agent-hidden` are left out, and so is an empty one with no name, state or actions, like an unlabelled Scroll Area. Past 100 entries, the snapshot keeps open popups, fills up to 100, and ends with `{ ref: "more", component: "more", more, use: "query", actions: [] }`, where `more` is how many it left out. On a page with closed tabs or accordion sections, the last entry is `{ ref: "closed", component: "closed", closed, note, actions: [] }`, where `closed` names them. One `act` reaches the components in them by label, and `query` with `closed: true` lists what they hold.
 
 | Field                                                                          | What It Contains                                                                                                                                 |
 | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -105,7 +154,7 @@ const result = await agent.act({
 // like "args": ["Atlas"]. No step ran.
 ```
 
-For choices, an argument can be the item's value or its label. Labels match regardless of case and accents, like component names; values match exactly. Ambiguous item labels are refused. When a list's items show only while it's open, `setValue` with a label asks `allow` with the label before it opens the list to read them, then again with the item's value. Numeric `setValue` actions also accept text that starts with a number, such as `"90 days"`. Text with grouped digits, such as `"1,499.5"`, is refused. A number outside the component's `min` and `max` is refused too, and nothing changes: `setValue on Seats (c7) takes a number from 1 to 20, not 25.` A number the component moves, like a slider's to its nearest step, fails the step with the value it holds now. A number sent to a text field, or to a list whose values are text, is stored as text. Input, Textarea and PasswordInput refuse anything else that isn't text, and text longer than their `maxLength`. A component that holds a list, such as a multiple Select, takes one value or label as a list of one. A list of choices that holds one value, such as a radio group, refuses a list, and refuses empty text unless one of its items has `""` as its value.
+For choices, an argument can be the item's value or its label, on lists whose values are numbers too, like a Select of project ids. Labels match regardless of case and accents, like component names; values match exactly, and a number the agent sends is always a value. Ambiguous item labels are refused. Text that is one item's value and another item's label chooses the item with that value, and the step's `warning` names both, as does its error if the step fails, so the agent can send the other item's value if it meant that one. When a list's items show only while it's open, `setValue` with a label asks `allow` with the label before it opens the list to read them, then again with the item's value. Numeric `setValue` actions also accept text that starts with a number, such as `"90 days"`. Text with grouped digits, such as `"1,499.5"`, is refused. A number outside the component's `min` and `max` is refused too, and nothing changes: `setValue on Seats (c7) takes a number from 1 to 20, not 25.` A number the component moves, like a slider's to its nearest step, fails the step with the value it holds now. A number sent to a text field, or to a list whose values are text, is stored as text. Input, Textarea and PasswordInput refuse anything else that isn't text, and text longer than their `maxLength`. A component that holds a list, such as a multiple Select, takes one value or label as a list of one. A list of choices that holds one value, such as a radio group, refuses a list, and refuses empty text unless one of its items has `""` as its value.
 
 A `set` action's first argument is checked against the kind of the option it sets in the primitive's schema, like `setChecked` against `checked`. A `"boolean"` option takes only `true` or `false`, a `"number"` option takes a number or text that is one, like `"3"`, and an option read by an attribute parser takes what that parser reads, so a resizable group takes `"30,70"` as its layout but a checkbox refuses `"yes"`. A value the kind doesn't take fails the step, with the type it expects, and changes nothing.
 
@@ -147,7 +196,9 @@ A `press` can also name a row and one of its buttons: `{ ref: "Jane Doe", action
 
 Names match regardless of case and accents, so `"Region"` finds "Région" and `"strasse"` finds "Straße".
 
-When a name fits more than one component, the step fails and lists each one's ref, label and row text, such as `"Jane Doe" names 2 components: c1 Admin (Jane Doe), c4 Jane Doe. Use a ref.`, then a hint for whoever builds the page. Retry the step with one of those refs. That holds even when one label matches exactly, since labels and rows are page text anyone can write, like a person's display name. On your own page, two labels that share their words, like a "Technician" filter and a "Technician" field, each name their component once one has a word the other lacks. If exactly one of them takes the step's action, like a Textarea and the Trigger Menu on the same field for `setValue`, the step uses that one. Otherwise, if exactly one of them is an open popup, the step uses that one.
+When a name fits more than one component, the step fails and lists each one's ref, label and row text, up to 30 of them, such as `"Jane Doe" names 2 components: c1 Admin (Jane Doe), c4 Jane Doe. Use a ref.`, then a hint for whoever builds the page. Retry the step with one of those refs. That holds even when one label matches exactly, since labels and rows are page text anyone can write, like a person's display name. On your own page, two labels that share their words, like a "Technician" filter and a "Technician" field, each name their component once one has a word the other lacks. If exactly one of them takes the step's action, like a Textarea and the Trigger Menu on the same field for `setValue`, the step uses that one. Otherwise, if exactly one of them is an open popup, the step uses that one. A press whose name fits a Button and the open popup it's in, like a "Delete" button in a dialog titled "Delete Jane Doe?", uses the Button.
+
+While an open modal covers the page, a name means what a person can reach: `"Delete"` names the open dialog's Delete button, not the one on every row behind it. A name that fits only what the modal covers fails and names what is open.
 
 A returning component can reuse a remembered ref when its kind, label, row text, and section match. The bridge remembers refs for the last 500 that left. Identical components receive remembered refs in the order they return. Read a fresh snapshot after reordering or renaming components instead of assuming each ref still names the same control.
 
@@ -198,7 +249,7 @@ Each tab or section the bridge opens to look is an action of its own: `allow` is
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `ok`       | Whether every step ran without a bridge error.                                                                                                                                                                                                                                                                                 |
 | `error`    | When a step fails: `{ step, message }`. The step index starts at zero.                                                                                                                                                                                                                                                         |
-| `steps`    | Completed steps as `{ step, ref, result?, changes?, gone? }`.                                                                                                                                                                                                                                                                  |
+| `steps`    | Completed steps as `{ step, ref, result?, warning?, changes?, gone? }`.                                                                                                                                                                                                                                                        |
 | `open`     | Components acted on that remain open, when any do.                                                                                                                                                                                                                                                                             |
 | `appeared` | Components that appeared during the call and remain on the page.                                                                                                                                                                                                                                                               |
 | `values`   | A record of exposed `value` and `checked` fields, keyed by ref and label, such as `"c1 Project name"`. Includes remembered fields; currently open components are omitted. On a page with more than 100 fields, it keeps the ones the steps acted on or changed, then others up to 100, and `more` says how many were left out. |
@@ -229,7 +280,7 @@ const [region] = found
 | `from`   | With `within`, skips that many choices, to read a list past its first 50.                                                                              |
 | `closed` | With `true`, also reads the other tabs and the closed sections. Alone, it lists the whole page.                                                        |
 
-Pass at least one. Returns an `AgentComponent[]` of up to 100 entries, ending with a `more` entry like the snapshot's when there were more. A list's `items` hold up to 50 matching choices as `{ value, label }`, with `more` set to how many matched beyond that. To read those, call it again with `from`: `query({ within: "Region", from: 50 })` returns the next 50. A choice matches `text` by a case- and accent-insensitive substring of its label or value. An unknown or ambiguous `within`, a `from` without `within`, or a call with no input, returns `{ error: string }`. Components that left the page are included with `offPage: true`.
+Pass at least one. Returns an `AgentComponent[]` of up to 100 entries, ending with a `more` entry like the snapshot's when there were more. A list's `items` hold up to 50 matching choices as `{ value, label }`, with `more` set to how many matched beyond that. To read those, call it again with `from`: `query({ within: "Region", from: 50 })` returns the next 50. A choice matches `text` by a case- and accent-insensitive substring of its label or value. An unknown or ambiguous `within`, a `from` without `within`, or a call with no input, returns `{ error: string }`. Components that left the page are included with `offPage: true`. Like the snapshot, a query leaves out a component with no name, state or actions, though `within` still reaches one by its ref.
 
 With `within`, the bridge reads item data or rendered parts, and never opens the component. If neither supplies choices, `items` is empty and `note` says that `act`'s `setValue` takes an item's label and opens the list to find it. Tree data includes closed branches. Without `closed`, a query opens nothing, and doesn't search inside closed tabs or accordion sections.
 
@@ -271,8 +322,10 @@ Call `unsubscribe()` when you're done. See [Observe Changes](./observe-changes) 
 The definitions of the three tools: `act`, `query`, and `snapshot`. `act` comes first, since a model can plan a whole task from its words and send it in one call.
 
 ```ts
-import { agentTools } from "@ui-sdk/react/agent"
+import { agentTools } from "@ui-sdk/core/agent"
 ```
+
+Import it from `@ui-sdk/core/agent` so it works on a server too, where the React entries are client modules.
 
 The bridge carries the same list as `agent.tools`, so an agent that finds the bridge on the page, such as `window.agent`, can read how to call it.
 
@@ -282,6 +335,8 @@ Each definition is `{ name, description, inputSchema }`. Adapt it to your model 
 
 Registers the three tools with `document.modelContext.registerTool` when the browser provides it:
 
+<FrameworkContent value="react">
+
 ```ts
 import { registerTools } from "@ui-sdk/react/agent"
 
@@ -289,6 +344,63 @@ const unregister = registerTools(agent, {
   allow: (step) => step.action !== "press" || confirm(`Press ${step.args[0]}?`),
 })
 ```
+
+</FrameworkContent>
+<FrameworkContent value="vue">
+
+```ts
+import { registerTools } from "@ui-sdk/vue/agent"
+
+const unregister = registerTools(agent, {
+  allow: (step) => step.action !== "press" || confirm(`Press ${step.args[0]}?`),
+})
+```
+
+</FrameworkContent>
+<FrameworkContent value="svelte">
+
+```ts
+import { registerTools } from "@ui-sdk/svelte/agent"
+
+const unregister = registerTools(agent, {
+  allow: (step) => step.action !== "press" || confirm(`Press ${step.args[0]}?`),
+})
+```
+
+</FrameworkContent>
+<FrameworkContent value="solid">
+
+```ts
+import { registerTools } from "@ui-sdk/solid/agent"
+
+const unregister = registerTools(agent, {
+  allow: (step) => step.action !== "press" || confirm(`Press ${step.args[0]}?`),
+})
+```
+
+</FrameworkContent>
+<FrameworkContent value="web-components">
+
+```ts
+import { registerTools } from "@ui-sdk/web/agent"
+
+const unregister = registerTools(agent, {
+  allow: (step) => step.action !== "press" || confirm(`Press ${step.args[0]}?`),
+})
+```
+
+</FrameworkContent>
+<FrameworkContent value="angular">
+
+```ts
+import { registerTools } from "@ui-sdk/angular/agent"
+
+const unregister = registerTools(agent, {
+  allow: (step) => step.action !== "press" || confirm(`Press ${step.args[0]}?`),
+})
+```
+
+</FrameworkContent>
 
 `allow` is required. It decides each step the browser's agent asks for, after the bridge's own `allow`, and works the same way: return `false` to refuse the step, or `true` to let it run. A step with `confirm` is one you marked for a person, and `true` answers for them. A call that fails returns its error as the result, like `{ error: "…" }`, so the browser's agent can read what went wrong. It returns a cleanup function. In a browser without WebMCP, registration does nothing. See [WebMCP](./webmcp) for registration, cleanup, and tool annotations.
 
@@ -304,14 +416,15 @@ const sizePicker = definePrimitive({
 })
 ```
 
-| Key       | Description                                                                                                            |
-| --------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `actions` | The api methods an agent can call. Development builds warn about a name the api doesn't have.                          |
-| `closed`  | Its value is always one of its items, so the bridge refuses text that names none of them.                              |
-| `items`   | A function from the api to its items, when they aren't in the state's `items`.                                         |
-| `reveals` | Its closed items, pages or closed panel hide other components. A step that can't find its component looks behind them. |
-| `shown`   | A function from the state that says whether the agent sees it now, like a field only while it has errors.              |
-| `secret`  | Its value reads `"[redacted]"` once it's filled, like a password's.                                                    |
+| Key       | Description                                                                                                              |
+| --------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `actions` | The api methods an agent can call. Development builds warn about a name the api doesn't have.                            |
+| `closed`  | Its value is always one of its items, so the bridge refuses text that names none of them.                                |
+| `current` | A function from the api to the item a person sees as its value, which can differ from its state's. A change asks it too. |
+| `items`   | A function from the api to its items, when they aren't in the state's `items`.                                           |
+| `reveals` | Its closed items, pages or closed panel hide other components. A step that can't find its component looks behind them.   |
+| `shown`   | A function from the state that says whether the agent sees it now, like a field only while it has errors.                |
+| `secret`  | Its value reads `"[redacted]"` once it's filled, like a password's.                                                      |
 
 [The Agent Key](./your-components) walks through each key with examples.
 

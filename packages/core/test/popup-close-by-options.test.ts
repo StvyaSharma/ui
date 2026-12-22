@@ -38,6 +38,8 @@ test.each(Object.keys(popups))(
     hand(true)
     await new Promise((done) => setTimeout(done))
     hand(false)
+    // Content that had focus stays until focus is back on the trigger.
+    await new Promise((done) => setTimeout(done))
     expect({
       state: instance.get(),
       closes: completed.filter((open) => !open),

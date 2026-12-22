@@ -4,13 +4,14 @@
 export { createPopup, type PopupState, popupState } from "./create-popup"
 export { type DismissOptions } from "./dismissal"
 export { createHoverIntent } from "./hover"
-export { measureScrollerEarly } from "./modal"
+export { inertByModal, measureScrollerEarly } from "./modal"
 export { createSafeArea } from "./safe-area"
 export { modalAttribute, pointerModalAttribute } from "./modal-attribute"
 export {
   createPopupController,
   deriveOpen,
   disabledTriggerAttrs,
+  focusableSelector,
   type Modal,
   modalTriple,
   openerOf,
@@ -21,6 +22,7 @@ export {
   type PopupOpener,
   type PopupOpenOptions,
   type PopupResult,
+  popupShownAttrs,
   popupTriggerAttrs,
   prepareReset,
   resetPopoverStyles,
@@ -32,7 +34,12 @@ export {
   ownsEvent,
   registerPopupElement,
 } from "./popup-elements"
-export { contentAnchor, placementOptions, styleReset } from "./popup-features"
+export {
+  contentAnchor,
+  initialFocusTarget,
+  placementOptions,
+  styleReset,
+} from "./popup-features"
 export { hoverCardPreset, tooltipPreset } from "./popup-hover-presets"
 export {
   alertDialogPreset,

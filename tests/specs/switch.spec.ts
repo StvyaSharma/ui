@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url"
 import type { Page } from "@playwright/test"
 import { expect, lastAction, test } from "../fixtures"
 import { fillRequired, submitted, switchNamed } from "./forms.helpers"
@@ -89,5 +90,37 @@ test.describe("the first input on a page", { tag: "@enhancement" }, () => {
       await expect(airplane).toBeChecked()
       await expect(source(page)).toHaveText("touch")
     })
+  })
+})
+
+test.describe("web.css", () => {
+  const webCss = fileURLToPath(
+    new URL("../../packages/core/src/web.css", import.meta.url)
+  )
+
+  test("an invalid switch, checkbox or radio shows it, checked or not", async ({
+    page,
+    framework,
+  }) => {
+    test.skip(framework !== "web", "Plain markup, the same in every framework.")
+    await page.setContent(`<!doctype html>
+      <button data-slot="switch" data-invalid></button>
+      <button data-slot="switch" data-invalid data-checked></button>
+      <button data-slot="checkbox" data-invalid data-checked></button>
+      <div data-slot="radio-group" data-invalid>
+        <button data-slot="radio"></button>
+        <button data-slot="radio" data-checked></button>
+      </div>
+      <button data-slot="switch" id="valid"></button>
+    `)
+    await page.addStyleTag({ path: webCss })
+    const colors = await page.evaluate(() =>
+      [...document.querySelectorAll("button")].map(
+        (button) => getComputedStyle(button).borderTopColor
+      )
+    )
+    const valid = colors.pop()
+    expect(new Set(colors).size).toBe(1)
+    expect(colors[0]).not.toBe(valid)
   })
 })

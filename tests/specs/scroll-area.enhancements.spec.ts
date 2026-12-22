@@ -293,6 +293,28 @@ test.describe("sticking to the end", { tag: "@enhancement" }, () => {
     await expect.poll(() => distanceToEnd(page, chat.label)).toBeLessThan(1)
   })
 
+  test("a wheel toward the end at the end keeps following when sizes are fractional", async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(
+      browserName !== "chromium",
+      "Only Chromium rounds the end this way."
+    )
+    await viewport(page, chat.label).evaluate((el) => {
+      el.style.cssText += "height:220.4px;margin-top:10.37px;padding-top:3.3px"
+      ;(el.firstElementChild as HTMLElement).style.paddingBlockEnd = "12.6px"
+    })
+    await press(page, "Add message")
+    await expect.poll(() => distanceToEnd(page, chat.label)).toBeLessThan(1)
+    await viewport(page, chat.label).hover()
+    await page.mouse.wheel(0, 200)
+    await settle(page)
+    await expect(area(page, chat.label)).toHaveAttribute("data-sticking", "")
+    await press(page, "Add message")
+    await expect.poll(() => distanceToEnd(page, chat.label)).toBeLessThan(1)
+  })
+
   test("a wheel toward the start lets go, and growth no longer moves the view", async ({
     page,
   }) => {

@@ -127,7 +127,7 @@ const filetree = definePrimitive({
       },
       keydown(event: KeyboardEvent, el: HTMLElement, key: string) {
         const { rows, expanded, moving } = store.get()
-        if (!moving && event.key === "Enter") {
+        if (!moving?.keys.length && event.key === "Enter") {
           event.preventDefault()
           return open(key)
         }
@@ -159,9 +159,13 @@ const filetree = definePrimitive({
   },
   slots: (slot) => ({
     root: slot({}),
-    tree: slot<{}, { rows: TreeReorderRow[] }>({
+    tree: slot<object, { rows: TreeReorderRow[] }>({
       state: (state, { api }) => ({
-        rows: openRows(api.tree.rows(state), state.expanded, state.moving?.key),
+        rows: openRows(
+          api.tree.rows(state),
+          state.expanded,
+          state.moving?.keys.length ? state.moving.key : undefined
+        ),
       }),
       attrs: (_state, { id }) => ({
         role: "tree",
@@ -216,7 +220,7 @@ const filetree = definePrimitive({
         },
       },
     }),
-    pane: slot<{}, { folder: string; path: string[] }>({
+    pane: slot<object, { folder: string; path: string[] }>({
       state: (state) => ({
         folder: state.current,
         path: pathOf(state.rows, state.current),

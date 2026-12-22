@@ -103,7 +103,7 @@ type ToastOptions<Content = unknown> = {
   /** A button that dismisses it, like Cancel. */
   cancel?: ToastCancel<Content>
   /**
-   * Whether the user can dismiss it: swiping, Escape and Close parts. Timers and `dismiss()` still close it.
+   * Whether the user can dismiss it by swiping or pressing Escape. Its Close parts, timers and `dismiss()` still close it.
    * @defaultValue true
    */
   dismissible?: boolean

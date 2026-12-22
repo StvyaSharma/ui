@@ -16,7 +16,7 @@ import {
   type PortalProps,
   type PositionProps,
 } from "../../foundation/platform/position"
-import { apart } from "../../foundation/text/accessible-name"
+import { apart } from "../../foundation/text/apart"
 import { textOf } from "../../foundation/text/typeahead"
 import {
   createPopup,
@@ -326,8 +326,15 @@ function labelContent(el: HTMLElement) {
     if (current !== null && current !== written) {
       return
     }
-    const spoken = spokenText(el)
-    const label = spoken === collapse(readText(el, false)) ? null : spoken
+    // Only a hidden part makes the two differ, and reading them computes
+    // styles, which would lay out the page as each closed tooltip mounts.
+    const spoken = el.querySelector("[hidden], [aria-hidden='true']")
+      ? spokenText(el)
+      : null
+    const label =
+      spoken === null || spoken === collapse(readText(el, false))
+        ? null
+        : spoken
     if (label === written) {
       return
     }
@@ -532,7 +539,7 @@ const tooltipPrimitive = /* @__PURE__ */ definePrimitive({
           }
           const unbind = bindTrigger(store, key)
           // Focus that wakes it opens it only from the keyboard, which this tells from the start.
-          trackInput()
+          trackInput(el)
           let bound = true
           let unwatch: (() => void) | undefined
           // The client knows the trigger's name now. A microtask lets hydration finish first.

@@ -96,7 +96,7 @@ function mount(root: HTMLElement) {
   update()
   combobox.addEventListener("querychange", (event) => {
     query.textContent = event.detail.value
-    movies.setQuery(event.detail.value)
+    movies.setQuery(event.detail.value, event.detail)
   })
 }
 

@@ -1,9 +1,14 @@
 // Hears changes through `observe` and puts values back through the agent
 // bridge, so it wires to no control. A change made after seeking back drops
 // the entries after it, like undo in an editor.
+import {
+  byAgent,
+  callerSource,
+  type ChangeSource,
+} from "../../foundation/kernel/details"
 import { sameValue } from "../../foundation/kernel/store"
 import type { createAgent } from "../agent/agent"
-import { guardedActions } from "../agent/guard"
+import { guardedActions, isLooking } from "../agent/guard"
 import { observe, type ObservedChange } from "../observe/observe"
 import { entries as registered, setterOf } from "../observe/registry"
 
@@ -115,12 +120,15 @@ function valueAt(
  * `position()` read it, `subscribe` hears it change, `seek(n)` puts the page
  * back to how it was after `n` entries, and `destroy()` stops recording.
  * Pass an agent with its original `act` method so restoration checks run after permission resolves.
+ * What `seek` and `undoSource` put back reports the source they're called
+ * with, like a person's press in `withSource`, or `"programmatic"` from code.
  *
  * ```ts
  * const history = createHistory(agent, { within: () => panel })
  * history.subscribe(() => render(history.entries(), history.position()))
  * await history.seek(0) // the page as it was when recording started
  * await history.undoSource("agent") // only what the agent did
+ * await withSource(source, () => history.seek(0)) // a person's Undo press
  * ```
  * @experimental
  */
@@ -152,9 +160,13 @@ function createHistory(
     if (!keys.includes(observed.key)) {
       return
     }
+    // The bridge looking behind a closed tab or section puts it back after.
+    if (isLooking(observed.ref)) {
+      return
+    }
     const id = idOf(observed)
-    // The agent changing a key being put back is the history's own write.
-    if (observed.source === "agent" && restoring.has(id)) {
+    // The agent changing a key being put back is the history's own write, whomever it reports.
+    if (byAgent() && restoring.has(id)) {
       return
     }
     // Anyone else's change is later than the restore, so it stays and the restore leaves that key.
@@ -203,13 +215,14 @@ function createHistory(
   // rest. Resolves with the ones that didn't go back. A redacted key never
   // does: its values read "[redacted]", which would land in the field.
   const restore = async (
-    steps: { ref: string; key: string; value: unknown }[]
+    steps: { ref: string; key: string; value: unknown }[],
+    source: ChangeSource
   ) => {
     restoring = new Set(steps.map(idOf))
     // An in-progress edit must supersede restoration before its coalesced history entry commits.
     const stopGuard = observe(
       (change) => {
-        if (change.source !== "agent") {
+        if (!byAgent()) {
           restoring.delete(idOf(change))
         }
       },
@@ -234,7 +247,8 @@ function createHistory(
                   args: [step.value],
                 },
               ],
-              () => restoring.has(idOf(step))
+              () => restoring.has(idOf(step)),
+              source
             )
           ).ok &&
           // A change callback or a controlled owner can refuse a write the agent still calls done.
@@ -273,8 +287,9 @@ function createHistory(
      * and resolves with the changes it couldn't put back. When none went
      * back, the position stays where it was.
      */
-    seek: (to: number) =>
-      inTurn(async () => {
+    seek: (to: number) => {
+      const caller = callerSource()
+      return inTurn(async () => {
         const target = Math.max(0, Math.min(entries.length, to))
         if (target === position) {
           return []
@@ -282,11 +297,13 @@ function createHistory(
         const from = position
         const before = entries
         // Every key the skipped stretch touched goes to its value at the target.
-        const touched = new Map<string, { ref: string; key: string }>()
-        for (const entry of entries.slice(
+        // Going back, newest first, so a control inside a tab goes back before the tab closes.
+        const skipped = entries.slice(
           Math.min(target, from),
           Math.max(target, from)
-        )) {
+        )
+        const touched = new Map<string, { ref: string; key: string }>()
+        for (const entry of target < from ? skipped.reverse() : skipped) {
           touched.set(idOf(entry), { ref: entry.ref, key: entry.key })
         }
         // At the target while it writes, so a change made meanwhile drops the future it replaces.
@@ -295,21 +312,24 @@ function createHistory(
           [...touched].map(([id, step]) => ({
             ...step,
             value: valueAt(entries, target, id),
-          }))
+          })),
+          caller
         )
         // Nothing went back and nothing new was recorded, so the page is still where it was.
         if (failed.length === touched.size && entries === before) {
           update(entries, from)
         }
         return failed
-      }),
+      })
+    },
     /**
      * Reverts every applied change one source made, like `"agent"`, keeps the
      * rest, and resolves with the changes it couldn't put back, whose entries
      * stay applied.
      */
-    undoSource: (source: string) =>
-      inTurn(async () => {
+    undoSource: (source: string) => {
+      const caller = callerSource()
+      return inTurn(async () => {
         const undone = new Set<HistoryEntry>()
         const values = new Map<string, unknown>()
         entries.slice(0, position).forEach((entry) => {
@@ -326,7 +346,8 @@ function createHistory(
             values.set(id, entry.value)
           }
         })
-        const touched = new Set([...undone].map(idOf))
+        // Newest first, like seeking back.
+        const touched = new Set([...undone].reverse().map(idOf))
         if (!touched.size) {
           return []
         }
@@ -334,7 +355,8 @@ function createHistory(
           [...touched].map((id) => {
             const [ref, key] = id.split(":")
             return { ref, key, value: values.get(id) }
-          })
+          }),
+          caller
         )
         const stayed = new Set(failed.map(idOf))
         update(
@@ -346,7 +368,8 @@ function createHistory(
           position
         )
         return failed
-      }),
+      })
+    },
     /** Forgets every entry, keeping the page as it is. */
     clear() {
       update([], 0)

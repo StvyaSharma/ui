@@ -91,7 +91,7 @@ Use Trigger Menu with a textarea or an input to insert text. Put it inside a Tok
 
 ## Triggers as Data
 
-Give each trigger a `char` and its `items`. Items can be strings, objects, groups or a loader, and they render themselves in a `uiTriggerMenuList` you leave empty. The same field can offer people after `@`, commands after `/` and channels after `#`.
+Give each trigger a `char` and its `items`. Items can be strings, objects, groups or a loader, and they render themselves in a `uiTriggerMenuList` you leave empty. The same field can offer people after `@`, commands after `/` and channels after `#`. A trigger's `maxVisible` caps how many items show once filtered, like 10 for a long list of people.
 
 <ComponentExample
   name="trigger-menu/data"
@@ -178,7 +178,7 @@ Bind `open` with `[(open)]` to own the popup state, and read each change in `(be
 
 ## Controller
 
-Create a controller with `createTriggerMenuController()` and pass it as `controller` to open suggestions, insert text at the caret, or read the current match. `open()` types the trigger at the caret and returns a Promise that resolves when the menu closes.
+Create a controller with `createTriggerMenuController()` and pass it as `controller` to open suggestions, insert text at the caret, or read the current match. `open()` types the trigger at the caret and returns a Promise that resolves when the menu closes. `choose(value)` chooses an item of the open menu the way Enter does, running its `onSelect` and inserting it. An agent opens the menu with `open` and picks an item with `choose`.
 
 <ComponentExample
   name="trigger-menu/controller"
@@ -213,7 +213,7 @@ Each directive goes on an element you write. Put `uiTriggerMenuInput` on an `<in
 
 ## Styling
 
-Style the field, the popup and its items. The content shows `data-trigger`, so each trigger's list can look different, like commands in a monospace font. Items show `data-highlighted` and `data-disabled`, and `data-has-icon` when they hold a `uiTriggerMenuItemIcon`; the list shows `data-has-icons` while any item has one. Fade a loading list with `aria-busy`, and style the hint as ghost text: it's positioned at the caret for you.
+Style the field, the popup and its items. The content shows `data-trigger`, so each trigger's list can look different, like commands in a monospace font. Items show `data-highlighted` and `data-disabled`, and `data-has-icon` when they hold a `uiTriggerMenuItemIcon`; the list shows `data-has-icons` while any item has one. `data-modality="keyboard"` on the content tells a keyboard highlight from a pointer one. Fade a loading list with `aria-busy`, and style the hint as ghost text: it's positioned at the caret for you.
 
 Each part has a `data-slot`, such as `trigger-menu-item`, and shows its state through the attributes listed under [Data Attributes](#data-attributes).
 

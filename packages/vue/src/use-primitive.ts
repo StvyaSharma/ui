@@ -2,6 +2,7 @@ import type {
   Attrs,
   OptionsOf,
   Part,
+  PartAttributes,
   Primitive,
   PrimitiveInstance,
   PropsOf,
@@ -149,28 +150,6 @@ const neverHas = () => false
 const refOptions = { by: "framework", attaches: "all" } as const
 const emptyObject: Record<string, unknown> = Object.freeze({})
 
-type CachedVueHandlers = {
-  source: ReturnType<typeof partHandlers>
-  entries: { prop: string; handler: (event: Event) => void }[] | null
-}
-const cachedVueHandlers = new WeakMap<Part, CachedVueHandlers>()
-
-function vueHandlersOf(part: Part) {
-  const handlers = partHandlers(part)
-  const cached = cachedVueHandlers.get(part)
-  if (cached && cached.source === handlers) {
-    return cached.entries
-  }
-  let entries: { prop: string; handler: (event: Event) => void }[] | null = null
-  for (const type in handlers) {
-    const handler = handlers[type as keyof typeof handlers]!
-    partListeners.add(handler)
-    ;(entries ??= []).push({ prop: listenerProp(type), handler })
-  }
-  cachedVueHandlers.set(part, { source: handlers, entries })
-  return entries
-}
-
 // A part's attributes merged into the user's in one pass, as `mergeProps(user, part)` would,
 // but for an `id` and what `yieldToAuthor` leaves to the user. Undefined attributes are
 // absent, so they never replace a value merged in, like a field's on its control.
@@ -181,7 +160,8 @@ function mergeAttrs(
 ) {
   const own = yieldToAuthor(
     attrs,
-    hasUser ? (name) => result[name] != null : neverHas
+    hasUser ? (name) => result[name] != null : neverHas,
+    (name) => result[name]
   )
   for (const key in own) {
     const value = own[key]
@@ -206,7 +186,9 @@ function mergeAttrs(
 type PartRenderer = (
   name: string,
   props: unknown,
-  user: Record<string, any>
+  user: Record<string, any>,
+  // The function provided between the root and the part, which wins over the root's.
+  near?: PartAttributes
 ) => Record<string, any> | null
 const partRenders = new WeakMap<object, PartRenderer>()
 
@@ -248,6 +230,13 @@ function scopeKey(primitive: Primitive) {
   }
   return key
 }
+
+// The key a `providePartAttributes` provides a primitive's function under,
+// set by its module, so a page that never calls it ships none of that code.
+let keyOf: ((primitive: Primitive) => InjectionKey<PartAttributes>) | undefined
+const startGiving = (next: typeof keyOf) => void (keyOf ??= next)
+const useGiven = (primitive: Primitive) =>
+  keyOf ? inject(keyOf(primitive), null) : null
 
 // "tab-icon" is "TabIcon".
 const pascal = (name: string) =>
@@ -364,6 +353,9 @@ function usePrimitive<P extends Primitive>(
     trackVersion()
   }
 
+  // From `providePartAttributes` around the root, for every element it
+  // renders: its parts, and the ones the package writes inside them.
+  const given = useGiven(primitive)
   const buildSlot = (
     part: Part,
     name: string,
@@ -379,29 +371,29 @@ function usePrimitive<P extends Primitive>(
       }
     }
     mergeAttrs(result, attrs, hasUser)
-    const entries = vueHandlersOf(part)
-    if (entries) {
-      for (let index = 0; index < entries.length; index++) {
-        const { prop, handler } = entries[index]
-        const userHandler = hasUser ? result[prop] : undefined
-        // Core's listeners skip events already canceled, so user listeners
-        // run first and can cancel.
-        if (userHandler) {
-          const wrapped = (event: Event) => {
-            if (Array.isArray(userHandler)) {
-              for (let i = 0; i < userHandler.length; i++) {
-                userHandler[i]?.(event)
-              }
-            } else {
-              userHandler(event)
+    const handlers = partHandlers(part)
+    for (const type in handlers) {
+      const handler = handlers[type as keyof typeof handlers]!
+      const prop = listenerProp(type)
+      partListeners.add(handler)
+      const userHandler = hasUser ? result[prop] : undefined
+      // Core's listeners skip events already canceled, so user listeners
+      // run first and can cancel.
+      if (userHandler) {
+        const wrapped = (event: Event) => {
+          if (Array.isArray(userHandler)) {
+            for (let i = 0; i < userHandler.length; i++) {
+              userHandler[i]?.(event)
             }
-            handler(event)
+          } else {
+            userHandler(event)
           }
-          partListeners.add(wrapped)
-          result[prop] = wrapped
-        } else {
-          result[prop] = handler
+          handler(event)
         }
+        partListeners.add(wrapped)
+        result[prop] = wrapped
+      } else {
+        result[prop] = handler
       }
     }
     result.ref = bothRefs(user.ref, partRef(ref(part, refOptions), name))
@@ -439,6 +431,10 @@ function usePrimitive<P extends Primitive>(
       user: Record<string, any> = emptyObject
     ) {
       const part = instance.part(name, props)
+      // Before the part takes its id, which the function may give.
+      if (given) {
+        user = given(name, user)
+      }
       takeOwnId(part, user.id)
       const attrs = partAttrs(part)
       const watched = track(part)
@@ -449,7 +445,7 @@ function usePrimitive<P extends Primitive>(
     },
   }
 
-  partRenders.set(value, (name, props, user) => {
+  partRenders.set(value, (name, props, user, near = given ?? undefined) => {
     const part = instance.part(name, props)
     const present = isPresent(part)
     const watched = track(part)
@@ -458,6 +454,9 @@ function usePrimitive<P extends Primitive>(
     }
     if (!present) {
       return null
+    }
+    if (near) {
+      user = near(name, user)
     }
     takeOwnId(part, user.id)
     const attrs = partAttrs(part)
@@ -963,6 +962,13 @@ function usePart<P extends Primitive, S extends SlotName<P>>(
       `The ${slot} part must be used inside its primitive's root.`
     )
   }
+  // Inside its root, a part takes the nearest function above it, like one a
+  // toast's own component provides. Outside, like a trigger, the root's.
+  const near =
+    (keyOf &&
+      useScope(owner.primitive)?.handle === owner &&
+      useGiven(owner.primitive)) ||
+    undefined
   const attrs = useAttrs()
   const slots = useSlots()
   const options = typeof element === "string" ? { tag: element } : element
@@ -980,7 +986,7 @@ function usePart<P extends Primitive, S extends SlotName<P>>(
     const userAttrs = props ? props() : attrs
     let merged: Record<string, any> | null
     if (fastRender) {
-      merged = fastRender(slot, current, userAttrs)
+      merged = fastRender(slot, current, userAttrs, near)
       if (!merged) {
         return null
       }
@@ -1016,10 +1022,12 @@ export {
   partListeners,
   partRenders,
   pascal,
+  type PartAttributes,
   type PartElement,
   type PartSlots,
   type PrimitiveHandle,
   provideHandle,
+  startGiving,
   provideProps,
   renderElement,
   type StateSlotFunctions,

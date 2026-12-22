@@ -165,6 +165,17 @@ test.describe("enhancements", { tag: "@enhancement" }, () => {
       await expect(link(page, "Analytics")).toBeHidden()
       await expect(trigger(page, "Products")).toBeFocused()
     })
+
+    test("moving the pointer to another trigger leaves focus on the page", async ({
+      page,
+    }) => {
+      await pointAt(page, trigger(page, "Products"))
+      await expect(link(page, "Analytics")).toBeVisible()
+      await pointAt(page, trigger(page, "Resources"))
+      await expect(link(page, "Blog")).toBeVisible()
+      await expect(link(page, "Analytics")).toBeHidden()
+      await expect(page.locator("body")).toBeFocused()
+    })
   })
 
   test.describe("motion", () => {

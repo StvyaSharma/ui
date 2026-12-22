@@ -1,0 +1,57 @@
+---
+title: Installation
+description: Install UI SDK in your Expo or React Native app.
+---
+
+Start with an app on React Native 0.88 or newer, which Expo SDK 58 includes, and React 19.3. The New Architecture has to be on, which is the default.
+
+## Install the Packages
+
+```bash
+npm install @ui-sdk/react-native @ui-sdk/core
+```
+
+`@ui-sdk/react-native` provides the components. `@ui-sdk/core` provides their behavior and is a peer dependency. Install both so the components and any helpers you use share one copy of the core.
+
+Neither package has native code, so there's nothing to link or prebuild. Only [smoother drags](/docs/react-native/gestures#keep-drags-smooth) need libraries that do.
+
+Metro needs no configuration. It reads each package's `exports` and picks core's React Native build through the `react-native` condition.
+
+## Import a Component
+
+Import each component from its own entry:
+
+```tsx
+import { Button } from "@ui-sdk/react-native/button"
+import { Switch, SwitchThumb } from "@ui-sdk/react-native/switch"
+```
+
+There is no root import from `@ui-sdk/react-native`. [Components](/docs/react-native/components) lists every entry and its parts.
+
+## Set Up Toasts
+
+Components need no provider. If you use [toasts](/docs/react-native/components#toast), render a `ToastRegion` once, last in your app's root view:
+
+```tsx title="app.tsx"
+import { ToastRegion } from "@ui-sdk/react-native/toast"
+import { View } from "react-native"
+import { Home } from "./home"
+
+function App() {
+  return (
+    <View style={{ flex: 1 }}>
+      <Home />
+      <ToastRegion />
+    </View>
+  )
+}
+
+export { App }
+```
+
+## Add the Optional Roots
+
+- [`OverlayRoot`](/docs/react-native/popups#leave-the-app-usable) lets popovers, tooltips, and search lists open without blocking the page, and shows toasts over dialogs. It needs nothing installed.
+- [`GestureRoot`](/docs/react-native/gestures#keep-drags-smooth) draws drags on the UI thread, with Gesture Handler and Reanimated.
+
+Continue with [First Component](/docs/react-native/first-component) to add a working switch to your app.

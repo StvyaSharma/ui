@@ -1,6 +1,7 @@
 // Renders an element with no primitive behind it, and merges props and refs.
 // Nothing here uses hooks or context, so the build ships this module without
 // "use client" and a Server Component can call `renderElement` itself.
+import { isButtonType, takesButtonType } from "@ui-sdk/core/renderer"
 import * as React from "react"
 
 // Whether a handler marked its event handled, on React's events and the DOM's.
@@ -29,7 +30,7 @@ function mergeProps(...sources: Record<string, any>[]) {
       if (earlier === undefined) {
         result[key] = value
       } else if (key === "className" && earlier) {
-        result.className = `${earlier} ${value}`
+        result.className = mergeClassNames(earlier, value)
       } else if (key === "style" && earlier) {
         result.style = mergeStyles(earlier, value)
       } else if (key === "ref" && earlier) {
@@ -52,6 +53,19 @@ function mergeProps(...sources: Record<string, any>[]) {
     }
   }
   return result
+}
+
+// A function of the part's state stays a function, as with styles.
+function mergeClassNames(earlier: unknown, later: unknown) {
+  if (typeof earlier !== "function" && typeof later !== "function") {
+    return `${earlier} ${later}`
+  }
+  const resolve = (className: unknown, state: unknown) =>
+    typeof className === "function" ? className(state) : className
+  return (state: unknown) =>
+    [resolve(earlier, state), resolve(later, state)]
+      .filter(Boolean)
+      .join(" ") || undefined
 }
 
 // Styles merge, and a function of the part's state stays a function, so a
@@ -172,6 +186,15 @@ function renderElement<State>(
   }
   const element = resolveLazy(render)
   if (element) {
+    // A button-like part writes `type="button"` until its element binds, as on
+    // the server, but the element's tag already says whether it takes one.
+    if (
+      isButtonType(props.type) &&
+      typeof element.type === "string" &&
+      !takesButtonType(element.type)
+    ) {
+      props = { ...props, type: undefined }
+    }
     // The element's own props merge in: its handlers run before the part's.
     return React.cloneElement(
       element,
@@ -182,6 +205,7 @@ function renderElement<State>(
 }
 
 export {
+  mergeClassNames,
   mergeProps,
   mergeRefs,
   mergeStyles,

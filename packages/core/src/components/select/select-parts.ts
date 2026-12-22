@@ -346,6 +346,8 @@ const selectSlots = (slot: SlotFactory<SelectState, SelectApi>) => ({
       container: "value",
       anchor: "string",
       alignItemWithTrigger: "boolean",
+      initialFocus: "string",
+      finalFocus: "string",
       keepMounted: "boolean",
     },
     connect: registerPopupElement,
@@ -662,6 +664,7 @@ const selectSearch = /* @__PURE__ */ (() => ({
       silent: () => elements(context, "status").length > 0,
       empty: () => elements(context, "empty").length > 0,
       announcement: () => options().announcement,
+      onDestroy: context.onDestroy,
     })
   },
 }))()

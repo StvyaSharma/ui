@@ -1,7 +1,9 @@
 // Development-only code: warnings, the devtools hook and the `__UI_SDK__`
 // console view. Core imports it as `#dev`, a conditional subpath import, so a
 // production build resolves `dev-stub.ts` instead and ships none of this.
+import { isBrowser } from "../platform/env"
 import type { ChangeReason } from "./details"
+import { lateValueWait } from "./draft"
 import { callbackName, defaultName } from "./option-names"
 import { ariaProblems, knownRoles, unmetNeeds } from "./roles"
 
@@ -413,6 +415,7 @@ const reasonEvents: Record<string, string[]> = {
   drag: ["PointerEvent"],
   "move-key": ["KeyboardEvent"],
   collapse: ["KeyboardEvent", "MouseEvent"],
+  "handle-reset": ["MouseEvent"],
   resize: [],
   "increment-press": ["PointerEvent", "MouseEvent"],
   "decrement-press": ["PointerEvent", "MouseEvent"],
@@ -447,7 +450,7 @@ function checkEvent(
   event: Event | undefined,
   from: { component: string; id?: string }
 ) {
-  if (!event || typeof window === "undefined") {
+  if (!event || !isBrowser) {
     return
   }
   const allowed = reasonEvents[reason]
@@ -656,7 +659,7 @@ function expectControlled(
       `asked ${asked} (\`${info.reason}\`, \`${info.source}\`), and \`${info.key}\` stayed ${JSON.stringify(before)}. Update it in \`${callback}\`, right away even when a save or navigation follows, or call \`details.cancel()\` there to refuse.`,
       info
     )
-  }, 1000)
+  }, lateValueWait)
   waiting.set(info.key, { timer, before })
 }
 

@@ -215,7 +215,7 @@ Add `autoHighlight` to highlight the first match while typing, so Enter can choo
 
 ## Highlight Matches
 
-`uiComboboxItemText` marks the matching text. Matching ignores case and accents using the current locale, while the label keeps its original spelling. Its state also exposes segments if you want to render the marks yourself.
+`uiComboboxItemText` marks the matching text. Matching ignores case and accents using the current locale, while the label keeps its original spelling. Its state also exposes segments if you want to render the marks yourself. With `filter` set to `false`, as for results a server already matched, the list can't tell how an item matched, so mark the text yourself with [`matchRanges` and `matchSegments`](../../core/text#highlight-what-matched).
 
 <ComponentExample
   name="combobox/highlight"
@@ -268,14 +268,31 @@ Pass `items` when the combobox needs the whole collection, such as recent items,
 
 ```ts
 import { Component } from "@angular/core"
-import { Combobox, ComboboxInput } from "@ui-sdk/angular/combobox"
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxInput,
+  ComboboxItems,
+  ComboboxList,
+} from "@ui-sdk/angular/combobox"
 
 @Component({
   selector: "app-example",
-  imports: [Combobox, ComboboxInput],
+  imports: [
+    Combobox,
+    ComboboxContent,
+    ComboboxInput,
+    ComboboxItems,
+    ComboboxList,
+  ],
   template: `
     <ng-container uiCombobox [items]="fruits">
       <input uiComboboxInput aria-label="Fruit" />
+      <div *uiComboboxContent>
+        <div uiComboboxList>
+          <div uiComboboxItems></div>
+        </div>
+      </div>
     </ng-container>
   `,
 })
@@ -533,7 +550,7 @@ A combobox submits the selected value under `name`, rather than the query text. 
 
 The server HTML includes the hidden inputs for the selection, so their values can submit before hydration. [Forms](../forms) covers the shared integration.
 
-In a [Field](./field), the field supplies the input's accessible name, description and error. Submitting a required field without a selection sets `aria-invalid` and `data-invalid`.
+In a [Field](./field), the field supplies the input's accessible name, description and error. When the input sits in the content, the field describes the trigger instead, and names it unless the trigger has an `aria-label` of its own. Submitting a required field without a selection sets `aria-invalid` and `data-invalid`.
 
 <ComponentExample
   name="combobox/form"

@@ -148,6 +148,7 @@ function createAutocompleteCore<
 
   const listbox = createFilteredListbox({
     store,
+    onDestroy: context.onDestroy,
     focus: () => (store.get().focusInList ? "real" : "virtual"),
     items: config.items,
     emptyItems: config.emptyItems,
@@ -302,6 +303,7 @@ function createAutocompleteCore<
     silent: () => elements(context, "status").length > 0,
     empty: () => elements(context, "empty").length > 0,
     announcement: () => options().announcement,
+    onDestroy: context.onDestroy,
   })
 
   return {
@@ -409,7 +411,7 @@ function fieldPart<State extends AutocompleteCoreState, Api extends CoreApi>() {
       keydown: (event, { api }) => api.internal.onInputKeyDown(event),
     },
     bind(el, { api, id, store }) {
-      bindFieldName(el, store, id)
+      const offFieldName = bindFieldName(el, store, id)
       // The DOM property, since an input's value attribute stops applying once someone types.
       // Only new text is written: typing stores the query before the text, and
       // a write in between would put the old text back with the caret at the end.
@@ -431,7 +433,11 @@ function fieldPart<State extends AutocompleteCoreState, Api extends CoreApi>() {
         () => api.internal.typed(input)
       )
       write()
-      return store.subscribe(write)
+      const off = store.subscribe(write)
+      return () => {
+        off()
+        offFieldName()
+      }
     },
   } satisfies SlotDefinition<State, Api, BaseSlotProps, {}> &
     RoleFields<State, Api, BaseSlotProps>

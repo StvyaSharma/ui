@@ -27,7 +27,11 @@ const packageFrameworks: Record<string, Framework | undefined> = {
   solid: "solid",
   web: "web-components",
   angular: "angular",
+  "react-native": undefined,
 }
+
+// React Native's pages are a section of their own, shipped as one file.
+const nativePackage = "react-native"
 
 const guidesByFramework = new Map(
   frameworkIds.map((framework) => [framework, frameworkGuides(framework)])
@@ -102,6 +106,30 @@ const frameworkFiles = (framework: Framework) => [
   })),
 ]
 
+// React Native's pages are headings of its llms.txt, and it documents options
+// on React's pages, which it doesn't ship, so those links go to the site.
+const nativeLinks = (from: string) => (target: LinkTarget) => {
+  const [section, ...rest] = target.slugs
+  if (section === nativePackage) {
+    const at =
+      target.hash ?? (rest.length ? anchor(docPage(target.slugs)!.title) : "")
+    return `./llms.txt${at ? `#${at}` : ""}`
+  }
+  return (
+    linksFrom(from, undefined)(target) ??
+    `https://ui-sdk.dev/docs/${target.slugs.join("/")}${target.hash ? `#${target.hash}` : ""}`
+  )
+}
+
+const nativeIndex = () => `# @ui-sdk/react-native docs
+
+The ui-sdk docs for React Native, as Markdown, for the release this package came from.
+
+- [llms.txt](./llms.txt): ${docPage([nativePackage])!.description} Every page in one file, with each component's parts.
+- [Core](./core.md): ${docPage(["core"])!.description} Every Core page in one file.
+- [Agents](./agents.md): ${docPage(["agents"])!.description} Every Agents page in one file.
+`
+
 // The docs folder's index: every page, with what it's for.
 function index(name: string, framework: Framework | undefined) {
   const core = docPage(["core"])!
@@ -168,20 +196,24 @@ async function writePackageDocs(names = Object.keys(packageFrameworks)) {
     const framework = packageFrameworks[name]
     const dir = path.join(repoRoot, "packages", name, "docs")
     await rm(dir, { recursive: true, force: true })
+    const isNative = name === nativePackage
+    const links = (file: string) =>
+      isNative ? nativeLinks(file) : linksFrom(file, framework)
     const files: Record<string, string> = {
-      "README.md": index(name, framework),
+      "README.md": isNative ? nativeIndex() : index(name, framework),
     }
     for (const section of ["core", "agents"] as const) {
       files[`${section}.md`] = await sectionMarkdown(
         section,
-        (slugs, hash) => linksFrom(`${section}.md`, framework)({ slugs, hash }),
+        (slugs, hash) => links(`${section}.md`)({ slugs, hash }),
         `<!-- ui-sdk ${section === "core" ? "Core" : "Agents"} docs, as one file. -->`
       )
     }
     files["llms.txt"] = framework
       ? await frameworkLlms(framework, linksFrom("llms.txt", framework))
-      : await sectionMarkdown("core", (slugs, hash) =>
-          linksFrom("llms.txt", framework)({ slugs, hash })
+      : await sectionMarkdown(
+          isNative ? nativePackage : "core",
+          (slugs, hash) => links("llms.txt")({ slugs, hash })
         )
     if (framework)
     // Component and utility pages are in folders; guides keep every example styled.

@@ -139,6 +139,8 @@ const avatarPrimitive = /* @__PURE__ */ definePrimitive({
 
     return {
       internal: {
+        report,
+        startLoading,
         // Follows an <img>: its status now, then its load and error events,
         // and a new source starting over.
         watchImage(img: HTMLImageElement) {

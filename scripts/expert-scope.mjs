@@ -14,7 +14,15 @@ import path from "node:path"
 import { parseArgs } from "node:util"
 
 const root = path.resolve(import.meta.dirname, "..")
-const frameworks = ["react", "vue", "svelte", "solid", "web", "angular"]
+const frameworks = [
+  "react",
+  "react-native",
+  "vue",
+  "svelte",
+  "solid",
+  "web",
+  "angular",
+]
 
 const { values: flags } = parseArgs({
   options: {
@@ -42,10 +50,11 @@ function owns(framework, file) {
   )
 }
 
-const shared = (file) =>
+// React Native has no DOM, so the browser specs say nothing about it.
+const shared = (framework, file) =>
   file.startsWith("packages/core/") ||
-  file.startsWith("tests/specs/") ||
-  file === "tests/fixtures.ts"
+  (framework !== "react-native" &&
+    (file.startsWith("tests/specs/") || file === "tests/fixtures.ts"))
 
 function lastReviewed(framework) {
   const file = path.join(root, ".agents/experts", framework, "decisions.md")
@@ -89,7 +98,7 @@ for (const framework of frameworks) {
   }
   const files = changed(base)
   const own = files.filter((file) => owns(framework, file))
-  const core = files.filter(shared)
+  const core = files.filter((file) => shared(framework, file))
   if (own.length || core.length) {
     plan.push({ framework, base, own, shared: core })
   }

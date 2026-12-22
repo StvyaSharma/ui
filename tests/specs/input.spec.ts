@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url"
+
 import { expect, test } from "../fixtures"
 import { save, status, textbox } from "./form.helpers"
 
@@ -200,4 +202,43 @@ test("<ui-input>'s value property writes the field quietly, and its api reports"
   await expect(status(page, "Last action")).toHaveText(
     "website:example.org:imperative"
   )
+})
+
+test.describe("web.css", () => {
+  const webCss = fileURLToPath(
+    new URL("../../packages/core/src/web.css", import.meta.url)
+  )
+
+  test("a disabled field in a group dims once, like the group's text", async ({
+    page,
+    framework,
+  }) => {
+    test.skip(framework !== "web", "Plain markup, the same in every framework.")
+    await page.setContent(`<!doctype html>
+      <div data-slot="input-group" data-disabled>
+        <span>$</span>
+        <input data-slot="input" data-disabled disabled value="75,000" />
+      </div>
+      <div data-slot="input-group" data-disabled>
+        <span>Note</span>
+        <textarea data-slot="textarea" data-disabled disabled></textarea>
+      </div>
+      <input data-slot="input" data-disabled disabled id="alone" />
+    `)
+    await page.addStyleTag({ path: webCss })
+    const shown = await page.evaluate(() =>
+      ["span", "input", "textarea", "#alone"].map((selector) => {
+        let opacity = 1
+        for (
+          let el: Element | null = document.querySelector(selector);
+          el;
+          el = el.parentElement
+        ) {
+          opacity *= Number(getComputedStyle(el).opacity)
+        }
+        return opacity
+      })
+    )
+    expect(shown).toEqual([0.5, 0.5, 0.5, 0.5])
+  })
 })
