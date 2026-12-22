@@ -27,6 +27,10 @@
   },
   "bugs": "https://github.com/vercel-labs/ui/issues",
   "imports": {
+    "#host/env": {
+      "react-native": "./src/host/native/env.ts",
+      "default": "./src/host/dom/env.ts"
+    },
     "#dev": {
       "development": "./src/foundation/kernel/dev.ts",
       "default": "./src/foundation/kernel/dev-stub.ts"
@@ -122,6 +126,16 @@
     "main": "./dist/index.js",
     "types": "./dist/index.d.ts",
     "imports": {
+      "#host/env": {
+        "react-native": {
+          "types": "./dist/host/native/env.d.ts",
+          "default": "./dist/host/native/env.js"
+        },
+        "default": {
+          "types": "./dist/host/dom/env.d.ts",
+          "default": "./dist/host/dom/env.js"
+        }
+      },
       "#dev": {
         "development": {
           "types": "./dist/foundation/kernel/dev.d.ts",
